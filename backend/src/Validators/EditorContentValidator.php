@@ -133,7 +133,7 @@ final class EditorContentValidator
                 $this->fail('Content contains an invalid image.');
             }
             $src = $attrs['src'] ?? null;
-            if (!is_string($src) || !ValidationRules::isHttpUrl($src)) {
+            if (!is_string($src) || (!ValidationRules::isHttpUrl($src) && !ValidationRules::isMediaPath($src))) {
                 $this->fail('Content contains an unsafe or invalid image URL.');
             }
             $sanitizedAttrs = ['src' => $src];
@@ -143,6 +143,36 @@ final class EditorContentValidator
                     $this->fail('Content contains invalid image metadata.');
                 }
                 $sanitizedAttrs[$key] = $value;
+            }
+            if (array_key_exists('mediaId', $attrs) && $attrs['mediaId'] !== null) {
+                $mediaId = $attrs['mediaId'];
+                if (is_string($mediaId) && ctype_digit($mediaId)) {
+                    $mediaId = (int) $mediaId;
+                }
+                if (!is_int($mediaId) || $mediaId < 1) {
+                    $this->fail('Content contains an invalid media reference.');
+                }
+                $sanitizedAttrs['mediaId'] = $mediaId;
+            }
+            if (array_key_exists('mediaToken', $attrs) && $attrs['mediaToken'] !== null) {
+                $mediaToken = $attrs['mediaToken'];
+                if (!is_string($mediaToken) || preg_match('/^[a-f0-9]{32}$/', $mediaToken) !== 1) {
+                    $this->fail('Content contains an invalid media reference.');
+                }
+                $sanitizedAttrs['mediaToken'] = $mediaToken;
+            }
+            foreach (['width', 'height'] as $dimension) {
+                if (!array_key_exists($dimension, $attrs) || $attrs[$dimension] === null) {
+                    continue;
+                }
+                $value = $attrs[$dimension];
+                if (is_string($value) && ctype_digit($value)) {
+                    $value = (int) $value;
+                }
+                if (!is_int($value) || $value < 1 || $value > 20000) {
+                    $this->fail('Content contains invalid image dimensions.');
+                }
+                $sanitizedAttrs[$dimension] = $value;
             }
             $sanitized['attrs'] = $sanitizedAttrs;
             return $sanitized;

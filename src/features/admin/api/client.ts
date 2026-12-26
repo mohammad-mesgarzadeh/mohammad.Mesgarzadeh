@@ -197,6 +197,124 @@ export async function adminApiRequest<T>(path: string, options: RequestOptions =
   return payload.data as T
 }
 
+export interface AdminUploadOptions {
+  csrf?: boolean
+  notifyUnauthorized?: boolean
+  retryCsrf?: boolean
+  timeoutMs?: number
+  onProgress?: (percent: number) => void
+}
+
+export async function adminApiUpload<T>(
+  path: string,
+  formData: FormData,
+  options: AdminUploadOptions = {},
+): Promise<T> {
+  const needsCsrf = options.csrf ?? false
+  const token = needsCsrf ? (getCachedCsrfToken() ?? (await fetchCsrfToken())) : null
+
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', buildUrl(path))
+    xhr.withCredentials = true
+    xhr.timeout = options.timeoutMs ?? 120_000
+    xhr.setRequestHeader('Accept', 'application/json')
+    if (needsCsrf && token) {
+      xhr.setRequestHeader('X-CSRF-Token', token)
+    }
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        options.onProgress?.(Math.min(100, Math.round((event.loaded / event.total) * 100)))
+      }
+    }
+
+    xhr.onerror = () => {
+      reject(
+        new AdminApiError(
+          'network_error',
+          'We could not reach the administration service. Please check your connection and try again.',
+          0,
+        ),
+      )
+    }
+    xhr.ontimeout = () => {
+      reject(new AdminApiError('timeout', 'The upload timed out. Please try again.', 0))
+    }
+    xhr.onload = () => {
+      let payload: unknown = null
+      try {
+        payload = JSON.parse(xhr.responseText || 'null')
+      } catch {
+        payload = null
+      }
+
+      if (xhr.status < 200 || xhr.status >= 300) {
+        const apiError = parseApiError(payload)
+
+        if (
+          xhr.status === 403 &&
+          apiError?.code === 'csrf_invalid' &&
+          needsCsrf &&
+          options.retryCsrf !== false
+        ) {
+          clearCsrfToken()
+          adminApiUpload<T>(path, formData, { ...options, retryCsrf: false })
+            .then(resolve)
+            .catch(reject)
+          return
+        }
+        if (xhr.status === 401 && options.notifyUnauthorized !== false) {
+          notifyUnauthorized()
+        }
+
+        const retryAfterHeader = xhr.getResponseHeader('Retry-After')
+        const retryAfter =
+          retryAfterHeader !== null && /^[0-9]+$/.test(retryAfterHeader)
+            ? Number.parseInt(retryAfterHeader, 10)
+            : null
+
+        if (apiError) {
+          reject(
+            new AdminApiError(
+              apiError.code,
+              apiError.message,
+              xhr.status,
+              apiError.fields,
+              retryAfter,
+            ),
+          )
+          return
+        }
+        reject(
+          new AdminApiError(
+            'http_error',
+            'The administration service returned an unexpected response.',
+            xhr.status,
+            {},
+            retryAfter,
+          ),
+        )
+        return
+      }
+
+      if (!isRecord(payload) || payload.success !== true || !('data' in payload)) {
+        reject(
+          new AdminApiError(
+            'invalid_response',
+            'The server returned an unexpected response.',
+            xhr.status,
+          ),
+        )
+        return
+      }
+      resolve(payload.data as T)
+    }
+
+    xhr.send(formData)
+  })
+}
+
 export async function fetchCsrfToken(): Promise<string> {
   if (csrfToken !== null) {
     return csrfToken

@@ -29,6 +29,12 @@ final class ValidationRules
         return filter_var($url, FILTER_VALIDATE_URL) !== false;
     }
 
+    public static function isMediaPath(string $path): bool
+    {
+        return preg_match('#^/media/[a-f0-9]{32}/(?:thumb|medium|large)$#', $path) === 1
+            || preg_match('#^media/[a-f0-9]{32}/(?:thumb|medium|large)\.webp$#', $path) === 1;
+    }
+
     public static function isLinkUrl(string $url, int $maxLength = 2048): bool
     {
         if (self::isHttpUrl($url, $maxLength)) {

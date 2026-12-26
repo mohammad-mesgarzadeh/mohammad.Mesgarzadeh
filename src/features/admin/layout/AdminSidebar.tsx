@@ -2,6 +2,7 @@ import { NavLink, Link } from 'react-router'
 import {
   FileText,
   FolderOpen,
+  Image as ImageIcon,
   Inbox,
   LayoutDashboard,
   LogOut,
@@ -18,6 +19,7 @@ const NAV_ITEMS = [
   { to: '/admin/posts', label: 'Articles', icon: FileText, end: false },
   { to: '/admin/categories', label: 'Categories', icon: FolderOpen, end: false },
   { to: '/admin/tags', label: 'Tags', icon: Tags, end: false },
+  { to: '/admin/media', label: 'Media Library', icon: ImageIcon, end: false },
 ]
 
 export function AdminSidebar({

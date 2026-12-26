@@ -39,8 +39,60 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import type { BlogContent } from '@/features/blog/types'
+import { MediaPicker } from '@/features/admin/media/components/MediaPicker'
+import { adminMediaUrl } from '@/features/admin/media/utils'
+import type { MediaItem } from '@/features/admin/media/types'
 
 const lowlight = createLowlight(common)
+
+const MediaImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      mediaId: {
+        default: null,
+        parseHTML: (element) => {
+          const value = element.getAttribute('data-media-id')
+          return value && /^[0-9]+$/.test(value) ? Number.parseInt(value, 10) : null
+        },
+        renderHTML: (attributes) =>
+          attributes.mediaId ? { 'data-media-id': String(attributes.mediaId) } : {},
+      },
+      mediaToken: {
+        default: null,
+        parseHTML: (element) => element.getAttribute('data-media-token'),
+        renderHTML: (attributes) =>
+          typeof attributes.mediaToken === 'string' && attributes.mediaToken !== ''
+            ? { 'data-media-token': attributes.mediaToken }
+            : {},
+      },
+      width: {
+        default: null,
+        parseHTML: (element) => {
+          const value = element.getAttribute('width')
+          return value && /^[0-9]+$/.test(value) ? Number.parseInt(value, 10) : null
+        },
+        renderHTML: (attributes) => (attributes.width ? { width: String(attributes.width) } : {}),
+      },
+      height: {
+        default: null,
+        parseHTML: (element) => {
+          const value = element.getAttribute('height')
+          return value && /^[0-9]+$/.test(value) ? Number.parseInt(value, 10) : null
+        },
+        renderHTML: (attributes) =>
+          attributes.height ? { height: String(attributes.height) } : {},
+      },
+    }
+  },
+  renderHTML({ HTMLAttributes }) {
+    const attrs: Record<string, unknown> = { ...this.options.HTMLAttributes, ...HTMLAttributes }
+    if (typeof attrs.src === 'string') {
+      attrs.src = adminMediaUrl(attrs.src) ?? attrs.src
+    }
+    return ['img', attrs]
+  },
+})
 
 function isSafeLink(url: string): boolean {
   return /^https?:\/\/\S+$/i.test(url) || /^mailto:[^\s@]+@[^\s@]+\S+$/i.test(url)
@@ -88,7 +140,13 @@ function Divider() {
   return <span aria-hidden className="mx-1 h-5 w-px bg-line" />
 }
 
-function EditorToolbar({ editor }: { editor: Editor }) {
+function EditorToolbar({
+  editor,
+  onOpenMediaPicker,
+}: {
+  editor: Editor
+  onOpenMediaPicker: () => void
+}) {
   const [panel, setPanel] = useState<'link' | 'image' | null>(null)
   const [linkUrl, setLinkUrl] = useState('')
   const [imageUrl, setImageUrl] = useState('')
@@ -384,10 +442,20 @@ function EditorToolbar({ editor }: { editor: Editor }) {
           </div>
           <button
             type="button"
+            onClick={() => {
+              setPanel(null)
+              onOpenMediaPicker()
+            }}
+            className="h-9 rounded-[var(--radius)] border border-line px-3 text-sm font-semibold text-ink hover:border-ink"
+          >
+            Choose from Media Library
+          </button>
+          <button
+            type="button"
             onClick={applyImage}
             className="h-9 rounded-[var(--radius)] bg-ink px-3 text-sm font-semibold text-paper hover:bg-accent hover:text-accent-ink"
           >
-            Insert image
+            Insert image URL
           </button>
           <button
             type="button"
@@ -419,6 +487,7 @@ export function ArticleEditor({
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
   const lastEmittedRef = useRef<string>(JSON.stringify(content))
+  const [pickerOpen, setPickerOpen] = useState(false)
 
   const editor = useEditor({
     extensions: [
@@ -432,7 +501,7 @@ export function ArticleEditor({
         autolink: true,
         protocols: ['http', 'https', 'mailto'],
       }),
-      Image.configure({ allowBase64: false }),
+      MediaImage.configure({ allowBase64: false }),
       Placeholder.configure({ placeholder: 'Write the article content…' }),
       Table.configure({ resizable: true }),
       TableRow,
@@ -478,9 +547,33 @@ export function ArticleEditor({
           error ? 'border-destructive' : 'border-line',
         )}
       >
-        {editor ? <EditorToolbar editor={editor} /> : null}
+        {editor ? (
+          <EditorToolbar editor={editor} onOpenMediaPicker={() => setPickerOpen(true)} />
+        ) : null}
         <EditorContent editor={editor} />
       </div>
+      <MediaPicker
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        title="Insert an image"
+        onSelect={(media: MediaItem) => {
+          editor
+            ?.chain()
+            .focus()
+            .insertContent({
+              type: 'image',
+              attrs: {
+                src: media.variants.large.url,
+                alt: media.altText ?? media.caption ?? media.originalFilename,
+                mediaId: media.id,
+                mediaToken: media.publicToken,
+                width: media.width,
+                height: media.height,
+              },
+            })
+            .run()
+        }}
+      />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <span>
           {words} word{words === 1 ? '' : 's'} · {characters} character{characters === 1 ? '' : 's'}{' '}

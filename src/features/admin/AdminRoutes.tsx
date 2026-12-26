@@ -5,6 +5,8 @@ import { AdminLoginPage } from './auth/pages/AdminLoginPage'
 import { AdminCategoriesPage } from './blog/pages/AdminCategoriesPage'
 import { AdminPostFormPage } from './blog/pages/AdminPostFormPage'
 import { AdminPostPreviewPage } from './blog/pages/AdminPostPreviewPage'
+import { MediaDetailPage } from './media/pages/MediaDetailPage'
+import { MediaLibraryPage } from './media/pages/MediaLibraryPage'
 import { AdminPostsPage } from './blog/pages/AdminPostsPage'
 import { AdminTagsPage } from './blog/pages/AdminTagsPage'
 import { DashboardPage } from './dashboard/pages/DashboardPage'
@@ -28,6 +30,8 @@ export function AdminRoutes() {
           <Route path="posts/:id/preview" element={<AdminPostPreviewPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />
           <Route path="tags" element={<AdminTagsPage />} />
+          <Route path="media" element={<MediaLibraryPage />} />
+          <Route path="media/:id" element={<MediaDetailPage />} />
           <Route path="*" element={<AdminNotFoundPage />} />
         </Route>
       </Routes>

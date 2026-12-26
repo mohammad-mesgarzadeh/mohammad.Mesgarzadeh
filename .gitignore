@@ -27,6 +27,10 @@ backend/vendor
 backend/.env
 backend/storage/logs/*
 !backend/storage/logs/.gitkeep
+backend/storage/media/*
+!backend/storage/media/.gitkeep
+src/data/generated/media/
+src/data/generated/media.*.tmp-*
 backend/.phpunit.cache
 backend/.phpunit.result.cache
 !backend/.env.example

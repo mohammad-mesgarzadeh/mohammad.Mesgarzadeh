@@ -194,7 +194,7 @@ export function BlogDetailPage() {
                 <div className="mt-8 overflow-hidden border border-line bg-surface">
                   <img
                     src={cover}
-                    alt=""
+                    alt={post.title}
                     className="h-auto w-full"
                     loading="eager"
                     decoding="async"

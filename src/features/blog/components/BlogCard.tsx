@@ -18,7 +18,7 @@ export function BlogCard({ post }: { post: BlogPostSummary }) {
           <div className="aspect-[16/9] overflow-hidden border-b border-line bg-paper-deep">
             <img
               src={cover}
-              alt=""
+              alt={post.title}
               loading="lazy"
               decoding="async"
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"

@@ -190,9 +190,23 @@ function renderNode(node: TiptapNode, headingRef: { index: number }, key: string
       }
       const alt = typeof node.attrs?.alt === 'string' ? node.attrs.alt : ''
       const title = typeof node.attrs?.title === 'string' ? node.attrs.title : undefined
+      const width =
+        typeof node.attrs?.width === 'number' && node.attrs.width > 0 ? node.attrs.width : undefined
+      const height =
+        typeof node.attrs?.height === 'number' && node.attrs.height > 0
+          ? node.attrs.height
+          : undefined
       return (
         <figure key={key} className="article-figure">
-          <img src={src} alt={alt} title={title} loading="lazy" />
+          <img
+            src={src}
+            alt={alt}
+            title={title}
+            width={width}
+            height={height}
+            loading="lazy"
+            decoding="async"
+          />
           {title ? <figcaption>{title}</figcaption> : null}
         </figure>
       )

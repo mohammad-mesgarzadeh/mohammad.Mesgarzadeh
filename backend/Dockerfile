@@ -2,7 +2,10 @@ FROM php:8.3-apache
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libonig-dev libsqlite3-dev libxml2-dev unzip \
-    && docker-php-ext-install pdo_mysql mbstring pdo_sqlite dom xml xmlwriter \
+        libpng-dev libjpeg62-turbo-dev libwebp-dev \
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install -j"$(nproc)" gd exif fileinfo pdo_mysql mbstring pdo_sqlite dom xml xmlwriter \
+    && printf 'upload_max_filesize=6M\npost_max_size=55M\nmemory_limit=256M\n' > /usr/local/etc/php/conf.d/zz-media.ini \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 

@@ -8,6 +8,9 @@ import { AdminErrorPanel, AdminFullScreenLoader } from '@/features/admin/ui/Admi
 import { AdminPageHeading } from '@/features/admin/ui/AdminPageHeading'
 import { formatDateTime } from '@/features/admin/utils/format'
 import type { BlogContent, PostStatus } from '@/features/blog/types'
+import { MediaPicker } from '@/features/admin/media/components/MediaPicker'
+import { adminMediaUrl } from '@/features/admin/media/utils'
+import type { MediaItem } from '@/features/admin/media/types'
 import { ArticleEditor } from '../components/ArticleEditor'
 import { EMPTY_DOCUMENT, isEditorContentEmpty } from '../components/editorUtils'
 import { PostStatusBadge } from '../components/PostStatusBadge'
@@ -101,6 +104,7 @@ export function AdminPostFormPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(flash)
   const [saving, setSaving] = useState<PostStatus | 'save' | null>(null)
   const [savedSnapshot, setSavedSnapshot] = useState<string>('')
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false)
   const loadSeq = useRef(0)
 
   useEffect(() => {
@@ -236,8 +240,10 @@ export function AdminPostFormPage() {
       next.content = 'Article content cannot be empty.'
     }
     const cover = form.coverImageUrl.trim()
-    if (cover !== '' && !/^https?:\/\/\S+$/i.test(cover)) {
-      next.coverImageUrl = 'Cover image URL must be a valid http or https URL.'
+    const mediaPathPattern = /^\/media\/[a-f0-9]{32}\/(?:thumb|medium|large)$/
+    if (cover !== '' && !/^https?:\/\/\S+$/i.test(cover) && !mediaPathPattern.test(cover)) {
+      next.coverImageUrl =
+        'Cover image URL must be a valid http or https URL or Media Library path.'
     }
     if (form.metaTitle.trim().length > 200) {
       next.metaTitle = 'Meta title must be 200 characters or fewer.'
@@ -673,12 +679,40 @@ export function AdminPostFormPage() {
             </label>
 
             <div className="mt-4">
-              <label htmlFor="post-cover" className="block text-sm font-semibold text-ink">
-                Cover image URL
+              <p className="text-sm font-semibold text-ink">Featured / cover image</p>
+              {form.coverImageUrl ? (
+                <div className="mt-2 overflow-hidden rounded-lg border border-line bg-paper">
+                  <img
+                    src={adminMediaUrl(form.coverImageUrl) ?? form.coverImageUrl}
+                    alt="Selected cover preview"
+                    className="aspect-video w-full object-cover"
+                  />
+                </div>
+              ) : null}
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMediaPickerOpen(true)}
+                  className="inline-flex h-9 items-center rounded-[var(--radius)] border border-line bg-surface px-3 text-xs font-semibold text-ink hover:border-ink"
+                >
+                  {form.coverImageUrl ? 'Change cover image' : 'Choose from Media Library'}
+                </button>
+                {form.coverImageUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => updateForm('coverImageUrl', '')}
+                    className="inline-flex h-9 items-center rounded-[var(--radius)] border border-line px-3 text-xs font-semibold text-muted hover:border-ink hover:text-ink"
+                  >
+                    Clear cover
+                  </button>
+                ) : null}
+              </div>
+              <label htmlFor="post-cover" className="mt-3 block text-xs font-semibold text-ink">
+                Or use an external cover image URL
               </label>
               <input
                 id="post-cover"
-                type="url"
+                type="text"
                 value={form.coverImageUrl}
                 onChange={(event) => updateForm('coverImageUrl', event.target.value)}
                 placeholder="https://example.com/cover.png"
@@ -688,7 +722,11 @@ export function AdminPostFormPage() {
                 <p role="alert" className="mt-1 text-xs text-destructive">
                   {errors.coverImageUrl}
                 </p>
-              ) : null}
+              ) : (
+                <p className="mt-1 text-xs text-muted">
+                  Select an optimized image from the Media Library or keep an existing external URL.
+                </p>
+              )}
             </div>
           </div>
 
@@ -746,6 +784,13 @@ export function AdminPostFormPage() {
           </div>
         </aside>
       </form>
+
+      <MediaPicker
+        open={mediaPickerOpen}
+        onOpenChange={setMediaPickerOpen}
+        title="Choose a featured image"
+        onSelect={(media: MediaItem) => updateForm('coverImageUrl', media.variants.large.url)}
+      />
     </div>
   )
 }

@@ -6,6 +6,7 @@ namespace App\Core;
 
 use App\Controllers\AdminCategoryController;
 use App\Controllers\AdminDashboardController;
+use App\Controllers\AdminMediaController;
 use App\Controllers\AdminMessageController;
 use App\Controllers\AdminPostController;
 use App\Controllers\AdminTagController;
@@ -13,6 +14,7 @@ use App\Controllers\AuthController;
 use App\Controllers\ContactController;
 use App\Controllers\HealthController;
 use App\Controllers\PublicBlogController;
+use App\Controllers\PublicMediaController;
 use App\Middleware\AdminAuthMiddleware;
 use App\Middleware\CorsMiddleware;
 use App\Middleware\CsrfMiddleware;
@@ -20,15 +22,21 @@ use App\Middleware\RateLimitMiddleware;
 use App\Repositories\AdminRepository;
 use App\Repositories\CategoryRepository;
 use App\Repositories\ContactRepository;
+use App\Repositories\MediaRepository;
 use App\Repositories\PostRepository;
 use App\Repositories\TagRepository;
 use App\Services\AdminAuthService;
 use App\Services\ContactService;
+use App\Services\ImageProcessor;
+use App\Services\MediaService;
+use App\Services\MediaStorage;
 use App\Services\PostService;
 use App\Services\RateLimiter;
 use App\Support\Logger;
 use App\Validators\ContactValidator;
 use App\Validators\EditorContentValidator;
+use App\Validators\MediaMetadataValidator;
+use App\Validators\MediaQueryValidator;
 use App\Validators\MessageQueryValidator;
 use App\Validators\PostQueryValidator;
 use App\Validators\PostValidator;
@@ -61,12 +69,20 @@ final class Application
         try {
             $defaultLimit = max(1, $this->config->int('MAX_REQUEST_BYTES', 65536));
             $postLimit = max($defaultLimit, $this->config->int('MAX_POST_REQUEST_BYTES', 262144));
+            $mediaLimit = max($defaultLimit, $this->config->int('MEDIA_MAX_BATCH_BYTES', 52428800));
             if ($request === null) {
-                $request = Request::fromGlobals($this->requestLimitForGlobals($defaultLimit, $postLimit));
+                $request = Request::fromGlobals($this->requestLimitForGlobals($defaultLimit, $postLimit, $mediaLimit));
             }
             $requestForCors = $request;
 
-            $maxRequestBytes = str_starts_with($request->path(), '/api/admin/posts') ? $postLimit : $defaultLimit;
+            $path = $request->path();
+            if ($request->method() === 'POST' && $path === '/api/admin/media') {
+                $maxRequestBytes = $mediaLimit;
+            } elseif (str_starts_with($path, '/api/admin/posts')) {
+                $maxRequestBytes = $postLimit;
+            } else {
+                $maxRequestBytes = $defaultLimit;
+            }
             if ($request->isBodyTooLarge() || strlen($request->body()) > $maxRequestBytes) {
                 throw new HttpException(413, 'payload_too_large', 'Request body is too large.');
             }
@@ -222,6 +238,58 @@ final class Application
                 ->updateStatus($request, $requestId, $params);
         });
 
+        $router->get('/media/{token}/{variant}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            return (new PublicMediaController(new MediaRepository($pdo), new MediaStorage($this->config)))
+                ->show($request, $requestId, $params);
+        });
+
+        $router->get('/api/admin/media', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+
+            return (new AdminMediaController($this->mediaService($pdo), new MediaQueryValidator(), new MediaMetadataValidator()))
+                ->index($request, $requestId);
+        });
+
+        $router->post('/api/admin/media', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+
+            return (new AdminMediaController($this->mediaService($pdo), new MediaQueryValidator(), new MediaMetadataValidator()))
+                ->store($request, $requestId);
+        });
+
+        $router->get('/api/admin/media/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+
+            return (new AdminMediaController($this->mediaService($pdo), new MediaQueryValidator(), new MediaMetadataValidator()))
+                ->show($request, $requestId, $params);
+        });
+
+        $router->patch('/api/admin/media/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+
+            return (new AdminMediaController($this->mediaService($pdo), new MediaQueryValidator(), new MediaMetadataValidator()))
+                ->update($request, $requestId, $params);
+        });
+
+        $router->delete('/api/admin/media/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+
+            return (new AdminMediaController($this->mediaService($pdo), new MediaQueryValidator(), new MediaMetadataValidator()))
+                ->destroy($request, $requestId, $params);
+        });
+
         $router->get('/api/admin/posts', function (Request $request, string $requestId): Response {
             $pdo = $this->database->connection();
             $this->requireAdmin($request, $pdo);
@@ -355,14 +423,28 @@ final class Application
         return $router;
     }
 
-    private function requestLimitForGlobals(int $defaultLimit, int $postLimit): int
+    private function requestLimitForGlobals(int $defaultLimit, int $postLimit, int $mediaLimit): int
     {
         $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
         $path = parse_url($uri, PHP_URL_PATH);
+        if (is_string($path) && $path === '/api/admin/media') {
+            return $mediaLimit;
+        }
         if (is_string($path) && str_starts_with($path, '/api/admin/posts')) {
             return $postLimit;
         }
         return $defaultLimit;
+    }
+
+    private function mediaService(PDO $pdo): MediaService
+    {
+        return new MediaService(
+            new MediaRepository($pdo),
+            new MediaStorage($this->config),
+            new ImageProcessor($this->config),
+            new PostRepository($pdo),
+            $this->config,
+        );
     }
 
     private function postService(PDO $pdo): PostService

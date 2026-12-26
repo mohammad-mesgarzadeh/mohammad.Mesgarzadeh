@@ -302,9 +302,15 @@ export function resolveAssetUrl(url: string | null | undefined): string | null {
   if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) {
     return trimmed
   }
+  if (getBlogMode() === 'api' && trimmed.startsWith('/media/')) {
+    return `${getBlogApiBaseUrl()}${trimmed}`
+  }
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '')
   if (trimmed.startsWith('/')) {
-    const base = import.meta.env.BASE_URL || '/'
-    return `${base.replace(/\/+$/, '')}${trimmed}`
+    return `${base}${trimmed}`
+  }
+  if (trimmed.startsWith('media/')) {
+    return `${base}/${trimmed}`
   }
   return trimmed
 }

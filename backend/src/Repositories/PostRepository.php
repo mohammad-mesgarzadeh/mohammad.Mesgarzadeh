@@ -397,6 +397,46 @@ final class PostRepository
     }
 
     /**
+     * @return list<array<string, mixed>>
+     */
+    public function findUsageByMediaToken(string $token): array
+    {
+        $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $token);
+        $like = '%' . $escaped . '%';
+        $statement = $this->pdo->prepare(
+            "SELECT id, title, slug, status, cover_image_url, content_json
+             FROM posts
+             WHERE cover_image_url LIKE :cover ESCAPE '!' OR content_json LIKE :content ESCAPE '!'
+             ORDER BY id ASC",
+        );
+        $statement->execute([':cover' => $like, ':content' => $like]);
+
+        $usage = [];
+        $needle = '/media/' . $token;
+        foreach ($statement->fetchAll() as $row) {
+            $locations = [];
+            if (is_string($row['cover_image_url'] ?? null) && str_contains((string) $row['cover_image_url'], $needle)) {
+                $locations[] = 'cover';
+            }
+            $content = (string) ($row['content_json'] ?? '');
+            if (str_contains($content, $needle) || str_contains($content, '"mediaToken":"' . $token . '"')) {
+                $locations[] = 'content';
+            }
+            if ($locations === []) {
+                continue;
+            }
+            $usage[] = [
+                'articleId' => (int) $row['id'],
+                'title' => (string) $row['title'],
+                'slug' => (string) $row['slug'],
+                'status' => (string) $row['status'],
+                'locations' => $locations,
+            ];
+        }
+        return $usage;
+    }
+
+    /**
      * @param list<int> $tagIds
      */
     private function replaceTags(int $postId, array $tagIds): void

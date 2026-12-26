@@ -6,10 +6,13 @@ declare(strict_types=1);
 use App\Core\Config;
 use App\Core\Database;
 use App\Repositories\CategoryRepository;
+use App\Repositories\MediaRepository;
 use App\Repositories\PostRepository;
 use App\Repositories\TagRepository;
+use App\Services\MediaStorage;
 use App\Services\PostService;
 use App\Services\StaticContentExporter;
+use App\Services\StaticMediaExporter;
 use App\Support\Env;
 use App\Validators\EditorContentValidator;
 use App\Validators\PostValidator;
@@ -48,8 +51,14 @@ try {
     $tags = new TagRepository($pdo);
     $validator = new PostValidator(new EditorContentValidator());
     $service = new PostService($posts, $categories, $tags, $validator);
-    $exporter = new StaticContentExporter($service);
-    $exporter->writeToFile($output);
+    $mediaExporter = new StaticMediaExporter(new MediaRepository($pdo), new MediaStorage($config));
+    $exporter = new StaticContentExporter($service, $mediaExporter);
+    $mediaDirectory = null;
+    $options = getopt('', ['output::', 'media-dir::']);
+    if (is_array($options) && isset($options['media-dir']) && is_string($options['media-dir']) && trim($options['media-dir']) !== '') {
+        $mediaDirectory = trim($options['media-dir']);
+    }
+    $exporter->writeToFile($output, $mediaDirectory);
 
     $postsCount = count($service->exportPublished());
     echo "Exported {$postsCount} published article(s) to {$output}.\n";

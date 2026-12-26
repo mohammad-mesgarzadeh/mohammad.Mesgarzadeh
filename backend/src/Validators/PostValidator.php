@@ -70,8 +70,8 @@ final class PostValidator
             } else {
                 $trimmed = trim($payload['coverImageUrl']);
                 if ($trimmed !== '') {
-                    if (!ValidationRules::isHttpUrl($trimmed)) {
-                        $errors['coverImageUrl'] = 'Cover image URL must be a valid http or https URL.';
+                    if (!ValidationRules::isHttpUrl($trimmed) && !ValidationRules::isMediaPath($trimmed)) {
+                        $errors['coverImageUrl'] = 'Cover image URL must be a valid http or https URL or Media Library path.';
                     }
                     $coverImageUrl = $trimmed;
                 }

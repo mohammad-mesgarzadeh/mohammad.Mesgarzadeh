@@ -10,6 +10,9 @@ final class Request
      * @param array<string, string> $headers
      * @param array<string, mixed> $query
      */
+    /**
+     * @param array<string, mixed> $files
+     */
     private function __construct(
         private readonly string $method,
         private readonly string $path,
@@ -18,6 +21,7 @@ final class Request
         private readonly string $body,
         private readonly string $clientIp,
         private readonly bool $bodyTooLarge = false,
+        private readonly array $files = [],
     ) {
     }
 
@@ -52,7 +56,9 @@ final class Request
         }
 
         $body = '';
-        if (!$bodyTooLarge && in_array($method, ['POST', 'PUT', 'PATCH'], true)) {
+        $contentType = strtolower((string) ($headers['content-type'] ?? ''));
+        $isMultipart = str_starts_with($contentType, 'multipart/form-data');
+        if (!$bodyTooLarge && !$isMultipart && in_array($method, ['POST', 'PUT', 'PATCH'], true)) {
             $stream = fopen('php://input', 'rb');
             if ($stream !== false) {
                 $contents = stream_get_contents($stream, $maxBodyBytes + 1);
@@ -75,12 +81,14 @@ final class Request
             $body,
             isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : 'unknown',
             $bodyTooLarge,
+            isset($_FILES) && is_array($_FILES) ? $_FILES : [],
         );
     }
 
     /**
      * @param array<string, string> $headers
      * @param array<string, mixed> $query
+     * @param array<string, mixed> $files
      */
     public static function create(
         string $method,
@@ -89,6 +97,7 @@ final class Request
         array $query = [],
         string $body = '',
         string $clientIp = '127.0.0.1',
+        array $files = [],
     ): self {
         $normalizedHeaders = [];
         foreach ($headers as $name => $value) {
@@ -97,7 +106,7 @@ final class Request
 
         $normalizedPath = $path === '/' ? '/' : rtrim($path, '/');
 
-        return new self(strtoupper($method), $normalizedPath, $normalizedHeaders, $query, $body, $clientIp);
+        return new self(strtoupper($method), $normalizedPath, $normalizedHeaders, $query, $body, $clientIp, false, $files);
     }
 
     public function method(): string
@@ -136,6 +145,14 @@ final class Request
     public function clientIp(): string
     {
         return $this->clientIp;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function files(): array
+    {
+        return $this->files;
     }
 
     public function origin(): ?string

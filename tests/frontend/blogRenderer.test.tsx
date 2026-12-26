@@ -43,6 +43,16 @@ const doc: BlogContent = {
       content: [{ type: 'text', text: 'const value = 42' }],
     },
     {
+      type: 'image',
+      attrs: {
+        src: 'media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/medium.webp',
+        alt: 'Static diagram',
+        width: 640,
+        height: 480,
+        mediaToken: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      },
+    },
+    {
       type: 'paragraph',
       content: [{ type: 'text', text: '<script>alert("xss")</script>' }],
     },
@@ -100,5 +110,11 @@ describe('structured blog content', () => {
     expect(container.querySelector('script')).toBeNull()
     expect(screen.getByText('<script>alert("xss")</script>')).toBeInTheDocument()
     expect(container.querySelector('.article-code code')).toHaveClass('language-js')
+
+    const image = screen.getByRole('img', { name: 'Static diagram' })
+    expect(image).toHaveAttribute('src', '/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/medium.webp')
+    expect(image).toHaveAttribute('width', '640')
+    expect(image).toHaveAttribute('height', '480')
+    expect(image).toHaveAttribute('loading', 'lazy')
   })
 })

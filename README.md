@@ -335,6 +335,12 @@ All `/api/admin/*` endpoints require a valid PHP admin session and return `401 u
 | `POST`   | `/api/admin/tags`                 | Create a tag (CSRF required)                                                     |
 | `PUT`    | `/api/admin/tags/{id}`            | Update a tag (CSRF required)                                                     |
 | `DELETE` | `/api/admin/tags/{id}`            | Delete a tag and detach it from articles without deleting the articles           |
+| `GET`    | `/api/admin/media`                | Paginated media library listing, search, MIME filter, and sorting                |
+| `GET`    | `/api/admin/media/{id}`           | Media metadata, public variants, and article usage references                    |
+| `POST`   | `/api/admin/media`                | Multipart image upload (CSRF required; JPEG/PNG/WebP)                            |
+| `PATCH`  | `/api/admin/media/{id}`           | Update media alt text and caption                                                |
+| `DELETE` | `/api/admin/media/{id}`           | Delete unused media (returns `409` when referenced by an article)                |
+| `GET`    | `/media/{token}/{variant}`        | Public optimized WebP variant delivery                                           |
 
 The login endpoint returns `200` with `data.admin` (never `password_hash`) and a fresh `csrfToken`. Failed logins always return the same generic `401 invalid_credentials` message whether the email or password is wrong or the account is inactive. More than `ADMIN_LOGIN_MAX_ATTEMPTS` attempts from the same IP or for the same normalized email return `429 rate_limited` with `Retry-After`. Login, logout, and message status endpoints return `403 csrf_invalid` when the CSRF token is missing or invalid.
 
@@ -344,7 +350,7 @@ Requests with an `Origin` header must match an entry in `CORS_ALLOWED_ORIGINS` (
 
 ## Database
 
-Migrations live in `backend/database/migrations/` and are applied in filename order. `bin/migrate.php` creates `schema_migrations` if needed, skips already-recorded files, and runs each SQL file once. Migrations use `CREATE TABLE IF NOT EXISTS` and never drop or recreate existing tables or data. Migration `004_create_blog_tables.sql` adds `categories`, `tags`, `posts`, and `post_tags` as InnoDB/utf8mb4 tables with slug uniqueness and foreign keys. Articles are never permanently deleted; archiving retains them, deleting a category in use is refused with `409`, and deleting a tag only detaches it from articles.
+Migrations live in `backend/database/migrations/` and are applied in filename order. `bin/migrate.php` creates `schema_migrations` if needed, skips already-recorded files, and runs each SQL file once. Migrations use `CREATE TABLE IF NOT EXISTS` and never drop or recreate existing tables or data. Migration `004_create_blog_tables.sql` adds `categories`, `tags`, `posts`, and `post_tags` as InnoDB/utf8mb4 tables with slug uniqueness and foreign keys. Migration `005_create_media_table.sql` adds the `media` metadata table with unique public/storage tokens, MIME and timestamp indexes, and JSON variant metadata; binaries remain outside MySQL. Articles are never permanently deleted; archiving retains them, deleting a category in use is refused with `409`, and deleting a tag only detaches it from articles.
 
 Run migrations locally from `backend/`:
 
@@ -548,7 +554,7 @@ npm run build        # builds for /mohammad.Mesgarzadeh/
 # or npm run build:root  for a root/custom-domain deployment
 ```
 
-Rebuild after exporting whenever published content changes. Drafts, archived articles, preview URLs, contact messages, and administrators are never included in the static export. The exporter writes atomically (temporary file then rename).
+The exporter now also copies optimized media variants referenced by published articles into `src/data/generated/media/{token}/{variant}.webp` and rewrites those URLs to relative `media/...` paths in the exported JSON. The Vite build copies that generated media folder into `dist/media`, so both the `/mohammad.Mesgarzadeh/` and `/` base paths resolve images through `import.meta.env.BASE_URL`. Only published articles and their referenced media variants are exported; private originals, unused uploads, drafts, archived articles, preview URLs, contact messages, and administrators are never included. The exporter writes both directories atomically.
 
 ### Public blog experience
 
@@ -582,6 +588,77 @@ The reusable `ArticleEditor` component is built with Tiptap (StarterKit, Underli
 | `MAX_POST_REQUEST_BYTES` | `262144`                                             | Larger request limit for `/api/admin/posts` JSON documents only.   |
 
 `MAX_REQUEST_BYTES` still applies to all other endpoints. `MAX_POST_REQUEST_BYTES` must be greater than or equal to it.
+
+## Media Library (Phase 6)
+
+### Architecture and storage
+
+The Media Library is an authenticated image library backed by MySQL 8 and an external, non-public storage directory:
+
+- `backend/database/migrations/005_create_media_table.sql` creates the `media` table (InnoDB, utf8mb4, unique `public_token` and `storage_key`, indexed MIME/filename/timestamp columns, JSON `variants_json`).
+- Binary files are stored under `backend/storage/media/{public_token}/` with random 32-character hex tokens: `original.webp` (private original re-encode), `thumb.webp` (max 320 px), `medium.webp` (max 640 px), `large.webp` (max 1200 px). The original upload filename is never used as a storage path.
+- `backend/storage` is outside the Apache document root (`backend/public`), so files cannot be executed directly. Public delivery only serves the allowlisted `thumb`, `medium`, and `large` variants through `GET /media/{token}/{variant}`.
+- `MediaStorage` writes files atomically (temporary file + rename), uses restrictive permissions, validates tokens against a strict hex pattern, and cleans up directories when database transactions fail.
+- Only metadata is stored in MySQL; image binaries are never stored in the database.
+- `post-media` references are derived without changing existing article data: usage detection inspects `posts.cover_image_url` and Tiptap image nodes (`src` / `mediaToken`) across all post statuses.
+
+### Upload security and image processing
+
+`POST /api/admin/media` accepts multipart form-data with one or more image files (field `files[]` or `file`). It requires an administrator session and valid CSRF token. No public upload endpoint exists.
+
+Supported formats: **JPEG, PNG, WebP** only. SVG, PHP, HTML, executables, and arbitrary documents are rejected.
+
+Validation is performed server-side using PHP file-info MIME detection, extension-to-MIME consistency, `getimagesize` decoding checks, image dimension and pixel caps, memory estimates, PHP upload error codes, and GD decode checks. Client-provided MIME types are never trusted. Limits are configurable through environment variables:
+
+| Limit                | Environment variable    | Default                                  |
+| -------------------- | ----------------------- | ---------------------------------------- |
+| Per-file size        | `MEDIA_MAX_FILE_BYTES`  | 5 MB                                     |
+| Maximum width        | `MEDIA_MAX_WIDTH`       | 8000 px                                  |
+| Maximum height       | `MEDIA_MAX_HEIGHT`      | 8000 px                                  |
+| Maximum total pixels | `MEDIA_MAX_PIXELS`      | 40 megapixels                            |
+| Maximum batch size   | `MEDIA_MAX_BATCH_FILES` | 10 files                                 |
+| Batch request limit  | `MEDIA_MAX_BATCH_BYTES` | 50 MB                                    |
+| WebP quality         | `MEDIA_WEBP_QUALITY`    | 82                                       |
+| Storage root         | `MEDIA_STORAGE_PATH`    | `storage/media` (relative to `backend/`) |
+
+`ImageProcessor` uses native GD with WebP support (`--with-jpeg --with-webp`), applies JPEG EXIF orientation where the EXIF extension is available, strips metadata by re-encoding, preserves PNG/WebP transparency, keeps aspect ratio, never upscales smaller images, and rejects processing with an explicit error when WebP/GD support is missing or memory estimates exceed PHP's memory limit.
+
+### Media API endpoints
+
+| Method   | Path                       | Purpose                                                                          |
+| -------- | -------------------------- | -------------------------------------------------------------------------------- |
+| `GET`    | `/api/admin/media`         | Paginated list: `?page=1&perPage=24&search=&mimeType=&sort=` (max `perPage=100`) |
+| `GET`    | `/api/admin/media/{id}`    | Media metadata, variants, and usage references                                   |
+| `POST`   | `/api/admin/media`         | Multipart upload (authenticated, CSRF required)                                  |
+| `PATCH`  | `/api/admin/media/{id}`    | Update `altText`/`alt_text` and `caption` (CSRF required)                        |
+| `DELETE` | `/api/admin/media/{id}`    | Delete unused media; returns `409 media_in_use` when referenced                  |
+| `GET`    | `/media/{token}/{variant}` | Public optimized WebP variant delivery (`thumb`, `medium`, `large`)              |
+
+Deletion protection checks every post (published and unpublished). A referenced image returns HTTP `409` with an error field explaining which articles use it; the image record, files, and article content are left untouched. Deleting an unused image removes its metadata row and storage directory. Existing external image URLs and existing article JSON remain valid.
+
+### Admin Media Library and picker
+
+- `/admin/media` provides a responsive image grid, search, MIME filter, sorting, pagination, multi-file uploads via file picker or drag-and-drop, per-file progress feedback, metadata actions, copy-public-URL, and honest loading/empty/error states.
+- `/admin/media/:id` shows the large preview, dimensions, file size, format, dates, editable alt text and caption, usage warnings, and safe deletion confirmation. Deletion is disabled while `usage` is non-empty.
+- The reusable `MediaPicker` dialog supports searching, filtering, pagination, previewing, selecting existing images, and uploading a new image directly from the picker. It is shared by the Tiptap editor and the article featured-image selector.
+- Tiptap keeps existing image URL insertion and adds a **Choose from Media Library** action. Inserted image nodes store a root-relative `/media/{token}/large` URL plus stable `mediaId`/`mediaToken`, alt text, and optional width/height attributes. `EditorContentValidator` accepts these validated attributes and continues to reject unsafe URLs, arbitrary HTML, and invalid node types.
+- The article form's featured image selector uses the same picker, previews the chosen image, supports changing or clearing it, and preserves external cover URL compatibility.
+
+### Static GitHub Pages media
+
+The existing `StaticContentExporter` was extended rather than duplicated. On export, it rewrites referenced media URLs in cover images and Tiptap image nodes, emits a `media` metadata array in `blog.json`, and copies only the referenced public variants into the generated media directory. The Vite build copies that folder into `dist/media`; both `/mohammad.Mesgarzadeh/` and `/` base paths were verified with the built static output. No PHP API is called in static mode, and no private originals or unreferenced files are exported.
+
+### Docker/PHP requirements
+
+The backend image installs `gd` (with PNG/JPEG/WebP), `exif`, `fileinfo`, and the existing PDO extensions, enables Apache rewrite/headers, and sets PHP upload limits suitable for media uploads (`upload_max_filesize=6M`, `post_max_size=55M`, `memory_limit=256M`). Rebuild the backend image after changing PHP extensions or Dockerfile configuration:
+
+```bash
+docker compose build backend
+docker compose up -d backend
+docker compose exec -T backend php bin/migrate.php
+```
+
+On shared hosting, PHP 8.3+ with GD WebP support, fileinfo, EXIF, PDO MySQL, writable `backend/storage/media`, and non-public storage outside the web root are required. No cloud storage/CDN is introduced.
 
 ## Administration (Phase 4)
 
@@ -749,6 +826,7 @@ Legacy files from the earlier Figma export/shadcn scaffold remain under `src/app
 - **Contact API rules:** `backend/config/contact.php`, `backend/src/Validators/ContactValidator.php`
 - **Blog articles, categories, tags:** managed in the admin area (`/admin/posts`, `/admin/categories`, `/admin/tags`); re-export `src/data/generated/blog.json` before a static build
 - **Blog editor and validation limits:** `src/features/admin/blog/components/ArticleEditor.tsx`, `backend/src/Validators/PostValidator.php`, `backend/src/Validators/EditorContentValidator.php`
+- **Media library images/metadata:** managed at `/admin/media`; runtime files live in `backend/storage/media/` and generated static copies in `src/data/generated/media/`
 
 Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `src/assets/`. When adding projects, provide verified descriptions, public links, dimensions, alt text, and a category. When adding a service ID, update both `src/data/services.ts` and the backend allowlist in `backend/config/contact.php`.
 
@@ -757,6 +835,7 @@ Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `
 - **Contact:** dual mode. Default `mailto` validates and opens a prepared email draft with no server dependency. API mode stores validated inquiries in MySQL through `POST /api/contact` and reports success only after the API confirms it. There is no email notification, SMTP delivery, or automatic reply.
 - **Administration:** a PHP-session-protected admin area at `/admin` provides real dashboard counts and inquiry management (search, filters, pagination, detail, mark read, archive). It requires the PHP API and MySQL; static GitHub Pages builds show an honest unavailable state.
 - **GitHub Pages:** static hosting uses `mailto` mode; PHP/MySQL are not available there.
+- **Media Library:** authenticated image upload and management (JPEG/PNG/WebP), optimized WebP variants, metadata, search/pagination, reusable picker, Tiptap/featured image integration, and safe deletion protection. Public media is served only through the controlled variant route; static exports copy only published referenced variants.
 - **Blog:** complete blog CMS behind the admin area (articles, categories, tags, Tiptap editing, draft/published/archived workflow). The public blog reads from the PHP API in Docker/API mode or from the exported static JSON in GitHub Pages/static mode. Only published articles are public; previews are authenticated and noindex. No placeholder articles or invented content are published.
 - **Theme:** light/dark preference is stored under `mm-theme`; first-time visitors follow the system preference and continue to follow system changes until they use the toggle.
 - **Content scope:** only verified profile details, project descriptions, and grounded service descriptions are used. No fabricated experience, clients, testimonials, prices, or statistics are included.
@@ -779,13 +858,18 @@ Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `
 - **Blog changes not visible after publish in static mode:** static mode never calls the API, so re-run the exporter and rebuild/redeploy. In dynamic mode, ensure the backend is reachable at `VITE_API_BASE_URL`.
 - **`413 payload_too_large` when saving long articles:** increase `MAX_POST_REQUEST_BYTES` (and make sure it is at least `MAX_REQUEST_BYTES`); content JSON is validated against server limits.
 - **`409 category_in_use` deleting a category:** reassign its articles to another category or none before deleting; archiving articles does not remove their category.
+- **Upload rejected or `413 payload_too_large`:** verify `MEDIA_MAX_FILE_BYTES`, `MEDIA_MAX_BATCH_BYTES`, PHP `upload_max_filesize`/`post_max_size`, and that the image is JPEG/PNG/WebP within the configured dimensions/pixel limits.
+- **WebP/GD processing unavailable:** rebuild the backend image so PHP GD is compiled with `--with-webp` and EXIF support; check `docker compose exec -T backend php -r 'var_dump(function_exists("imagewebp"));'`.
+- **Media image does not load in admin preview:** ensure `VITE_API_BASE_URL` points at the backend origin and that `GET /media/{token}/variant` is reachable; media URLs are stored root-relative and resolved against the API base in dynamic mode.
+- **Static blog images missing after build:** run the exporter before `npm run build`; verify `src/data/generated/media` exists and `dist/media` contains the referenced token folders, and rebuild for the selected base path.
 - **Formatting check fails on generated files:** ensure `node_modules`, `dist`, `backend/vendor`, logs, and `backend/composer.lock` remain ignored as configured in `.prettierignore`.
 
 ## Deferred to later phases
 
 The following are intentionally not implemented in this milestone:
 
-- Project, skills, and experience CRUD, plus media library/file uploads for blog assets
+- Project, skills, and experience CRUD
+- Video, audio, PDF, and SVG media management, cloud storage/CDN providers, and external file managers
 - Multi-role admin permissions, scheduled publishing, email notifications, analytics, and payments for the blog
 - Multi-role permissions, additional administrators UI, and self-service password reset
 - Email delivery/SMTP notifications, analytics, monitoring, and deployment automation

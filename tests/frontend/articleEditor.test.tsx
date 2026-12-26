@@ -34,6 +34,39 @@ beforeAll(() => {
   }
 })
 
+vi.mock('@/features/admin/media/components/MediaPicker', () => ({
+  MediaPicker: ({
+    open,
+    onSelect,
+  }: {
+    open: boolean
+    onSelect: (media: Record<string, unknown>) => void
+  }) =>
+    open ? (
+      <button
+        type="button"
+        onClick={() =>
+          onSelect({
+            id: 42,
+            publicToken: 'a'.repeat(32),
+            originalFilename: 'photo.jpg',
+            altText: 'Picked image alt',
+            caption: null,
+            width: 1200,
+            height: 800,
+            variants: {
+              thumb: { url: '/media/' + 'a'.repeat(32) + '/thumb' },
+              medium: { url: '/media/' + 'a'.repeat(32) + '/medium' },
+              large: { url: '/media/' + 'a'.repeat(32) + '/large' },
+            },
+          })
+        }
+      >
+        Pick test image
+      </button>
+    ) : null,
+}))
+
 const content: BlogContent = {
   type: 'doc',
   content: [
@@ -76,5 +109,26 @@ describe('article editor', () => {
     expect(
       updated.content?.some((node) => node.type === 'heading' && node.attrs?.level === 3),
     ).toBe(true)
+  })
+
+  it('inserts a selected Media Library image with stable media attributes', async () => {
+    const onChange = vi.fn()
+    const user = userEvent.setup()
+    render(<ArticleEditor content={content} onChange={onChange} />)
+    await screen.findByText('Hello editor')
+
+    await user.click(screen.getByRole('button', { name: 'Insert image' }))
+    await user.click(screen.getByRole('button', { name: 'Choose from Media Library' }))
+    await user.click(await screen.findByRole('button', { name: 'Pick test image' }))
+
+    await waitFor(() => expect(onChange).toHaveBeenCalled())
+    const updated = onChange.mock.calls[0]?.[0] as BlogContent
+    const image = updated.content?.find((node) => node.type === 'image')
+    expect(image?.attrs?.src).toBe('/media/' + 'a'.repeat(32) + '/large')
+    expect(image?.attrs?.alt).toBe('Picked image alt')
+    expect(image?.attrs?.mediaId).toBe(42)
+    expect(image?.attrs?.mediaToken).toBe('a'.repeat(32))
+    expect(image?.attrs?.width).toBe(1200)
+    expect(image?.attrs?.height).toBe(800)
   })
 })

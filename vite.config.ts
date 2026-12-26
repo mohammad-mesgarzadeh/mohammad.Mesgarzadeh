@@ -1,7 +1,23 @@
 import { defineConfig, loadEnv } from 'vite'
+import fs from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+
+function copyGeneratedMediaPlugin() {
+  return {
+    name: 'copy-generated-media',
+    closeBundle() {
+      const source = path.resolve(__dirname, 'src/data/generated/media')
+      const destination = path.resolve(__dirname, 'dist/media')
+      if (!fs.existsSync(source)) {
+        return
+      }
+      fs.rmSync(destination, { recursive: true, force: true })
+      fs.cpSync(source, destination, { recursive: true })
+    },
+  }
+}
 
 /**
  * Resolves the public base path.
@@ -28,7 +44,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: resolveBasePath(mode, env),
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), copyGeneratedMediaPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

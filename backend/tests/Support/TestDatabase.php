@@ -100,8 +100,32 @@ final class TestDatabase
                 PRIMARY KEY (post_id, tag_id)
             )',
         );
+        $pdo->exec(
+            'CREATE TABLE media (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                public_token TEXT NOT NULL UNIQUE,
+                original_filename TEXT NOT NULL,
+                storage_key TEXT NOT NULL UNIQUE,
+                mime_type TEXT NOT NULL,
+                file_extension TEXT NOT NULL,
+                file_size INTEGER NOT NULL,
+                width INTEGER NOT NULL,
+                height INTEGER NOT NULL,
+                alt_text TEXT NULL,
+                caption TEXT NULL,
+                checksum TEXT NOT NULL,
+                variants_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )',
+        );
 
         return $pdo;
+    }
+
+    public static function mediaStoragePath(): string
+    {
+        return sys_get_temp_dir() . '/mm-portfolio-media-tests-' . getmypid();
     }
 
     /**
@@ -119,6 +143,14 @@ final class TestDatabase
             'SESSION_IDLE_TIMEOUT' => '1800',
             'SESSION_ABSOLUTE_LIFETIME' => '28800',
             'LOG_PATH' => 'storage/logs/test.log',
+            'MEDIA_STORAGE_PATH' => self::mediaStoragePath(),
+            'MEDIA_MAX_FILE_BYTES' => '5242880',
+            'MEDIA_MAX_WIDTH' => '8000',
+            'MEDIA_MAX_HEIGHT' => '8000',
+            'MEDIA_MAX_PIXELS' => '40000000',
+            'MEDIA_MAX_BATCH_FILES' => '10',
+            'MEDIA_MAX_BATCH_BYTES' => '52428800',
+            'MEDIA_WEBP_QUALITY' => '82',
         ], $overrides), dirname(__DIR__, 2));
     }
 

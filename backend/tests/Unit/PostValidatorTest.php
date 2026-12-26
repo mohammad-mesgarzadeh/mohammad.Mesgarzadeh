@@ -186,6 +186,75 @@ final class PostValidatorTest extends TestCase
         }
     }
 
+    public function testMediaLibraryImagesAreAcceptedAndInvalidReferencesRejected(): void
+    {
+        $data = $this->validator->validate([
+            'title' => 'Media article',
+            'slug' => 'media-article',
+            'coverImageUrl' => '/media/' . str_repeat('a', 32) . '/large',
+            'content' => [
+                'type' => 'doc',
+                'content' => [[
+                    'type' => 'image',
+                    'attrs' => [
+                        'src' => '/media/' . str_repeat('a', 32) . '/large',
+                        'alt' => 'Alt text',
+                        'mediaId' => 12,
+                        'mediaToken' => str_repeat('a', 32),
+                        'width' => 800,
+                        'height' => 600,
+                    ],
+                ]],
+            ],
+        ]);
+        $this->assertSame('/media/' . str_repeat('a', 32) . '/large', $data['cover_image_url']);
+        $image = $data['content']['content'][0];
+        $this->assertSame(12, $image['attrs']['mediaId']);
+        $this->assertSame(800, $image['attrs']['width']);
+
+        $invalid = [
+            [
+                'title' => 'Bad token',
+                'slug' => 'bad-token',
+                'content' => ['type' => 'doc', 'content' => [[
+                    'type' => 'image',
+                    'attrs' => ['src' => '/media/' . str_repeat('a', 32) . '/large', 'mediaToken' => 'not-a-token'],
+                ]]],
+            ],
+            [
+                'title' => 'Bad src',
+                'slug' => 'bad-src',
+                'content' => ['type' => 'doc', 'content' => [[
+                    'type' => 'image',
+                    'attrs' => ['src' => 'javascript:alert(1)'],
+                ]]],
+            ],
+            [
+                'title' => 'Bad dimensions',
+                'slug' => 'bad-dims',
+                'content' => ['type' => 'doc', 'content' => [[
+                    'type' => 'image',
+                    'attrs' => ['src' => '/media/' . str_repeat('a', 32) . '/large', 'width' => 999999],
+                ]]],
+            ],
+            [
+                'title' => 'Bad cover',
+                'slug' => 'bad-cover',
+                'coverImageUrl' => '/media/../../etc/passwd',
+                'content' => $this->paragraph('Body'),
+            ],
+        ];
+
+        foreach ($invalid as $payload) {
+            try {
+                $this->validator->validate($payload);
+                $this->fail('Expected invalid media payload to be rejected.');
+            } catch (ValidationException $exception) {
+                $this->assertNotEmpty($exception->fields());
+            }
+        }
+    }
+
     public function testHeadingLevelsOutsideSupportedRangeAreRejected(): void
     {
         try {

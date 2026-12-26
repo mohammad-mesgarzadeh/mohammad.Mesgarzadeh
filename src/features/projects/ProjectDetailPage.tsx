@@ -1,0 +1,185 @@
+import { Link, useParams } from 'react-router'
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { ContactCta } from '@/features/home/ContactCta'
+import { NotFoundPage } from '@/features/not-found/NotFoundPage'
+import { ButtonLink } from '@/components/ui/ButtonLink'
+import { Container } from '@/components/ui/Container'
+import { TechTag } from '@/components/ui/TechTag'
+import { getCategory, getProjectBySlug, projectAccents, projects } from '@/data/projects'
+import { usePageMeta } from '@/lib/seo'
+import type { Project } from '@/types/content'
+
+function ProjectDetailContent({ project }: { project: Project }) {
+  const category = getCategory(project.category)
+  const accent = projectAccents[project.accent]
+  const currentIndex = projects.findIndex((item) => item.slug === project.slug)
+  const nextProject = projects[(currentIndex + 1) % projects.length]
+
+  usePageMeta({
+    title: project.title,
+    description: project.description,
+    path: `/projects/${project.slug}`,
+  })
+
+  return (
+    <>
+      <header className="relative overflow-hidden border-b border-line bg-paper">
+        <div aria-hidden className="paper-grid pointer-events-none absolute inset-0 opacity-50" />
+        <Container className="relative pb-14 pt-10 sm:pb-18 sm:pt-14">
+          <Link
+            to="/projects"
+            className="inline-flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.15em] text-muted transition-colors hover:text-accent"
+          >
+            <ArrowLeft aria-hidden className="size-3.5" strokeWidth={2} />
+            All projects
+          </Link>
+
+          <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-8">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
+                {category.label}
+              </p>
+              <h1 className="mt-4 font-display text-[clamp(2.4rem,5.8vw,4.8rem)] font-semibold leading-[0.95] tracking-[-0.035em] text-ink">
+                {project.title}
+              </h1>
+              <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink-soft sm:text-lg">
+                {project.description}
+              </p>
+            </div>
+            <div className="lg:col-span-4 lg:flex lg:justify-end">
+              <ButtonLink
+                href={project.link}
+                size="lg"
+                icon={ArrowUpRight}
+                externalHint="opens in a new tab"
+              >
+                {project.linkKind === 'source' ? 'View source on GitHub' : 'Visit live site'}
+              </ButtonLink>
+            </div>
+          </div>
+        </Container>
+      </header>
+
+      <section className="border-b border-line py-14 sm:py-18">
+        <Container>
+          <div className="relative mr-3 mb-3 sm:mr-4 sm:mb-4">
+            <div
+              aria-hidden
+              className="absolute -bottom-3 -right-3 h-full w-full sm:-bottom-4 sm:-right-4"
+              style={{ backgroundColor: accent.background }}
+            />
+            <div className="relative overflow-hidden border border-ink/70 bg-surface">
+              <img
+                src={project.image}
+                alt={project.imageAlt}
+                width={project.imageWidth}
+                height={project.imageHeight}
+                loading="eager"
+                decoding="async"
+                className="h-auto w-full"
+              />
+            </div>
+          </div>
+
+          <div className="mt-16 grid gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-7">
+              <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+                Overview
+              </p>
+              <h2 className="mt-4 font-display text-3xl font-semibold leading-[1.02] tracking-[-0.025em] text-ink sm:text-4xl">
+                What the project includes
+              </h2>
+              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                {project.features.map((feature) => (
+                  <li
+                    key={feature}
+                    className="flex gap-3 border border-line bg-surface px-4 py-3.5 text-sm leading-snug text-ink"
+                  >
+                    <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 bg-accent" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-6 text-sm leading-relaxed text-muted">
+                Project details are drawn from the verified description and public links. For the
+                complete implementation, visit the{' '}
+                {project.linkKind === 'source' ? 'source repository' : 'live site'}.
+              </p>
+            </div>
+
+            <div className="min-w-0 lg:col-span-5">
+              <div className="border border-line bg-surface p-6 sm:p-7">
+                <h2 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+                  Technology stack
+                </h2>
+                <ul className="mt-4 flex flex-wrap gap-1.5">
+                  {project.technologies.map((technology) => (
+                    <li key={technology}>
+                      <TechTag>{technology}</TechTag>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-6 border-t border-line pt-5">
+                  <a
+                    href={project.link}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
+                  >
+                    {project.linkKind === 'source' ? 'View source on GitHub' : 'Visit live site'}
+                    <ArrowUpRight aria-hidden className="size-4" strokeWidth={2} />
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      <section className="border-b border-line py-10 sm:py-12">
+        <Container>
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <Link
+              to="/projects"
+              className="inline-flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.15em] text-muted transition-colors hover:text-accent"
+            >
+              <ArrowLeft aria-hidden className="size-3.5" strokeWidth={2} />
+              Back to all projects
+            </Link>
+
+            {nextProject ? (
+              <Link to={`/projects/${nextProject.slug}`} className="group sm:text-right">
+                <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-muted">
+                  Next project
+                </span>
+                <span className="mt-1 inline-flex items-center gap-2 font-display text-lg font-semibold text-ink transition-colors group-hover:text-accent sm:text-xl">
+                  {nextProject.title}
+                  <ArrowRight
+                    aria-hidden
+                    className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                    strokeWidth={2}
+                  />
+                </span>
+              </Link>
+            ) : null}
+          </div>
+        </Container>
+      </section>
+
+      <ContactCta />
+    </>
+  )
+}
+
+export function ProjectDetailPage() {
+  const { slug } = useParams()
+  const project = getProjectBySlug(slug)
+
+  if (!project) {
+    return <NotFoundPage />
+  }
+
+  return <ProjectDetailContent project={project} />
+}

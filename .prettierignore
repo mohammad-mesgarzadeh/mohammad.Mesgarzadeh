@@ -1,0 +1,10 @@
+dist
+node_modules
+package-lock.json
+assets
+src/assets
+src/app/components/ui
+src/app/components/figma
+src/app/components/figma
+default_shadcn_theme.css
+guidelines

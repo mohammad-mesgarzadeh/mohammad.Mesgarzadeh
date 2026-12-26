@@ -19,3 +19,5 @@ yarn-error.log*
 
 # macOS
 .DS_Store
+# local env files (keep example)
+!.env.example

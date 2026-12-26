@@ -1,0 +1,204 @@
+import { Link } from 'react-router'
+import { motion, useReducedMotion } from 'motion/react'
+import { ArrowRight, ArrowUpRight, Github, Linkedin, Mail } from 'lucide-react'
+import { ButtonLink } from '@/components/ui/ButtonLink'
+import { Container } from '@/components/ui/Container'
+import { profile } from '@/data/profile'
+import { getProjectBySlug, projects } from '@/data/projects'
+import { siteConfig } from '@/data/site'
+
+const disciplineItems = [
+  'React & TypeScript',
+  'Tailwind CSS',
+  'Accessible interfaces',
+  'Responsive layouts',
+  'Pixel-perfect implementation',
+]
+
+export function HeroSection() {
+  const reduceMotion = useReducedMotion()
+  const heroProject = getProjectBySlug('taskflow') ?? projects[0]
+
+  const fadeUp = (delay: number) =>
+    reduceMotion
+      ? {}
+      : {
+          initial: { opacity: 0, y: 24 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] as const },
+        }
+
+  return (
+    <>
+      <section className="relative overflow-hidden border-b border-line">
+        <div aria-hidden className="paper-grid pointer-events-none absolute inset-0 opacity-60" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-24 top-16 h-72 w-72 rounded-full bg-gold/20 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-24 bottom-0 h-64 w-64 rounded-full bg-accent-bright/10 blur-3xl"
+        />
+
+        <Container className="relative pb-16 pt-12 sm:pb-20 sm:pt-16 lg:pb-24 lg:pt-20">
+          <div className="grid items-end gap-12 lg:grid-cols-12 lg:gap-8">
+            <div className="lg:col-span-7">
+              <motion.p
+                {...fadeUp(0)}
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted"
+              >
+                <span className="inline-flex items-center gap-2 text-ink">
+                  <span aria-hidden className="h-2 w-2 rounded-full bg-accent-bright" />
+                  Frontend Developer
+                </span>
+                <span aria-hidden>/</span>
+                <span>{siteConfig.location}</span>
+                <span aria-hidden>/</span>
+                <span>Portfolio</span>
+              </motion.p>
+
+              <motion.h1
+                {...fadeUp(0.08)}
+                className="mt-6 font-display text-[clamp(2.8rem,6.6vw,5.4rem)] font-semibold leading-[0.92] tracking-[-0.04em] text-ink"
+              >
+                Interfaces built with <em className="font-light italic text-accent">precision.</em>
+              </motion.h1>
+
+              <motion.p
+                {...fadeUp(0.16)}
+                className="mt-7 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg"
+              >
+                I&apos;m Mohammad Mesgarzadeh, a Frontend Developer crafting fast, pixel-perfect,
+                accessible web experiences with React, TypeScript, and modern CSS.
+              </motion.p>
+
+              <motion.div {...fadeUp(0.24)} className="mt-8 flex flex-wrap items-center gap-3">
+                <ButtonLink to="/projects" size="lg" icon={ArrowRight}>
+                  View selected work
+                </ButtonLink>
+                <ButtonLink to="/contact" variant="outline" size="lg" icon={ArrowRight}>
+                  Start a project
+                </ButtonLink>
+              </motion.div>
+
+              <motion.div
+                {...fadeUp(0.32)}
+                className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-5"
+              >
+                <a
+                  href={siteConfig.github}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-ink transition-colors hover:text-accent"
+                >
+                  <Github aria-hidden className="size-4" strokeWidth={1.9} />
+                  GitHub
+                  <ArrowUpRight aria-hidden className="size-3.5" />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+                <a
+                  href={siteConfig.linkedin}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-ink transition-colors hover:text-accent"
+                >
+                  <Linkedin aria-hidden className="size-4" strokeWidth={1.9} />
+                  LinkedIn
+                  <ArrowUpRight aria-hidden className="size-3.5" />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+                <a
+                  href={`mailto:${siteConfig.email}`}
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-ink transition-colors hover:text-accent"
+                >
+                  <Mail aria-hidden className="size-4" strokeWidth={1.9} />
+                  Email
+                </a>
+              </motion.div>
+            </div>
+
+            <motion.div {...fadeUp(0.2)} className="lg:col-span-5">
+              {heroProject ? (
+                <div className="mx-auto max-w-[520px] lg:max-w-none">
+                  <figure className="relative border border-ink/80 bg-surface shadow-[10px_10px_0_0_var(--accent-bright)]">
+                    <div className="flex items-center gap-1.5 border-b border-ink/60 bg-paper-deep px-3.5 py-2.5">
+                      <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-accent-bright" />
+                      <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-gold" />
+                      <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-forest" />
+                      <span className="ml-2 min-w-0 truncate font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted">
+                        taskflow — featured project
+                      </span>
+                    </div>
+                    <div className="overflow-hidden">
+                      <img
+                        src={heroProject.image}
+                        alt={heroProject.imageAlt}
+                        width={heroProject.imageWidth}
+                        height={heroProject.imageHeight}
+                        loading="eager"
+                        decoding="async"
+                        className="aspect-[16/11] w-full object-cover object-left-top"
+                      />
+                    </div>
+                    <figcaption className="flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-display text-base font-semibold text-ink">
+                          TaskFlow
+                        </p>
+                        <p className="truncate text-xs text-muted">Project management platform</p>
+                      </div>
+                      <Link
+                        to={`/projects/${heroProject.slug}`}
+                        aria-label="View TaskFlow project details"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius)] border border-line text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper"
+                      >
+                        <ArrowUpRight aria-hidden className="size-4" strokeWidth={2} />
+                      </Link>
+                    </figcaption>
+                  </figure>
+
+                  <div className="mt-6 flex items-center gap-3.5">
+                    <div className="relative shrink-0">
+                      <div
+                        aria-hidden
+                        className="absolute -bottom-1.5 -right-1.5 h-full w-full bg-gold"
+                      />
+                      <img
+                        src={profile.workspaceImage}
+                        alt={profile.workspaceAlt}
+                        width={400}
+                        height={266}
+                        loading="lazy"
+                        decoding="async"
+                        className="relative h-auto w-[92px] border border-ink/70 object-cover"
+                      />
+                    </div>
+                    <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.13em] text-muted">
+                      Based in {siteConfig.location}
+                      <br />
+                      <span className="text-ink">Building clear, reliable interfaces.</span>
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+            </motion.div>
+          </div>
+        </Container>
+      </section>
+
+      <div className="border-b border-line bg-ink text-paper">
+        <Container className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-4">
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[10px] font-medium uppercase tracking-[0.15em] text-paper/75">
+            {disciplineItems.map((item) => (
+              <li key={item} className="flex items-center gap-2.5">
+                <span aria-hidden className="h-1 w-1 rounded-full bg-accent-bright" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </div>
+    </>
+  )
+}

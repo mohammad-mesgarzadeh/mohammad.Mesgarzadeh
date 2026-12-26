@@ -1,37 +1,39 @@
-import { defineConfig } from 'vite'
-import path from 'path'
+import { defineConfig, loadEnv } from 'vite'
+import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 
-
-function figmaAssetResolver() {
-  return {
-    name: 'figma-asset-resolver',
-    resolveId(id) {
-      if (id.startsWith('figma:asset/')) {
-        const filename = id.replace('figma:asset/', '')
-        return path.resolve(__dirname, 'src/assets', filename)
-      }
-    },
+/**
+ * Resolves the public base path.
+ *
+ * - `pages` mode (GitHub Pages project site): /mohammad.Mesgarzadeh/
+ * - `root` mode (local preview, custom domain, shared hosting): /
+ * - `VITE_BASE_PATH` can override either default at build time.
+ */
+function resolveBasePath(mode: string, env: Record<string, string>): string {
+  if (env.VITE_BASE_PATH) {
+    const base = env.VITE_BASE_PATH
+    return base.endsWith('/') ? base : `${base}/`
   }
+
+  if (mode === 'development' || mode === 'root') {
+    return '/'
+  }
+
+  return '/mohammad.Mesgarzadeh/'
 }
 
-export default defineConfig({
-    base: '/mohammad.Mesgarzadeh/',
-  plugins: [
-    figmaAssetResolver(),
-    // The React and Tailwind plugins are both required for Make, even if
-    // Tailwind is not being actively used – do not remove them
-    react(),
-    tailwindcss(),
-  ],
-  resolve: {
-    alias: {
-      // Alias @ to the src directory
-      '@': path.resolve(__dirname, './src'),
-    },
-  },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
 
-  // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
-  assetsInclude: ['**/*.svg', '**/*.csv'],
+  return {
+    base: resolveBasePath(mode, env),
+    plugins: [react(), tailwindcss()],
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, './src'),
+      },
+    },
+    assetsInclude: ['**/*.webp', '**/*.jfif'],
+  }
 })

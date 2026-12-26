@@ -41,6 +41,7 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD:-change-me-local}
       DB_CHARSET: utf8mb4
       MAX_REQUEST_BYTES: ${MAX_REQUEST_BYTES:-65536}
+      MAX_POST_REQUEST_BYTES: ${MAX_POST_REQUEST_BYTES:-262144}
       RATE_LIMIT_MAX_ATTEMPTS: ${RATE_LIMIT_MAX_ATTEMPTS:-5}
       RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-3600}
       ADMIN_LOGIN_MAX_ATTEMPTS: ${ADMIN_LOGIN_MAX_ATTEMPTS:-5}
@@ -57,6 +58,7 @@ services:
       - ./backend/config:/var/www/backend/config
       - ./backend/database:/var/www/backend/database
       - ./backend/bin:/var/www/backend/bin
+      - ./src/data/generated:/var/www/src/data/generated
       - ./backend/tests:/var/www/backend/tests
       - ./backend/phpunit.xml:/var/www/backend/phpunit.xml
       - ./backend/composer.json:/var/www/backend/composer.json

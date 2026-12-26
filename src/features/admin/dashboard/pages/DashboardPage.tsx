@@ -1,5 +1,16 @@
 import { Link } from 'react-router'
-import { Archive, ArrowRight, Inbox, Mail, MailOpen, RefreshCw } from 'lucide-react'
+import {
+  Archive,
+  ArrowRight,
+  BookOpen,
+  FileText,
+  Inbox,
+  Mail,
+  MailOpen,
+  Pencil,
+  RefreshCw,
+  Send,
+} from 'lucide-react'
 import { usePageMeta } from '@/lib/seo'
 import { cn } from '@/lib/cn'
 import { AdminErrorPanel } from '@/features/admin/ui/AdminStates'
@@ -98,6 +109,105 @@ export function DashboardPage() {
               {data.latestInquiryAt ? formatDateTime(data.latestInquiryAt) : 'No inquiries yet'}
             </span>
           </div>
+
+          {data.posts ? (
+            <section aria-labelledby="dashboard-articles" className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  id="dashboard-articles"
+                  className="font-display text-xl font-semibold tracking-[-0.02em] text-ink"
+                >
+                  Articles
+                </h2>
+                <Link
+                  to="/admin/posts"
+                  className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-accent transition-colors hover:text-ink"
+                >
+                  Manage articles
+                  <ArrowRight aria-hidden className="size-3.5" />
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <StatCard
+                  label="Total articles"
+                  value={data.posts.counts.total}
+                  hint="Drafts, published, and archived"
+                  icon={BookOpen}
+                />
+                <StatCard
+                  label="Published"
+                  value={data.posts.counts.published}
+                  hint="Visible on the public blog"
+                  icon={Send}
+                />
+                <StatCard
+                  label="Drafts"
+                  value={data.posts.counts.draft}
+                  hint="Work still in progress"
+                  icon={Pencil}
+                />
+                <StatCard
+                  label="Archived"
+                  value={data.posts.counts.archived}
+                  hint="Retained but hidden"
+                  icon={Archive}
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-line bg-surface px-5 py-3 text-sm">
+                  <span className="text-muted">Latest published</span>
+                  <span className="font-semibold text-ink">
+                    {data.posts.latestPublishedAt
+                      ? formatDateTime(data.posts.latestPublishedAt)
+                      : 'Nothing published yet'}
+                  </span>
+                </div>
+                <section className="rounded-xl border border-line bg-surface">
+                  <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+                    <h3 className="font-display text-lg font-semibold text-ink">
+                      Recent article updates
+                    </h3>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                      {data.posts.recentUpdates.length} shown
+                    </span>
+                  </header>
+                  {data.posts.recentUpdates.length === 0 ? (
+                    <p className="px-5 py-6 text-sm text-muted">
+                      No articles yet. Create the first article from the Articles page.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-line">
+                      {data.posts.recentUpdates.map((post) => (
+                        <li key={post.id}>
+                          <Link
+                            to={`/admin/posts/${post.id}/edit`}
+                            className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-paper-deep/40"
+                          >
+                            <FileText aria-hidden className="size-4 shrink-0 text-muted" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold text-ink">
+                                {post.title}
+                              </span>
+                              <span className="mt-0.5 block truncate font-mono text-[11px] text-muted">
+                                /{post.slug}
+                              </span>
+                            </span>
+                            <span className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-muted sm:block">
+                              {post.status}
+                            </span>
+                            <time className="hidden font-mono text-[10px] text-muted md:block">
+                              {formatDateTime(post.updatedAt)}
+                            </time>
+                            <ArrowRight aria-hidden className="size-4 shrink-0 text-muted" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </div>
+            </section>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
             <section className="rounded-xl border border-line bg-surface">

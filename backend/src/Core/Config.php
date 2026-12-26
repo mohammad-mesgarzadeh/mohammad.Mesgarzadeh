@@ -30,6 +30,7 @@ final class Config
             'DB_PASSWORD' => Env::get('DB_PASSWORD', ''),
             'DB_CHARSET' => Env::get('DB_CHARSET', 'utf8mb4'),
             'MAX_REQUEST_BYTES' => Env::get('MAX_REQUEST_BYTES', '65536'),
+            'MAX_POST_REQUEST_BYTES' => Env::get('MAX_POST_REQUEST_BYTES', '262144'),
             'RATE_LIMIT_MAX_ATTEMPTS' => Env::get('RATE_LIMIT_MAX_ATTEMPTS', '5'),
             'RATE_LIMIT_WINDOW_SECONDS' => Env::get('RATE_LIMIT_WINDOW_SECONDS', '3600'),
             'ADMIN_LOGIN_MAX_ATTEMPTS' => Env::get('ADMIN_LOGIN_MAX_ATTEMPTS', '5'),

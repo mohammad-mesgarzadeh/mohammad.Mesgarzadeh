@@ -295,30 +295,56 @@ Status codes:
 
 Checks the API and a live database connection. Returns `200` with `{ "status": "ok", "database": "ok", "time": "..." }` in `data`. If the database is unavailable it returns `503` with `service_unavailable` and no internal details.
 
+### Public blog endpoints
+
+| Method | Path                | Purpose                                                                             |
+| ------ | ------------------- | ----------------------------------------------------------------------------------- |
+| `GET`  | `/api/posts`        | Published articles with `?page=1&perPage=9&q=&category=&tag=&featured=&sort=latest` |
+| `GET`  | `/api/posts/{slug}` | Published article detail plus `related` articles sharing its category or tags       |
+| `GET`  | `/api/categories`   | Public categories with published `postCount`                                        |
+| `GET`  | `/api/tags`         | Public tags with published `postCount`                                              |
+
+Only `status = published` articles are ever returned publicly. Drafts and archived articles return `404 not_found`, including when requested by slug. Public payloads omit admin-only fields such as database IDs and status; search matches title, excerpt, and article content. `sort` accepts `latest`, `oldest`, or `updated`; `perPage` is capped at 50. Invalid filters return `422 validation_failed`.
+
 ### Admin authentication and management endpoints
 
-All `/api/admin/*` endpoints require a valid PHP admin session and return `401 unauthenticated` otherwise. State-changing authenticated requests (`POST`, `PATCH`) and logout require a valid `X-CSRF-Token` header.
+All `/api/admin/*` endpoints require a valid PHP admin session and return `401 unauthenticated` otherwise. State-changing authenticated requests (`POST`, `PUT`, `PATCH`, `DELETE`) and logout require a valid `X-CSRF-Token` header.
 
-| Method  | Path                              | Purpose                                                               |
-| ------- | --------------------------------- | --------------------------------------------------------------------- |
-| `GET`   | `/api/auth/csrf`                  | Create or return the CSRF token bound to the current session          |
-| `POST`  | `/api/auth/login`                 | Log in with `{ email, password }`; rotates the session and CSRF token |
-| `POST`  | `/api/auth/logout`                | Destroy the admin session (CSRF required)                             |
-| `GET`   | `/api/auth/me`                    | Return the signed-in administrator (`401` when unauthenticated)       |
-| `GET`   | `/api/admin/dashboard`            | Real MySQL inquiry totals, status distribution, and latest 5 messages |
-| `GET`   | `/api/admin/messages`             | Paginated inbox: `?page=1&perPage=20&status=&q=` (max `perPage=50`)   |
-| `GET`   | `/api/admin/messages/{id}`        | Full inquiry detail (`404` when the ID is missing)                    |
-| `PATCH` | `/api/admin/messages/{id}/status` | Set `status` to `new`, `read`, or `archived` (no permanent deletion)  |
+| Method   | Path                              | Purpose                                                                          |
+| -------- | --------------------------------- | -------------------------------------------------------------------------------- |
+| `GET`    | `/api/auth/csrf`                  | Create or return the CSRF token bound to the current session                     |
+| `POST`   | `/api/auth/login`                 | Log in with `{ email, password }`; rotates the session and CSRF token            |
+| `POST`   | `/api/auth/logout`                | Destroy the admin session (CSRF required)                                        |
+| `GET`    | `/api/auth/me`                    | Return the signed-in administrator (`401` when unauthenticated)                  |
+| `GET`    | `/api/admin/dashboard`            | Real MySQL inquiry totals, status distribution, and latest 5 messages            |
+| `GET`    | `/api/admin/messages`             | Paginated inbox: `?page=1&perPage=20&status=&q=` (max `perPage=50`)              |
+| `GET`    | `/api/admin/messages/{id}`        | Full inquiry detail (`404` when the ID is missing)                               |
+| `PATCH`  | `/api/admin/messages/{id}/status` | Set `status` to `new`, `read`, or `archived` (no permanent deletion)             |
+| `GET`    | `/api/admin/dashboard`            | Also includes real article counts, latest published date, and recent updates     |
+| `GET`    | `/api/admin/posts`                | Paginated article list: `?page=1&perPage=20&q=&status=&categoryId=&tagId=&sort=` |
+| `POST`   | `/api/admin/posts`                | Create an article (CSRF required); accepts `draft` or `published` status         |
+| `GET`    | `/api/admin/posts/{id}`           | Full article including structured Tiptap JSON content                            |
+| `PUT`    | `/api/admin/posts/{id}`           | Update article fields, category, tags, and content (CSRF required)               |
+| `PATCH`  | `/api/admin/posts/{id}/status`    | Change status between `draft`, `published`, and `archived`                       |
+| `GET`    | `/api/admin/posts/{id}/preview`   | Authenticated preview data for unpublished articles                              |
+| `GET`    | `/api/admin/categories`           | List categories with post counts (`?q=`)                                         |
+| `POST`   | `/api/admin/categories`           | Create a category (CSRF required)                                                |
+| `PUT`    | `/api/admin/categories/{id}`      | Update a category (CSRF required)                                                |
+| `DELETE` | `/api/admin/categories/{id}`      | Delete a category only when no articles use it (otherwise `409`)                 |
+| `GET`    | `/api/admin/tags`                 | List tags with post counts (`?q=`)                                               |
+| `POST`   | `/api/admin/tags`                 | Create a tag (CSRF required)                                                     |
+| `PUT`    | `/api/admin/tags/{id}`            | Update a tag (CSRF required)                                                     |
+| `DELETE` | `/api/admin/tags/{id}`            | Delete a tag and detach it from articles without deleting the articles           |
 
 The login endpoint returns `200` with `data.admin` (never `password_hash`) and a fresh `csrfToken`. Failed logins always return the same generic `401 invalid_credentials` message whether the email or password is wrong or the account is inactive. More than `ADMIN_LOGIN_MAX_ATTEMPTS` attempts from the same IP or for the same normalized email return `429 rate_limited` with `Retry-After`. Login, logout, and message status endpoints return `403 csrf_invalid` when the CSRF token is missing or invalid.
 
 ### CORS
 
-Requests with an `Origin` header must match an entry in `CORS_ALLOWED_ORIGINS` (exact scheme, host, and port) or the API's own host. `OPTIONS` preflight responses use `204`, allow `GET, POST, PATCH, OPTIONS` and `Content-Type, Accept, X-CSRF-Token` headers, and add `Access-Control-Allow-Credentials: true` only for allowed exact origins. Requests without `Origin` (server-to-server or same-origin from some clients) are processed normally. Wildcard origins are never used with credentials.
+Requests with an `Origin` header must match an entry in `CORS_ALLOWED_ORIGINS` (exact scheme, host, and port) or the API's own host. `OPTIONS` preflight responses use `204`, allow `GET, POST, PUT, PATCH, DELETE, OPTIONS` and `Content-Type, Accept, X-CSRF-Token` headers, and add `Access-Control-Allow-Credentials: true` only for allowed exact origins. Requests without `Origin` (server-to-server or same-origin from some clients) are processed normally. Wildcard origins are never used with credentials.
 
 ## Database
 
-Migrations live in `backend/database/migrations/` and are applied in filename order. `bin/migrate.php` creates `schema_migrations` if needed, skips already-recorded files, and runs each SQL file once. Migrations use `CREATE TABLE IF NOT EXISTS` and never drop or recreate existing tables or data.
+Migrations live in `backend/database/migrations/` and are applied in filename order. `bin/migrate.php` creates `schema_migrations` if needed, skips already-recorded files, and runs each SQL file once. Migrations use `CREATE TABLE IF NOT EXISTS` and never drop or recreate existing tables or data. Migration `004_create_blog_tables.sql` adds `categories`, `tags`, `posts`, and `post_tags` as InnoDB/utf8mb4 tables with slug uniqueness and foreign keys. Articles are never permanently deleted; archiving retains them, deleting a category in use is refused with `409`, and deleting a tag only detaches it from articles.
 
 Run migrations locally from `backend/`:
 
@@ -495,6 +521,68 @@ docker compose exec mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYS
 - **Safe cleanup:** use `docker compose down` to stop containers. Do **not** use `docker compose down -v` unless intentionally deleting the `mysql_data` and `backend_storage` volumes.
 - **Shared hosting:** the backend has no Docker, Redis, Node, or external mail-service requirement. See [Shared hosting deployment notes](#shared-hosting-deployment-notes) for document-root, PHP extension, Composer, and reverse-proxy considerations.
 
+## Blog CMS (Phase 5)
+
+### Content sources and modes
+
+The public blog reads content from one of two sources selected at build/dev time by `src/features/blog/contentSource.ts`:
+
+| Mode     | Selected when                                                                                | Behaviour                                                                                                                                               |
+| -------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`    | `VITE_BLOG_MODE=api`, or `VITE_API_BASE_URL` is set, or `VITE_CONTACT_MODE=api` (Docker dev) | Calls the PHP/MySQL endpoints `GET /api/posts`, `/api/posts/{slug}`, `/api/categories`, `/api/tags`.                                                    |
+| `static` | Default for static/GitHub Pages builds                                                       | Imports `src/data/generated/blog.json`; performs search, filtering, sorting, pagination, and related-article matching in the browser. No PHP API calls. |
+
+The static JSON file is generated from MySQL by an exporter that includes only published public fields and omits admin, contact, session, and internal columns. The repository ships an empty export so a static build always succeeds and displays an honest empty state until the first article is published.
+
+### Static export workflow (GitHub Pages / static hosting)
+
+```bash
+# With the Docker stack running and at least one published article in MySQL:
+docker compose exec -T backend php bin/export-static-content.php
+
+# The backend service mounts ./src/data/generated at /var/www/src/data/generated,
+# so the export is written directly to src/data/generated/blog.json on the host.
+# A custom destination can be passed with --output=/path/file.json.
+
+npm run build        # builds for /mohammad.Mesgarzadeh/
+# or npm run build:root  for a root/custom-domain deployment
+```
+
+Rebuild after exporting whenever published content changes. Drafts, archived articles, preview URLs, contact messages, and administrators are never included in the static export. The exporter writes atomically (temporary file then rename).
+
+### Public blog experience
+
+- `/blog` lists published articles with search, category and tag filters, sorting, empty/error/loading states, and pagination.
+- `/blog/:slug` renders article detail with reading time, cover image, structured rich content, table of contents, share links, related articles, and `404`-style unavailable state. Draft/archived slugs return the unavailable state and set `noindex`.
+- Article pages update title, description, canonical URL, Open Graph/Twitter metadata, and inject `BlogPosting` JSON-LD.
+- Structured Tiptap JSON is rendered to React elements directly (no `dangerouslySetInnerHTML`); unsafe link marks are rejected server-side and ignored client-side.
+
+### Admin article management
+
+Routes under the existing authenticated admin area:
+
+| Route                      | Purpose                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `/admin/posts`             | Article list with server-side search, status/category/tag filters, sorting, pagination, and row actions |
+| `/admin/posts/create`      | Create form with Tiptap editor, slug generation, metadata, category/tags, draft/publish actions         |
+| `/admin/posts/:id/edit`    | Edit form with unsaved-changes warning, status transitions, preview link                                |
+| `/admin/posts/:id/preview` | Authenticated preview (noindex) of any status before publishing                                         |
+| `/admin/categories`        | Category management (create, edit, delete with in-use protection)                                       |
+| `/admin/tags`              | Tag management (create, edit, delete detached from articles)                                            |
+
+The reusable `ArticleEditor` component is built with Tiptap (StarterKit, Underline, Link, Image, Placeholder, Table, CodeBlockLowlight with lowlight) and provides a keyboard-accessible toolbar for headings, inline formatting, lists, quotes, code blocks, links (URL panel), images (URL + alt), tables, horizontal rules, undo/redo, plus word/character/reading-time feedback. Server-side validation still re-checks every submitted Tiptap document against an allowlist of nodes and marks, URL schemes, limits, and nesting.
+
+### Blog environment variables
+
+| Variable                 | Default                                              | Notes                                                              |
+| ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------ |
+| `VITE_BLOG_MODE`         | derived                                              | Explicitly `static` or `api`; otherwise derived from API settings. |
+| `VITE_API_BASE_URL`      | empty                                                | API origin for dynamic mode, for example `http://localhost:8080`.  |
+| `BLOG_EXPORT_PATH`       | `src/data/generated/blog.json` relative to repo root | Backend CLI default output path (overridable with `--output`).     |
+| `MAX_POST_REQUEST_BYTES` | `262144`                                             | Larger request limit for `/api/admin/posts` JSON documents only.   |
+
+`MAX_REQUEST_BYTES` still applies to all other endpoints. `MAX_POST_REQUEST_BYTES` must be greater than or equal to it.
+
 ## Administration (Phase 4)
 
 The admin area is a real PHP-session-protected interface for reviewing contact inquiries. It lives under `/admin` and is intentionally separate from the public site layout (no public header or footer).
@@ -633,8 +721,8 @@ src/
     layout/            Header, mobile dialog menu, theme toggle, footer
     projects/          Project cards and visual frame
     ui/                Shared presentation primitives
-  data/                Editable site, profile, project, service, skill data
-  features/            Page sections grouped by route (home, projects, about, ...)
+  data/                Editable site, profile, project, service, skill data and generated/blog.json static export
+  features/            Page sections grouped by route (home, projects, about, blog, admin/blog, ...)
   lib/                 API client, cn helper, theme context, SEO metadata hook
   styles/              Design tokens, base styles, fonts, Tailwind entry
   types/               Content model types
@@ -659,6 +747,8 @@ Legacy files from the earlier Figma export/shadcn scaffold remain under `src/app
 - **Social preview image:** `public/og-cover.png` (1200 × 630 PNG)
 - **Contact form rules/copy:** `src/features/contact/contactValidation.ts`, `src/features/contact/ContactPage.tsx`, `src/lib/contactApi.ts`
 - **Contact API rules:** `backend/config/contact.php`, `backend/src/Validators/ContactValidator.php`
+- **Blog articles, categories, tags:** managed in the admin area (`/admin/posts`, `/admin/categories`, `/admin/tags`); re-export `src/data/generated/blog.json` before a static build
+- **Blog editor and validation limits:** `src/features/admin/blog/components/ArticleEditor.tsx`, `backend/src/Validators/PostValidator.php`, `backend/src/Validators/EditorContentValidator.php`
 
 Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `src/assets/`. When adding projects, provide verified descriptions, public links, dimensions, alt text, and a category. When adding a service ID, update both `src/data/services.ts` and the backend allowlist in `backend/config/contact.php`.
 
@@ -667,7 +757,7 @@ Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `
 - **Contact:** dual mode. Default `mailto` validates and opens a prepared email draft with no server dependency. API mode stores validated inquiries in MySQL through `POST /api/contact` and reports success only after the API confirms it. There is no email notification, SMTP delivery, or automatic reply.
 - **Administration:** a PHP-session-protected admin area at `/admin` provides real dashboard counts and inquiry management (search, filters, pagination, detail, mark read, archive). It requires the PHP API and MySQL; static GitHub Pages builds show an honest unavailable state.
 - **GitHub Pages:** static hosting uses `mailto` mode; PHP/MySQL are not available there.
-- **Blog:** the route exists and deliberately shows an honest empty state. No placeholder articles or invented content are published.
+- **Blog:** complete blog CMS behind the admin area (articles, categories, tags, Tiptap editing, draft/published/archived workflow). The public blog reads from the PHP API in Docker/API mode or from the exported static JSON in GitHub Pages/static mode. Only published articles are public; previews are authenticated and noindex. No placeholder articles or invented content are published.
 - **Theme:** light/dark preference is stored under `mm-theme`; first-time visitors follow the system preference and continue to follow system changes until they use the toggle.
 - **Content scope:** only verified profile details, project descriptions, and grounded service descriptions are used. No fabricated experience, clients, testimonials, prices, or statistics are included.
 - **Accessibility:** skip link, semantic landmarks, one `h1` per page, keyboard-accessible native mobile menu dialog, visible focus styles, reduced-motion handling, and labelled forms. The main pages were checked with axe-core in light and dark themes.
@@ -685,13 +775,18 @@ Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `
 - **Docker password/login issues in phpMyAdmin:** use the `MYSQL_USER`/`MYSQL_PASSWORD` (or root) from `.env`; server is `mysql`.
 - **Lost database data after cleanup:** `docker compose down -v` removed the MySQL volume. Data is not recoverable without a database backup.
 - **Admin login or CSRF issues:** see [Administration troubleshooting](#administration-troubleshooting). Never expose `ADMIN_*` values through `VITE_*` variables or commit `.env`.
+- **Static blog shows "No published articles yet":** the static build uses `src/data/generated/blog.json`. Publish articles, run `docker compose exec -T backend php bin/export-static-content.php`, then rebuild. In Docker dev mode `VITE_BLOG_MODE`/`VITE_CONTACT_MODE=api` keeps the blog dynamic.
+- **Blog changes not visible after publish in static mode:** static mode never calls the API, so re-run the exporter and rebuild/redeploy. In dynamic mode, ensure the backend is reachable at `VITE_API_BASE_URL`.
+- **`413 payload_too_large` when saving long articles:** increase `MAX_POST_REQUEST_BYTES` (and make sure it is at least `MAX_REQUEST_BYTES`); content JSON is validated against server limits.
+- **`409 category_in_use` deleting a category:** reassign its articles to another category or none before deleting; archiving articles does not remove their category.
 - **Formatting check fails on generated files:** ensure `node_modules`, `dist`, `backend/vendor`, logs, and `backend/composer.lock` remain ignored as configured in `.prettierignore`.
 
 ## Deferred to later phases
 
 The following are intentionally not implemented in this milestone:
 
-- Blog, project, skills, and experience CRUD, rich-text editing, and media library management
+- Project, skills, and experience CRUD, plus media library/file uploads for blog assets
+- Multi-role admin permissions, scheduled publishing, email notifications, analytics, and payments for the blog
 - Multi-role permissions, additional administrators UI, and self-service password reset
 - Email delivery/SMTP notifications, analytics, monitoring, and deployment automation
 - Permanent message deletion and export

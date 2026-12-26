@@ -73,4 +73,22 @@ export interface DashboardData {
   statusDistribution: StatusDistributionEntry[]
   recentMessages: MessageSummary[]
   latestInquiryAt: string | null
+  posts?: DashboardPostsMetrics
+}
+
+export interface DashboardPostsMetrics {
+  counts: {
+    total: number
+    draft: number
+    published: number
+    archived: number
+  }
+  latestPublishedAt: string | null
+  recentUpdates: {
+    id: number
+    title: string
+    slug: string
+    status: 'draft' | 'published' | 'archived'
+    updatedAt: string
+  }[]
 }

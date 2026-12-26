@@ -1,5 +1,13 @@
 import { NavLink, Link } from 'react-router'
-import { Inbox, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react'
+import {
+  FileText,
+  FolderOpen,
+  Inbox,
+  LayoutDashboard,
+  LogOut,
+  ShieldCheck,
+  Tags,
+} from 'lucide-react'
 import { useAdminAuth } from '@/features/admin/auth/hooks/useAdminAuth'
 import { cn } from '@/lib/cn'
 import { initialsOf } from '@/features/admin/utils/format'
@@ -7,6 +15,9 @@ import { initialsOf } from '@/features/admin/utils/format'
 const NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/messages', label: 'Contact Messages', icon: Inbox, end: false },
+  { to: '/admin/posts', label: 'Articles', icon: FileText, end: false },
+  { to: '/admin/categories', label: 'Categories', icon: FolderOpen, end: false },
+  { to: '/admin/tags', label: 'Tags', icon: Tags, end: false },
 ]
 
 export function AdminSidebar({

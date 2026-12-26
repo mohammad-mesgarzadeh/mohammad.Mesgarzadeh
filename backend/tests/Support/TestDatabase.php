@@ -55,6 +55,51 @@ final class TestDatabase
                 updated_at TEXT NOT NULL
             )',
         );
+        $pdo->exec(
+            'CREATE TABLE categories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                slug TEXT NOT NULL UNIQUE,
+                description TEXT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )',
+        );
+        $pdo->exec(
+            'CREATE TABLE tags (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                slug TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )',
+        );
+        $pdo->exec(
+            'CREATE TABLE posts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                slug TEXT NOT NULL UNIQUE,
+                excerpt TEXT NULL,
+                content_json TEXT NOT NULL,
+                cover_image_url TEXT NULL,
+                status TEXT NOT NULL DEFAULT \'draft\',
+                is_featured INTEGER NOT NULL DEFAULT 0,
+                category_id INTEGER NULL,
+                meta_title TEXT NULL,
+                meta_description TEXT NULL,
+                published_at TEXT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )',
+        );
+        $pdo->exec(
+            'CREATE TABLE post_tags (
+                post_id INTEGER NOT NULL,
+                tag_id INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                PRIMARY KEY (post_id, tag_id)
+            )',
+        );
 
         return $pdo;
     }

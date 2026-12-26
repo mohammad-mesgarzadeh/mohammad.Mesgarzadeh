@@ -1,0 +1,280 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { ArrowLeft, ArrowRight, CalendarDays, Clock, RefreshCw } from 'lucide-react'
+import { ButtonLink } from '@/components/ui/ButtonLink'
+import { Container } from '@/components/ui/Container'
+import { absoluteUrl, usePageMeta } from '@/lib/seo'
+import { cn } from '@/lib/cn'
+import { BlogCard } from './components/BlogCard'
+import { ShareLinks } from './components/ShareLinks'
+import { TableOfContents } from './components/TableOfContents'
+import { StructuredContent } from './content'
+import { collectHeadings } from './headings'
+import { getBlogPost, resolveAssetUrl } from './contentSource'
+import { formatBlogDate } from './format'
+import type { BlogPostResponse } from './types'
+
+function BlogDetailSkeleton() {
+  return (
+    <div aria-busy="true" aria-live="polite" className="space-y-4 py-6">
+      <span className="sr-only">Loading article…</span>
+      <div className="h-4 w-28 animate-pulse rounded bg-paper-deep" />
+      <div className="h-12 w-3/4 animate-pulse rounded bg-paper-deep" />
+      <div className="h-6 w-1/2 animate-pulse rounded bg-paper-deep" />
+      <div className="mt-8 h-64 animate-pulse border border-line bg-surface" />
+    </div>
+  )
+}
+
+export function BlogDetailPage() {
+  const { slug = '' } = useParams()
+  const [data, setData] = useState<BlogPostResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [notFound, setNotFound] = useState(false)
+  const requestSeq = useMemo(() => ({ current: 0 }), [])
+
+  const load = useCallback(async () => {
+    const seq = ++requestSeq.current
+    setLoading(true)
+    setError(null)
+    setNotFound(false)
+    try {
+      const result = await getBlogPost(slug)
+      if (seq === requestSeq.current) {
+        setData(result)
+      }
+    } catch (caught) {
+      if (seq === requestSeq.current) {
+        const message = caught instanceof Error ? caught.message : 'We could not load this article.'
+        if (/not found/i.test(message)) {
+          setNotFound(true)
+        } else {
+          setError(message)
+        }
+      }
+    } finally {
+      if (seq === requestSeq.current) {
+        setLoading(false)
+      }
+    }
+  }, [slug, requestSeq])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const post = data?.post ?? null
+  const headings = useMemo(() => collectHeadings(post?.content), [post])
+  const cover = resolveAssetUrl(post?.coverImageUrl)
+
+  const metaTitle = post ? post.metaTitle || post.title : notFound ? 'Article not found' : 'Blog'
+  const metaDescription = post
+    ? post.metaDescription || post.excerpt || 'An article by Mohammad Mesgarzadeh.'
+    : 'Articles and engineering notes by Mohammad Mesgarzadeh.'
+
+  usePageMeta({
+    title: metaTitle,
+    description: metaDescription,
+    path: `/blog/${slug}`,
+    type: 'article',
+    noindex: notFound,
+  })
+
+  useEffect(() => {
+    if (!post) {
+      return
+    }
+    const script = document.createElement('script')
+    script.id = 'article-json-ld'
+    script.type = 'application/ld+json'
+    script.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: post.title,
+      description: metaDescription,
+      datePublished: post.publishedAt,
+      dateModified: post.updatedAt,
+      author: { '@type': 'Person', name: 'Mohammad Mesgarzadeh' },
+      mainEntityOfPage: absoluteUrl(`/blog/${post.slug}`),
+    })
+    document.head.appendChild(script)
+    return () => {
+      script.remove()
+    }
+  }, [post, metaDescription])
+
+  return (
+    <>
+      <header className="relative overflow-hidden border-b border-line bg-paper">
+        <div aria-hidden className="paper-grid pointer-events-none absolute inset-0 opacity-50" />
+        <Container className="relative pb-12 pt-10 sm:pb-16 sm:pt-14">
+          <Link
+            to="/blog"
+            className="inline-flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.15em] text-muted transition-colors hover:text-accent"
+          >
+            <ArrowLeft aria-hidden className="size-3.5" strokeWidth={2} />
+            All articles
+          </Link>
+
+          {loading ? <BlogDetailSkeleton /> : null}
+
+          {!loading && (notFound || (!error && !post)) ? (
+            <div className="mt-8 max-w-2xl">
+              <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
+                Article not found
+              </p>
+              <h1 className="mt-4 font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] text-ink sm:text-5xl">
+                This article is unavailable.
+              </h1>
+              <p className="mt-4 text-base leading-relaxed text-ink-soft">
+                The article may have been moved, unpublished, or archived. Browse the blog for the
+                latest published writing.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <ButtonLink to="/blog" icon={ArrowRight}>
+                  Back to blog
+                </ButtonLink>
+                <ButtonLink to="/contact" variant="outline">
+                  Get in touch
+                </ButtonLink>
+              </div>
+            </div>
+          ) : null}
+
+          {!loading && error ? (
+            <div role="alert" className="mt-8 max-w-2xl border border-line bg-surface p-6">
+              <h1 className="font-display text-2xl font-semibold text-ink">Article unavailable</h1>
+              <p className="mt-2 text-sm text-ink-soft">{error}</p>
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="mt-4 inline-flex items-center gap-2 rounded-[var(--radius)] border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink"
+              >
+                <RefreshCw aria-hidden className="size-4" />
+                Try again
+              </button>
+            </div>
+          ) : null}
+
+          {!loading && !error && post ? (
+            <div className="mt-8 max-w-4xl">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em]">
+                {post.category ? (
+                  <Link
+                    to={`/blog?category=${post.category.slug}`}
+                    className="text-accent hover:underline"
+                  >
+                    {post.category.name}
+                  </Link>
+                ) : null}
+                {post.isFeatured ? <span className="text-gold">Featured</span> : null}
+              </div>
+              <h1 className="mt-4 font-display text-[clamp(2.3rem,5.6vw,4.4rem)] font-semibold leading-[0.96] tracking-[-0.035em] text-ink">
+                {post.title}
+              </h1>
+              {post.excerpt ? (
+                <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink-soft sm:text-lg">
+                  {post.excerpt}
+                </p>
+              ) : null}
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarDays aria-hidden className="size-4" />
+                  <time dateTime={post.publishedAt ?? undefined}>
+                    {formatBlogDate(post.publishedAt) || 'Unpublished date'}
+                  </time>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock aria-hidden className="size-4" />
+                  {post.readingMinutes} min read
+                </span>
+              </div>
+              {cover ? (
+                <div className="mt-8 overflow-hidden border border-line bg-surface">
+                  <img
+                    src={cover}
+                    alt=""
+                    className="h-auto w-full"
+                    loading="eager"
+                    decoding="async"
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </Container>
+      </header>
+
+      {!loading && !error && post ? (
+        <section className="border-b border-line py-12 sm:py-16">
+          <Container>
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
+              <article className="min-w-0">
+                <StructuredContent content={post.content} />
+                {post.tags.length > 0 ? (
+                  <ul className="mt-10 flex flex-wrap gap-2" aria-label="Article tags">
+                    {post.tags.map((tag) => (
+                      <li key={tag.slug}>
+                        <Link
+                          to={`/blog?tag=${tag.slug}`}
+                          className="inline-flex rounded-full border border-line px-3 py-1 font-mono text-[11px] text-muted transition-colors hover:border-ink hover:text-ink"
+                        >
+                          #{tag.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <div className="mt-8 border-t border-line pt-6">
+                  <ShareLinks slug={post.slug} title={post.title} />
+                </div>
+              </article>
+
+              <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
+                <TableOfContents headings={headings} />
+                <div className="border border-line bg-surface p-5">
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
+                    About the author
+                  </p>
+                  <p className="mt-2 font-display text-lg font-semibold text-ink">
+                    Mohammad Mesgarzadeh
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                    Frontend developer writing about React, TypeScript, and accessible interfaces.
+                  </p>
+                  <Link
+                    to="/about"
+                    className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
+                  >
+                    More about me
+                    <ArrowRight aria-hidden className="size-3.5" />
+                  </Link>
+                </div>
+              </aside>
+            </div>
+
+            {data && data.related.length > 0 ? (
+              <section
+                aria-labelledby="related-articles"
+                className="mt-16 border-t border-line pt-10"
+              >
+                <h2
+                  id="related-articles"
+                  className="font-display text-3xl font-semibold tracking-[-0.02em] text-ink"
+                >
+                  Related articles
+                </h2>
+                <div className={cn('mt-6 grid gap-6', 'sm:grid-cols-2 lg:grid-cols-3')}>
+                  {data.related.map((related) => (
+                    <BlogCard key={related.slug} post={related} />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </Container>
+        </section>
+      ) : null}
+    </>
+  )
+}

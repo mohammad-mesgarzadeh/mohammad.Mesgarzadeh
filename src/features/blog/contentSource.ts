@@ -1,0 +1,310 @@
+import staticContentRaw from '@/data/generated/blog.json'
+import type {
+  BlogCategory,
+  BlogContent,
+  BlogPagination,
+  BlogPostDetail,
+  BlogPostResponse,
+  BlogPostsPage,
+  BlogPostsQuery,
+  BlogPostSummary,
+  BlogTag,
+  StaticBlogContent,
+  TiptapNode,
+} from './types'
+
+export interface BlogRuntimeEnv {
+  VITE_BLOG_MODE?: string
+  VITE_CONTACT_MODE?: string
+  VITE_API_BASE_URL?: string
+}
+
+export type BlogMode = 'api' | 'static'
+
+export function getBlogMode(env: BlogRuntimeEnv = import.meta.env): BlogMode {
+  const explicit = env.VITE_BLOG_MODE?.trim().toLowerCase()
+  if (explicit === 'api' || explicit === 'static') {
+    return explicit
+  }
+  if (
+    (env.VITE_API_BASE_URL?.trim() ?? '') !== '' ||
+    (env.VITE_CONTACT_MODE?.trim().toLowerCase() ?? '') === 'api'
+  ) {
+    return 'api'
+  }
+  return 'static'
+}
+
+export function getBlogApiBaseUrl(env: BlogRuntimeEnv = import.meta.env): string {
+  return (env.VITE_API_BASE_URL?.trim() ?? '').replace(/\/+$/, '')
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+async function apiGet<T>(path: string): Promise<T> {
+  const baseUrl = getBlogApiBaseUrl()
+  let response: Response
+  try {
+    response = await fetch(`${baseUrl}${path}`, {
+      headers: { Accept: 'application/json' },
+      credentials: 'omit',
+    })
+  } catch {
+    throw new Error('We could not reach the blog service. Please try again.')
+  }
+
+  let payload: unknown = null
+  try {
+    payload = await response.json()
+  } catch {
+    payload = null
+  }
+
+  if (!response.ok) {
+    if (isRecord(payload) && isRecord(payload.error) && typeof payload.error.message === 'string') {
+      throw new Error(payload.error.message)
+    }
+    throw new Error('The blog service returned an unexpected response.')
+  }
+  if (!isRecord(payload) || payload.success !== true || !('data' in payload)) {
+    throw new Error('The blog service returned an unexpected response.')
+  }
+  return payload.data as T
+}
+
+function currentStaticContent(): StaticBlogContent {
+  const raw = staticContentRaw as unknown as Partial<StaticBlogContent>
+  return {
+    schemaVersion: typeof raw.schemaVersion === 'number' ? raw.schemaVersion : 1,
+    generatedAt: typeof raw.generatedAt === 'string' ? raw.generatedAt : '',
+    posts: Array.isArray(raw.posts) ? raw.posts : [],
+    categories: Array.isArray(raw.categories) ? raw.categories : [],
+    tags: Array.isArray(raw.tags) ? raw.tags : [],
+  }
+}
+
+export function nodePlainText(node: TiptapNode | BlogContent | undefined): string {
+  if (!node) {
+    return ''
+  }
+  if ('text' in node && typeof node.text === 'string') {
+    return node.text
+  }
+  const children = Array.isArray(node.content) ? node.content : []
+  return children.map((child) => nodePlainText(child)).join(' ')
+}
+
+function normalize(value: string): string {
+  return value.toLocaleLowerCase()
+}
+
+function toSummary(post: BlogPostDetail): BlogPostSummary {
+  return {
+    slug: post.slug,
+    title: post.title,
+    excerpt: post.excerpt,
+    coverImageUrl: post.coverImageUrl,
+    category: post.category,
+    tags: post.tags ?? [],
+    isFeatured: Boolean(post.isFeatured),
+    publishedAt: post.publishedAt,
+    readingMinutes: post.readingMinutes,
+  }
+}
+
+function timestamp(value: string | null): number {
+  if (!value) {
+    return 0
+  }
+  const normalized = value.includes('T') ? value : `${value.replace(' ', 'T')}Z`
+  const parsed = Date.parse(normalized)
+  return Number.isNaN(parsed) ? 0 : parsed
+}
+
+function paginate(posts: BlogPostSummary[], page: number, perPage: number): BlogPostsPage {
+  const safePerPage = Math.min(50, Math.max(1, perPage))
+  const total = posts.length
+  const totalPages = Math.max(1, Math.ceil(total / safePerPage))
+  const safePage = Math.min(Math.max(1, page), totalPages)
+  const start = (safePage - 1) * safePerPage
+  const pagination: BlogPagination = {
+    page: safePage,
+    perPage: safePerPage,
+    total,
+    totalPages,
+    hasNextPage: safePage < totalPages,
+    hasPreviousPage: safePage > 1,
+  }
+  return { posts: posts.slice(start, start + safePerPage), pagination }
+}
+
+function filterStaticPosts(content: StaticBlogContent, query: BlogPostsQuery): BlogPostDetail[] {
+  const search = query.search?.trim().toLocaleLowerCase() ?? ''
+  const category = query.category?.trim() ?? ''
+  const tag = query.tag?.trim() ?? ''
+
+  let posts = content.posts.filter((post) => {
+    if (category !== '' && post.category?.slug !== category) {
+      return false
+    }
+    if (tag !== '' && !(post.tags ?? []).some((entry) => entry.slug === tag)) {
+      return false
+    }
+    if (search !== '') {
+      const haystack = normalize(
+        `${post.title} ${post.excerpt ?? ''} ${nodePlainText(post.content)}`,
+      )
+      if (!haystack.includes(search)) {
+        return false
+      }
+    }
+    return true
+  })
+
+  const sort = query.sort ?? 'latest'
+  posts = [...posts].sort((a, b) => {
+    if (sort === 'oldest') {
+      return timestamp(a.publishedAt) - timestamp(b.publishedAt)
+    }
+    if (sort === 'updated') {
+      return timestamp(b.updatedAt) - timestamp(a.updatedAt)
+    }
+    return timestamp(b.publishedAt) - timestamp(a.publishedAt)
+  })
+  return posts
+}
+
+function relatedStaticPosts(content: StaticBlogContent, post: BlogPostDetail): BlogPostSummary[] {
+  const tagSlugs = new Set((post.tags ?? []).map((tag) => tag.slug))
+  return content.posts
+    .filter((candidate) => candidate.slug !== post.slug)
+    .map((candidate) => {
+      let score = 0
+      if (post.category && candidate.category?.slug === post.category.slug) {
+        score += 2
+      }
+      for (const tag of candidate.tags ?? []) {
+        if (tagSlugs.has(tag.slug)) {
+          score += 1
+        }
+      }
+      return { candidate, score }
+    })
+    .filter((entry) => entry.score > 0)
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        timestamp(b.candidate.publishedAt) - timestamp(a.candidate.publishedAt),
+    )
+    .slice(0, 3)
+    .map((entry) => toSummary(entry.candidate))
+}
+
+function staticCategories(content: StaticBlogContent): BlogCategory[] {
+  const counts = new Map<string, number>()
+  for (const post of content.posts) {
+    if (post.category) {
+      counts.set(post.category.slug, (counts.get(post.category.slug) ?? 0) + 1)
+    }
+  }
+  return content.categories.map((category) => ({
+    name: category.name,
+    slug: category.slug,
+    postCount: counts.get(category.slug) ?? 0,
+  }))
+}
+
+function staticTags(content: StaticBlogContent): BlogTag[] {
+  const counts = new Map<string, number>()
+  for (const post of content.posts) {
+    for (const tag of post.tags ?? []) {
+      counts.set(tag.slug, (counts.get(tag.slug) ?? 0) + 1)
+    }
+  }
+  return content.tags.map((tag) => ({
+    name: tag.name,
+    slug: tag.slug,
+    postCount: counts.get(tag.slug) ?? 0,
+  }))
+}
+
+export async function getBlogPosts(query: BlogPostsQuery = {}): Promise<BlogPostsPage> {
+  if (getBlogMode() === 'api') {
+    const params = new URLSearchParams()
+    if (query.page !== undefined) {
+      params.set('page', String(query.page))
+    }
+    if (query.perPage !== undefined) {
+      params.set('perPage', String(query.perPage))
+    }
+    if (query.search?.trim()) {
+      params.set('q', query.search.trim())
+    }
+    if (query.category?.trim()) {
+      params.set('category', query.category.trim())
+    }
+    if (query.tag?.trim()) {
+      params.set('tag', query.tag.trim())
+    }
+    if (query.sort) {
+      params.set('sort', query.sort)
+    }
+    const suffix = params.toString()
+    return apiGet<BlogPostsPage>(`/api/posts${suffix ? `?${suffix}` : ''}`)
+  }
+
+  const content = currentStaticContent()
+  const posts = filterStaticPosts(content, query).map(toSummary)
+  return paginate(posts, query.page ?? 1, query.perPage ?? 9)
+}
+
+export async function getBlogPost(slug: string): Promise<BlogPostResponse> {
+  if (getBlogMode() === 'api') {
+    return apiGet<BlogPostResponse>(`/api/posts/${encodeURIComponent(slug)}`)
+  }
+
+  const content = currentStaticContent()
+  const post = content.posts.find((entry) => entry.slug === slug)
+  if (!post) {
+    throw new Error('The requested article was not found.')
+  }
+  return { post, related: relatedStaticPosts(content, post) }
+}
+
+export async function getBlogCategories(): Promise<BlogCategory[]> {
+  if (getBlogMode() === 'api') {
+    const data = await apiGet<{ categories: BlogCategory[] }>('/api/categories')
+    return data.categories
+  }
+  return staticCategories(currentStaticContent())
+}
+
+export async function getBlogTags(): Promise<BlogTag[]> {
+  if (getBlogMode() === 'api') {
+    const data = await apiGet<{ tags: BlogTag[] }>('/api/tags')
+    return data.tags
+  }
+  return staticTags(currentStaticContent())
+}
+
+export function estimateReadingMinutes(content: BlogContent | undefined): number {
+  const words = nodePlainText(content).trim().split(/\s+/).filter(Boolean).length
+  return Math.max(1, Math.ceil(words / 200))
+}
+
+export function resolveAssetUrl(url: string | null | undefined): string | null {
+  if (!url) {
+    return null
+  }
+  const trimmed = url.trim()
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) {
+    return trimmed
+  }
+  if (trimmed.startsWith('/')) {
+    const base = import.meta.env.BASE_URL || '/'
+    return `${base.replace(/\/+$/, '')}${trimmed}`
+  }
+  return trimmed
+}

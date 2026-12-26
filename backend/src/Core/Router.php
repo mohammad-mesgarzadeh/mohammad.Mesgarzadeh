@@ -35,28 +35,29 @@ final class Router
         ];
     }
 
-    /**
-     * @param callable(Request, string, array<string, string>): Response $handler
-     */
     public function get(string $path, callable $handler): void
     {
         $this->add('GET', $path, $handler);
     }
 
-    /**
-     * @param callable(Request, string, array<string, string>): Response $handler
-     */
     public function post(string $path, callable $handler): void
     {
         $this->add('POST', $path, $handler);
     }
 
-    /**
-     * @param callable(Request, string, array<string, string>): Response $handler
-     */
+    public function put(string $path, callable $handler): void
+    {
+        $this->add('PUT', $path, $handler);
+    }
+
     public function patch(string $path, callable $handler): void
     {
         $this->add('PATCH', $path, $handler);
+    }
+
+    public function delete(string $path, callable $handler): void
+    {
+        $this->add('DELETE', $path, $handler);
     }
 
     public function dispatch(Request $request, string $requestId): Response

@@ -5,6 +5,7 @@ import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { AdminRoutes } from '@/features/admin/AdminRoutes'
 import { AboutPage } from '@/features/about/AboutPage'
+import { BlogDetailPage } from '@/features/blog/BlogDetailPage'
 import { BlogPage } from '@/features/blog/BlogPage'
 import { ContactPage } from '@/features/contact/ContactPage'
 import { HomePage } from '@/features/home/HomePage'
@@ -65,6 +66,7 @@ export default function App() {
             <Route path="/projects" element={<ProjectsPage />} />
             <Route path="/projects/:slug" element={<ProjectDetailPage />} />
             <Route path="/blog" element={<BlogPage />} />
+            <Route path="/blog/:slug" element={<BlogDetailPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

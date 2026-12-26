@@ -7,12 +7,15 @@ namespace App\Controllers;
 use App\Core\Request;
 use App\Core\Response;
 use App\Repositories\ContactRepository;
+use App\Repositories\PostRepository;
 use App\Support\ApiResponse;
 
 final class AdminDashboardController
 {
-    public function __construct(private readonly ContactRepository $repository)
-    {
+    public function __construct(
+        private readonly ContactRepository $repository,
+        private readonly PostRepository $posts,
+    ) {
     }
 
     public function handle(Request $request, string $requestId): Response
@@ -41,6 +44,15 @@ final class AdminDashboardController
             ];
         }, $this->repository->recent(5));
 
+        $postCounts = $this->posts->statusCounts();
+        $recentPosts = array_map(static fn (array $row): array => [
+            'id' => (int) $row['id'],
+            'title' => (string) $row['title'],
+            'slug' => (string) $row['slug'],
+            'status' => (string) $row['status'],
+            'updatedAt' => (string) $row['updated_at'],
+        ], $this->posts->recentUpdates(5));
+
         return ApiResponse::success([
             'counts' => [
                 'total' => $total,
@@ -51,6 +63,11 @@ final class AdminDashboardController
             'statusDistribution' => $distribution,
             'recentMessages' => $recent,
             'latestInquiryAt' => $this->repository->latestCreatedAt(),
+            'posts' => [
+                'counts' => $postCounts,
+                'latestPublishedAt' => $this->posts->latestPublishedAt(),
+                'recentUpdates' => $recentPosts,
+            ],
         ], $requestId);
     }
 }

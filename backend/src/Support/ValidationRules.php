@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+final class ValidationRules
+{
+    public static function isValidSlug(string $slug): bool
+    {
+        if ($slug === '' || mb_strlen($slug, 'UTF-8') > 200) {
+            return false;
+        }
+        return preg_match('/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u', $slug) === 1;
+    }
+
+    public static function isHttpUrl(string $url, int $maxLength = 2048): bool
+    {
+        if ($url === '' || strlen($url) > $maxLength || preg_match('/[\x00-\x20\x7F]/', $url) === 1) {
+            return false;
+        }
+        $parts = parse_url($url);
+        if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
+            return false;
+        }
+        if (!in_array(strtolower((string) $parts['scheme']), ['http', 'https'], true)) {
+            return false;
+        }
+        return filter_var($url, FILTER_VALIDATE_URL) !== false;
+    }
+
+    public static function isLinkUrl(string $url, int $maxLength = 2048): bool
+    {
+        if (self::isHttpUrl($url, $maxLength)) {
+            return true;
+        }
+        if (strlen($url) > $maxLength || preg_match('/[\x00-\x20\x7F]/', $url) === 1) {
+            return false;
+        }
+        return preg_match('/^mailto:[^\s@]+@[^\s@]+(?:\?[^\s]*)?$/i', $url) === 1;
+    }
+}

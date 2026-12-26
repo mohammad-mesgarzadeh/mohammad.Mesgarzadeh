@@ -53,7 +53,7 @@ export function clearCsrfToken(): void {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   csrf?: boolean
   notifyUnauthorized?: boolean

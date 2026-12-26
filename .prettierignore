@@ -10,4 +10,5 @@ guidelines
 backend/vendor
 backend/storage
 backend/composer.lock
+src/data/generated
 backend/.phpunit.cache

@@ -356,7 +356,82 @@ composer validate --strict
 php vendor/bin/phpunit
 ```
 
-PHPUnit uses an in-memory SQLite database for unit/integration tests of the API application, validation, repository, health endpoint, CORS, request limits, honeypot handling, rate limiting, and safe error responses. Tests require the `pdo_sqlite` PHP extension; production requires `pdo_mysql`, PDO, `mbstring`, and `json` but not `pdo_sqlite`. The Docker backend image includes both so the suite can run inside the container. The MySQL-specific migrations and full MySQL runtime are exercised through the Docker stack rather than the SQLite test harness.
+PHPUnit uses an in-memory SQLite database for unit/integration tests of the API application, validation, repository, health endpoint, CORS, request limits, honeypot handling, rate limiting, and safe error responses. Tests require the `pdo_sqlite` PHP extension; production requires `pdo_mysql`, PDO, `mbstring`, and `json` but not `pdo_sqlite`. The Docker backend image includes both so the suite can run inside the container. The MySQL-specific migrations and full MySQL runtime must be verified against the Docker/MySQL 8 stack rather than the SQLite test harness; see [Runtime verification (Phase 3)](#runtime-verification-phase-3) for what was and was not executed locally.
+
+## Runtime verification (Phase 3)
+
+Phase 3 reviewed the Phase 0–2 repository and added targeted hardening plus runtime documentation. Verification used PHP `8.3.32` (with `json`, `mbstring`, `PDO`, `pdo_mysql`, and `pdo_sqlite`), Node `v26.14.0`, npm `11.21.3`, Docker CLI `29.10.2`, and Docker Compose `v5.8.1`.
+
+### Executed locally
+
+| Check                       | Method                                                                           | Result                                                                                                                                                                       |
+| --------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PHP syntax                  | `php -l` on all 36 backend PHP files                                             | Passed                                                                                                                                                                       |
+| Backend test suite          | `php vendor/bin/phpunit` with SQLite                                             | 31 tests, 158 assertions passed                                                                                                                                              |
+| Composer                    | `composer validate --strict`, `composer audit --locked`, optimized autoload dump | Passed; no advisories                                                                                                                                                        |
+| Frontend static checks      | `npm run lint`, `npm run typecheck`, `npm run format:check`                      | Passed                                                                                                                                                                       |
+| Frontend unit tests         | `npm test`                                                                       | 21 tests passed                                                                                                                                                              |
+| Frontend builds             | `npm run build` (Pages base) and `npm run build:root` (root base)                | Passed; expected base paths, no default `localhost:8080` URL, `public/404.html` copied intact                                                                                |
+| Frontend browser regression | Chromium against the Pages build preview                                         | Routes, project details/filters, blog empty state, contact mailto validation, mobile menu, light/dark themes, responsive overflow, keyboard skip link, and axe checks passed |
+| HTTP API smoke tests        | PHP built-in server with SQLite (not Apache/MySQL)                               | 565 checks passed: health, contact persistence, validation/400/403/404/405/413/422/429/500/503 responses, CORS, honeypot, rate-limit `Retry-After`, and log redaction        |
+| Compose configuration       | `docker compose --env-file .env.example config --quiet`                          | Valid; services, ports, healthchecks, mounts, and environment separation inspected statically                                                                                |
+
+The HTTP smoke suite used an in-process test server and SQLite schema. It verifies application behavior but does **not** validate MySQL 8, InnoDB, Apache, `mod_rewrite`, container networking, or Docker healthchecks.
+
+### Not executed in this environment (Docker/MySQL blocked)
+
+The local Docker CLI is installed, but the Docker daemon socket was unavailable (`permission denied` connecting to `/var/run/docker.sock`), and no local MySQL server is installed. The following checks could not be executed and are **not** claimed as passed:
+
+- `docker compose up -d --build`, image builds, container healthchecks/logs, and runtime port mapping on `5173`, `8080`, and `8081`.
+- Apache/PHP container runtime, `.htaccess` rewrites, phpMyAdmin connectivity, Vite HMR in the container, and persistent volume behavior.
+- Actual MySQL 8.0 container startup, migrations against MySQL, idempotent migration re-run, InnoDB/`utf8mb4` schema/index inspection, Persian/Unicode storage retrieval, prepared statements on MySQL, and concurrent InnoDB rate-limit behavior.
+
+On a Docker-enabled machine, run the stack and complete those checks:
+
+```bash
+# Do not overwrite an existing .env with real credentials.
+[ -e .env ] || cp .env.example .env
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=100 mysql backend frontend
+curl -i http://localhost:8080/api/health
+```
+
+Run the migration command a second time to confirm idempotence, then inspect the actual MySQL schema:
+
+```bash
+docker compose exec backend php bin/migrate.php
+docker compose exec backend php bin/migrate.php
+docker compose exec mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" -e "SELECT @@version, @@character_set_server, @@collation_server; SHOW TABLES; SHOW CREATE TABLE contact_messages\G SHOW INDEX FROM rate_limit_buckets; SELECT * FROM schema_migrations;"'
+```
+
+API smoke-test examples against the Docker backend:
+
+```bash
+curl -i http://localhost:8080/api/health
+
+curl -i -X POST http://localhost:8080/api/contact \
+  -H 'Content-Type: application/json' \
+  -H 'Origin: http://localhost:5173' \
+  --data '{"name":"Runtime Check","email":"runtime-check@example.test","subject":"Phase 3 runtime check","service":"website-development","budget":"","message":"This is a Phase 3 runtime verification inquiry."}'
+
+# Malformed request should return safe JSON, not a stack trace:
+curl -i -X POST http://localhost:8080/api/contact \
+  -H 'Content-Type: application/json' \
+  --data '{"name":'
+```
+
+Verify persistence and rate-limit state in MySQL:
+
+```bash
+docker compose exec mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" -e "SELECT id, name, email, service, status, created_at FROM contact_messages ORDER BY id DESC LIMIT 5; SELECT rate_key, window_started_at, attempts FROM rate_limit_buckets;"'
+```
+
+- **Environment:** root `.env` is for Compose and is gitignored; keep placeholders in `.env.example`. Database credentials stay on the `backend` and `mysql` services and are never passed to the frontend. `VITE_*` values are public build-time settings only.
+- **Startup failures:** check `docker compose ps` and `docker compose logs mysql backend`; the backend waits for the MySQL healthcheck, then runs migrations before starting Apache.
+- **Port conflicts:** free `5173`, `8080`, or `8081` (or adjust Compose mappings and matching CORS/API URLs). See [Troubleshooting](#troubleshooting) for common errors.
+- **Safe cleanup:** use `docker compose down` to stop containers. Do **not** use `docker compose down -v` unless intentionally deleting the `mysql_data` and `backend_storage` volumes.
+- **Shared hosting:** the backend has no Docker, Redis, Node, or external mail-service requirement. See [Shared hosting deployment notes](#shared-hosting-deployment-notes) for document-root, PHP extension, Composer, and reverse-proxy considerations.
 
 ## Security
 

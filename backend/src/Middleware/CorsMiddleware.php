@@ -16,10 +16,13 @@ final class CorsMiddleware
 
     public function __construct(Config $config)
     {
-        $this->allowedOrigins = array_values(array_map(
-            static fn (string $origin): string => rtrim(trim($origin), '/'),
-            $config->list('CORS_ALLOWED_ORIGINS'),
-        ));
+        $this->allowedOrigins = [];
+        foreach ($config->list('CORS_ALLOWED_ORIGINS') as $origin) {
+            $normalized = $this->normalizeOrigin($origin);
+            if ($normalized !== null) {
+                $this->allowedOrigins[] = $normalized;
+            }
+        }
     }
 
     public function assertOriginAllowed(Request $request): void
@@ -41,13 +44,13 @@ final class CorsMiddleware
             return $response;
         }
 
-        $origin = rtrim(trim($origin), '/');
-        if (!$this->isAllowed($request, $origin)) {
+        $normalized = $this->normalizeOrigin($origin);
+        if ($normalized === null || !$this->isAllowed($request, $normalized)) {
             return $response;
         }
 
         return $response->withHeaders([
-            'Access-Control-Allow-Origin' => $origin,
+            'Access-Control-Allow-Origin' => $normalized,
             'Vary' => 'Origin',
             'Access-Control-Allow-Methods' => 'GET, POST, OPTIONS',
             'Access-Control-Allow-Headers' => 'Content-Type, Accept',
@@ -57,23 +60,54 @@ final class CorsMiddleware
 
     private function isAllowed(Request $request, string $origin): bool
     {
-        $normalizedOrigin = rtrim(trim($origin), '/');
+        $normalizedOrigin = $this->normalizeOrigin($origin);
+        if ($normalizedOrigin === null) {
+            return false;
+        }
         if (in_array($normalizedOrigin, $this->allowedOrigins, true)) {
             return true;
         }
 
         $host = $request->header('host');
-        if ($host === null || $host === '') {
+        if ($host === null || trim($host) === '') {
             return false;
         }
 
-        $originHost = parse_url($normalizedOrigin, PHP_URL_HOST);
-        $originPort = parse_url($normalizedOrigin, PHP_URL_PORT);
-        if (!is_string($originHost) || $originHost === '') {
+        $parts = parse_url($normalizedOrigin);
+        if (!is_array($parts) || !isset($parts['host']) || !is_string($parts['host'])) {
             return false;
         }
 
-        $originAuthority = strtolower($originHost . ($originPort !== null ? ':' . $originPort : ''));
-        return hash_equals(strtolower($host), $originAuthority);
+        $originAuthority = strtolower($parts['host']) . (isset($parts['port']) ? ':' . $parts['port'] : '');
+        return hash_equals(strtolower(trim($host)), $originAuthority);
+    }
+
+    private function normalizeOrigin(string $origin): ?string
+    {
+        $origin = trim($origin);
+        if ($origin === '') {
+            return null;
+        }
+        $origin = rtrim($origin, '/');
+        if (preg_match('/^https?:\/\/[^\/?#@\s]+\z/i', $origin) !== 1) {
+            return null;
+        }
+
+        $parts = parse_url($origin);
+        if (!is_array($parts)) {
+            return null;
+        }
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        if (($scheme !== 'http' && $scheme !== 'https') || $host === '') {
+            return null;
+        }
+
+        $port = isset($parts['port']) ? (int) $parts['port'] : null;
+        if (($scheme === 'http' && $port === 80) || ($scheme === 'https' && $port === 443)) {
+            $port = null;
+        }
+
+        return $scheme . '://' . $host . ($port !== null ? ':' . $port : '');
     }
 }

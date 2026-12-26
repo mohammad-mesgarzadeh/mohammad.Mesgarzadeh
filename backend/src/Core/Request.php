@@ -17,6 +17,7 @@ final class Request
         private readonly array $query,
         private readonly string $body,
         private readonly string $clientIp,
+        private readonly bool $bodyTooLarge = false,
     ) {
     }
 
@@ -44,13 +45,14 @@ final class Request
             }
         }
 
+        $bodyTooLarge = false;
         $contentLength = $headers['content-length'] ?? null;
         if ($contentLength !== null && ctype_digit($contentLength) && (int) $contentLength > $maxBodyBytes) {
-            throw new HttpException(413, 'payload_too_large', 'Request body is too large.');
+            $bodyTooLarge = true;
         }
 
         $body = '';
-        if (in_array($method, ['POST', 'PUT', 'PATCH'], true)) {
+        if (!$bodyTooLarge && in_array($method, ['POST', 'PUT', 'PATCH'], true)) {
             $stream = fopen('php://input', 'rb');
             if ($stream !== false) {
                 $contents = stream_get_contents($stream, $maxBodyBytes + 1);
@@ -59,7 +61,8 @@ final class Request
                     $body = $contents;
                 }
                 if (strlen($body) > $maxBodyBytes) {
-                    throw new HttpException(413, 'payload_too_large', 'Request body is too large.');
+                    $bodyTooLarge = true;
+                    $body = '';
                 }
             }
         }
@@ -71,6 +74,7 @@ final class Request
             $_GET,
             $body,
             isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : 'unknown',
+            $bodyTooLarge,
         );
     }
 
@@ -109,6 +113,11 @@ final class Request
     public function body(): string
     {
         return $this->body;
+    }
+
+    public function isBodyTooLarge(): bool
+    {
+        return $this->bodyTooLarge;
     }
 
     /**

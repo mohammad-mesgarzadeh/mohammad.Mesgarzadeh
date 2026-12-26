@@ -142,7 +142,11 @@ final class ContactApiTest extends TestCase
         $response = $app->handle(Request::create(
             'POST',
             '/api/contact',
-            ['Content-Type' => 'application/json'],
+            [
+                'Content-Type' => 'application/json',
+                'Origin' => 'http://localhost:5173',
+                'Host' => 'localhost:8080',
+            ],
             [],
             str_repeat('x', 129),
             '127.0.0.1',
@@ -150,6 +154,7 @@ final class ContactApiTest extends TestCase
 
         $this->assertSame(413, $response->status());
         $this->assertSame('payload_too_large', $response->jsonData()['error']['code'] ?? null);
+        $this->assertSame('http://localhost:5173', $response->header('Access-Control-Allow-Origin'));
     }
 
     public function testRateLimitReturns429WithRetryAfter(): void
@@ -196,6 +201,21 @@ final class ContactApiTest extends TestCase
         $this->assertSame(403, $rejected->status());
         $this->assertSame('origin_not_allowed', $rejected->jsonData()['error']['code'] ?? null);
         $this->assertNull($rejected->header('Access-Control-Allow-Origin'));
+
+        $malformed = $app->handle(TestDatabase::jsonRequest('POST', '/api/contact', TestDatabase::validPayload(), '127.0.0.1', [
+            'Origin' => 'https://evil.example@localhost:8080',
+            'Host' => 'localhost:8080',
+        ]));
+        $this->assertSame(403, $malformed->status());
+        $this->assertSame('origin_not_allowed', $malformed->jsonData()['error']['code'] ?? null);
+        $this->assertNull($malformed->header('Access-Control-Allow-Origin'));
+
+        $sameHost = $app->handle(TestDatabase::jsonRequest('POST', '/api/contact', TestDatabase::validPayload(), '127.0.0.1', [
+            'Origin' => 'http://localhost:8080',
+            'Host' => 'localhost:8080',
+        ]));
+        $this->assertSame(201, $sameHost->status());
+        $this->assertSame('http://localhost:8080', $sameHost->header('Access-Control-Allow-Origin'));
     }
 
     public function testUnexpectedDatabaseFailureReturnsSafe500(): void

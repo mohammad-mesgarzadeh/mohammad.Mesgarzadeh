@@ -44,7 +44,7 @@ final class Application
             }
             $requestForCors = $request;
 
-            if (strlen($request->body()) > $maxRequestBytes) {
+            if ($request->isBodyTooLarge() || strlen($request->body()) > $maxRequestBytes) {
                 throw new HttpException(413, 'payload_too_large', 'Request body is too large.');
             }
 

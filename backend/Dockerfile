@@ -9,8 +9,9 @@ RUN apt-get update \
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/backend/public
+COPY apache/backend.conf /etc/apache2/conf-available/backend.conf
 RUN sed -ri -e "s!/var/www/html!${APACHE_DOCUMENT_ROOT}!g" /etc/apache2/sites-available/*.conf \
-    && sed -ri -e "s!AllowOverride None!AllowOverride All!g" /etc/apache2/apache2.conf
+    && a2enconf backend
 
 WORKDIR /var/www/backend
 COPY composer.json composer.lock ./

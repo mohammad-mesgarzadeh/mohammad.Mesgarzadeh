@@ -77,11 +77,30 @@ final class Logger
                 $redacted[$key] = '[REDACTED]';
             } elseif (is_array($value)) {
                 $redacted[$key] = $this->redact($value);
+            } elseif (is_string($value)) {
+                $redacted[$key] = $this->redactString($value);
             } else {
                 $redacted[$key] = $value;
             }
         }
 
         return $redacted;
+    }
+
+    private function redactString(string $value): string
+    {
+        $patterns = [
+            '/\b(Authorization)\s*:\s*(?:Bearer\s+)?[^\s,;]+/i' => 'Authorization: [REDACTED]',
+            '/\b(password|passwd|pwd|secret|token|cookie)(\s*[=:]\s*)("[^"]*"|\'[^\']*\'|[^\s,;]+)/i' => '$1$2[REDACTED]',
+        ];
+
+        foreach ($patterns as $pattern => $replacement) {
+            $sanitized = preg_replace($pattern, $replacement, $value);
+            if ($sanitized !== null) {
+                $value = $sanitized;
+            }
+        }
+
+        return $value;
     }
 }

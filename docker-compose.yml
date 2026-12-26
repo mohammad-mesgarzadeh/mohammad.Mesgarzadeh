@@ -20,6 +20,9 @@ services:
       - ./postcss.config.mjs:/app/postcss.config.mjs
       - ./tests:/app/tests
       - ./vitest.config.ts:/app/vitest.config.ts
+      - ./eslint.config.js:/app/eslint.config.js
+      - ./.prettierrc:/app/.prettierrc
+      - ./.prettierignore:/app/.prettierignore
     ports:
       - '5173:5173'
     depends_on:

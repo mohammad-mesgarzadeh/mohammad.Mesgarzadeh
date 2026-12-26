@@ -1,0 +1,30 @@
+import type { LucideIcon } from 'lucide-react'
+
+export function StatCard({
+  label,
+  value,
+  hint,
+  icon: Icon,
+}: {
+  label: string
+  value: number
+  hint: string
+  icon: LucideIcon
+}) {
+  return (
+    <article className="rounded-xl border border-line bg-surface p-5">
+      <div className="flex items-start justify-between gap-3">
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+          {label}
+        </p>
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-paper-deep text-ink-soft">
+          <Icon aria-hidden className="size-4" strokeWidth={1.8} />
+        </span>
+      </div>
+      <p className="mt-3 font-display text-3xl font-semibold tracking-[-0.03em] text-ink">
+        {value.toLocaleString()}
+      </p>
+      <p className="mt-1 text-xs text-muted">{hint}</p>
+    </article>
+  )
+}

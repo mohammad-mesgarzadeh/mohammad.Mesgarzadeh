@@ -1,0 +1,70 @@
+import { useEffect, useRef, useState } from 'react'
+import { Outlet } from 'react-router'
+import { Toaster } from 'sonner'
+import { X } from 'lucide-react'
+import { AdminHeader } from './AdminHeader'
+import { AdminSidebar } from './AdminSidebar'
+
+export function AdminLayout() {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!mobileNavOpen) {
+      return
+    }
+    closeButtonRef.current?.focus()
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileNavOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [mobileNavOpen])
+
+  return (
+    <div className="flex min-h-screen bg-paper-deep/50 text-ink">
+      <AdminSidebar />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AdminHeader onOpenMobileNav={() => setMobileNavOpen(true)} />
+        <main id="admin-main" className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="mx-auto w-full max-w-6xl">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+
+      {mobileNavOpen ? (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close admin navigation overlay"
+            onClick={() => setMobileNavOpen(false)}
+            className="absolute inset-0 bg-black/55 backdrop-blur-sm"
+          />
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Admin navigation"
+            className="absolute inset-y-0 left-0 z-10 w-[280px] max-w-[85vw] overflow-y-auto border-r border-white/10 bg-night shadow-[0_24px_80px_-20px_rgb(0_0_0/0.7)]"
+          >
+            <button
+              ref={closeButtonRef}
+              type="button"
+              aria-label="Close admin navigation"
+              onClick={() => setMobileNavOpen(false)}
+              className="absolute right-3 top-4 z-10 grid size-9 place-items-center rounded-[var(--radius)] text-cream/70 transition-colors hover:bg-white/10 hover:text-cream"
+            >
+              <X aria-hidden className="size-5" />
+            </button>
+            <AdminSidebar variant="mobile" onNavigate={() => setMobileNavOpen(false)} />
+          </aside>
+        </div>
+      ) : null}
+
+      <Toaster position="bottom-right" closeButton richColors />
+    </div>
+  )
+}

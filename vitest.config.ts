@@ -14,5 +14,6 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/frontend/**/*.test.{ts,tsx}'],
     restoreMocks: true,
+    fileParallelism: false,
   },
 })

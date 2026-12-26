@@ -51,10 +51,11 @@ final class CorsMiddleware
 
         return $response->withHeaders([
             'Access-Control-Allow-Origin' => $normalized,
-            'Vary' => 'Origin',
-            'Access-Control-Allow-Methods' => 'GET, POST, OPTIONS',
-            'Access-Control-Allow-Headers' => 'Content-Type, Accept',
+            'Access-Control-Allow-Credentials' => 'true',
+            'Access-Control-Allow-Methods' => 'GET, POST, PATCH, OPTIONS',
+            'Access-Control-Allow-Headers' => 'Content-Type, Accept, X-CSRF-Token',
             'Access-Control-Max-Age' => '600',
+            'Vary' => 'Origin',
         ]);
     }
 

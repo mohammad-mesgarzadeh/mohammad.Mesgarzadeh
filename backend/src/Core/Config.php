@@ -32,6 +32,13 @@ final class Config
             'MAX_REQUEST_BYTES' => Env::get('MAX_REQUEST_BYTES', '65536'),
             'RATE_LIMIT_MAX_ATTEMPTS' => Env::get('RATE_LIMIT_MAX_ATTEMPTS', '5'),
             'RATE_LIMIT_WINDOW_SECONDS' => Env::get('RATE_LIMIT_WINDOW_SECONDS', '3600'),
+            'ADMIN_LOGIN_MAX_ATTEMPTS' => Env::get('ADMIN_LOGIN_MAX_ATTEMPTS', '5'),
+            'ADMIN_LOGIN_WINDOW_SECONDS' => Env::get('ADMIN_LOGIN_WINDOW_SECONDS', '900'),
+            'SESSION_NAME' => Env::get('SESSION_NAME', 'mm_admin_session'),
+            'SESSION_COOKIE_SECURE' => Env::get('SESSION_COOKIE_SECURE', ''),
+            'SESSION_COOKIE_PATH' => Env::get('SESSION_COOKIE_PATH', '/'),
+            'SESSION_IDLE_TIMEOUT' => Env::get('SESSION_IDLE_TIMEOUT', '1800'),
+            'SESSION_ABSOLUTE_LIFETIME' => Env::get('SESSION_ABSOLUTE_LIFETIME', '28800'),
             'LOG_PATH' => Env::get('LOG_PATH', 'storage/logs/app.log'),
         ], rtrim($basePath, '/\\'));
     }
@@ -91,7 +98,7 @@ final class Config
         if ($path === '') {
             return $this->basePath;
         }
-        if (str_starts_with($path, '/') || str_starts_with($path, '\\') || preg_match('/^[A-Za-z]:[\\\\\\/]/', $path) === 1) {
+        if (str_starts_with($path, '/') || str_starts_with($path, '\\') || preg_match('/^[A-Za-z]:[\\\\\/]/', $path) === 1) {
             return $path;
         }
 

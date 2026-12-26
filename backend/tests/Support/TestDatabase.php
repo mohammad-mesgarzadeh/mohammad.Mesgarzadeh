@@ -8,6 +8,7 @@ use App\Core\Application;
 use App\Core\Config;
 use App\Core\Database;
 use App\Core\Request;
+use App\Core\Response;
 use App\Support\Logger;
 use PDO;
 
@@ -40,6 +41,20 @@ final class TestDatabase
                 attempts INTEGER NOT NULL
             )',
         );
+        $pdo->exec(
+            'CREATE TABLE administrators (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT \'admin\',
+                is_active INTEGER NOT NULL DEFAULT 1,
+                last_login_at TEXT NULL,
+                password_changed_at TEXT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )',
+        );
 
         return $pdo;
     }
@@ -54,6 +69,10 @@ final class TestDatabase
             'MAX_REQUEST_BYTES' => '65536',
             'RATE_LIMIT_MAX_ATTEMPTS' => '5',
             'RATE_LIMIT_WINDOW_SECONDS' => '3600',
+            'ADMIN_LOGIN_MAX_ATTEMPTS' => '5',
+            'ADMIN_LOGIN_WINDOW_SECONDS' => '900',
+            'SESSION_IDLE_TIMEOUT' => '1800',
+            'SESSION_ABSOLUTE_LIFETIME' => '28800',
             'LOG_PATH' => 'storage/logs/test.log',
         ], $overrides), dirname(__DIR__, 2));
     }
@@ -107,5 +126,122 @@ final class TestDatabase
     public static function countRows(PDO $pdo): int
     {
         return (int) $pdo->query('SELECT COUNT(*) FROM contact_messages')->fetchColumn();
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     * @return array<string, mixed>
+     */
+    public static function createAdmin(PDO $pdo, array $overrides = []): array
+    {
+        $data = array_merge([
+            'name' => 'Site Administrator',
+            'email' => 'admin@example.test',
+            'password' => 'CorrectHorseBatteryStaple!',
+            'role' => 'admin',
+            'is_active' => 1,
+        ], $overrides);
+
+        $now = gmdate('Y-m-d H:i:s');
+        $statement = $pdo->prepare(
+            'INSERT INTO administrators (name, email, password_hash, role, is_active, password_changed_at, created_at, updated_at)
+             VALUES (:name, :email, :password_hash, :role, :is_active, :password_changed_at, :created_at, :updated_at)',
+        );
+        $statement->execute([
+            ':name' => $data['name'],
+            ':email' => $data['email'],
+            ':password_hash' => password_hash((string) $data['password'], PASSWORD_DEFAULT),
+            ':role' => $data['role'],
+            ':is_active' => (int) $data['is_active'],
+            ':password_changed_at' => $now,
+            ':created_at' => $now,
+            ':updated_at' => $now,
+        ]);
+
+        $data['id'] = (int) $pdo->lastInsertId();
+        return $data;
+    }
+
+    public static function resetSession(): void
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            @session_start();
+        }
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION = [];
+            @session_regenerate_id(true);
+        }
+    }
+
+    public static function csrfToken(Application $app): string
+    {
+        $response = $app->handle(Request::create('GET', '/api/auth/csrf'));
+        return (string) ($response->jsonData()['data']['csrfToken'] ?? '');
+    }
+
+    /**
+     * @param array<string, string> $extraHeaders
+     */
+    public static function loginRequest(
+        Application $app,
+        string $email,
+        string $password,
+        string $csrfToken,
+        string $clientIp = '127.0.0.1',
+        array $extraHeaders = [],
+    ): Response {
+        return $app->handle(self::jsonRequest(
+            'POST',
+            '/api/auth/login',
+            ['email' => $email, 'password' => $password],
+            $clientIp,
+            array_merge(['X-CSRF-Token' => $csrfToken], $extraHeaders),
+        ));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function loginAdmin(Application $app, string $email = 'admin@example.test', string $password = 'CorrectHorseBatteryStaple!', string $clientIp = '127.0.0.1'): array
+    {
+        $csrf = self::csrfToken($app);
+        $response = self::loginRequest($app, $email, $password, $csrf, $clientIp);
+        return $response->jsonData();
+    }
+
+    /**
+     * @param array<string, mixed> $override
+     */
+    public static function insertMessage(PDO $pdo, array $override = []): int
+    {
+        $data = array_merge([
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.com',
+            'subject' => 'New portfolio website',
+            'service' => 'website-development',
+            'budget' => 'Flexible',
+            'message' => 'I would like to discuss a new portfolio website project.',
+            'status' => 'new',
+            'created_at' => gmdate('Y-m-d H:i:s'),
+            'updated_at' => gmdate('Y-m-d H:i:s'),
+        ], $override);
+
+        $statement = $pdo->prepare(
+            'INSERT INTO contact_messages (name, email, subject, service, budget, message, status, created_at, updated_at)
+             VALUES (:name, :email, :subject, :service, :budget, :message, :status, :created_at, :updated_at)',
+        );
+        $statement->execute([
+            ':name' => $data['name'],
+            ':email' => $data['email'],
+            ':subject' => $data['subject'],
+            ':service' => $data['service'],
+            ':budget' => $data['budget'],
+            ':message' => $data['message'],
+            ':status' => $data['status'],
+            ':created_at' => $data['created_at'],
+            ':updated_at' => $data['updated_at'],
+        ]);
+
+        return (int) $pdo->lastInsertId();
     }
 }

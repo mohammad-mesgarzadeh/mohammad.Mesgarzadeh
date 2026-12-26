@@ -137,14 +137,17 @@ docker compose down
 
 Root `.env` values used by Compose:
 
-| Variable                                               | Purpose                                                     |
-| ------------------------------------------------------ | ----------------------------------------------------------- |
-| `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`       | Application database name and credentials                   |
-| `MYSQL_ROOT_PASSWORD`                                  | MySQL root password for the container                       |
-| `CORS_ALLOWED_ORIGINS`                                 | Comma-separated browser origins allowed by the backend API  |
-| `MAX_REQUEST_BYTES`                                    | Maximum accepted request body size in bytes (default 65536) |
-| `RATE_LIMIT_MAX_ATTEMPTS`, `RATE_LIMIT_WINDOW_SECONDS` | Contact rate-limit settings                                 |
-| `DOCKER_API_BASE_URL`                                  | Browser-visible API URL passed to the frontend dev server   |
+| Variable                                                 | Purpose                                                     |
+| -------------------------------------------------------- | ----------------------------------------------------------- |
+| `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`         | Application database name and credentials                   |
+| `MYSQL_ROOT_PASSWORD`                                    | MySQL root password for the container                       |
+| `CORS_ALLOWED_ORIGINS`                                   | Comma-separated browser origins allowed by the backend API  |
+| `MAX_REQUEST_BYTES`                                      | Maximum accepted request body size in bytes (default 65536) |
+| `RATE_LIMIT_MAX_ATTEMPTS`, `RATE_LIMIT_WINDOW_SECONDS`   | Contact rate-limit settings                                 |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`            | Placeholders for `bin/seed-admin.php` only; never frontend  |
+| `ADMIN_LOGIN_MAX_ATTEMPTS`, `ADMIN_LOGIN_WINDOW_SECONDS` | Admin login rate-limit settings                             |
+| `SESSION_IDLE_TIMEOUT`, `SESSION_ABSOLUTE_LIFETIME`      | Admin session timeout settings                              |
+| `DOCKER_API_BASE_URL`                                    | Browser-visible API URL passed to the frontend dev server   |
 
 The credentials in `.env.example` are local-development placeholders only. Change them before any shared or public deployment. The root `.env` is for Compose and is gitignored; the backend reads `backend/.env` only when running outside Docker.
 
@@ -160,17 +163,19 @@ backend/
   config/
     contact.php            Allowed service IDs (kept in sync with src/data/services.ts)
   src/
-    Core/                  Config, Database, Request, Response, Router, Application, exceptions
-    Controllers/           ContactController, HealthController
-    Middleware/            CorsMiddleware, RateLimitMiddleware
-    Services/              ContactService, RateLimiter, result objects
-    Repositories/          ContactRepository (prepared PDO queries)
-    Validators/            ContactValidator (normalization and field rules)
+    Core/                  Config, Database, Request, Response, Router, Application, SessionManager, exceptions
+    Controllers/           ContactController, HealthController, AuthController,
+                           AdminDashboardController, AdminMessageController
+    Middleware/            CorsMiddleware, RateLimitMiddleware, AdminAuthMiddleware, CsrfMiddleware
+    Services/              ContactService, RateLimiter, AdminAuthService, result objects
+    Repositories/          ContactRepository, AdminRepository (prepared PDO queries)
+    Validators/            ContactValidator, MessageQueryValidator
     Support/               Env, ApiResponse, Logger
   database/
     migrations/            Ordered SQL migration files
   bin/
     migrate.php            Applies pending migrations and records them
+    seed-admin.php         Idempotent first-administrator provisioning CLI
     healthcheck.php        CLI health probe used by Docker
   tests/                   PHPUnit unit and integration tests
   storage/logs/            Runtime log directory (ignored except .gitkeep)
@@ -189,19 +194,26 @@ Request flow for `POST /api/contact`:
 
 Backend environment variables (`backend/.env`, see `backend/.env.example`; Docker injects them directly):
 
-| Variable                    | Default                | Purpose                                                                            |
-| --------------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
-| `CORS_ALLOWED_ORIGINS`      | empty                  | Comma-separated explicit browser origins; requests without `Origin` are unaffected |
-| `DB_HOST`                   | `127.0.0.1`            | MySQL host                                                                         |
-| `DB_PORT`                   | `3306`                 | MySQL port                                                                         |
-| `DB_DATABASE`               | empty                  | Database name (`DB_NAME` is also accepted as a fallback)                           |
-| `DB_USERNAME`               | empty                  | Database user (`DB_USER` is also accepted as a fallback)                           |
-| `DB_PASSWORD`               | empty                  | Database password                                                                  |
-| `DB_CHARSET`                | `utf8mb4`              | Connection charset                                                                 |
-| `MAX_REQUEST_BYTES`         | `65536`                | Maximum request body bytes; larger requests return JSON `413`                      |
-| `RATE_LIMIT_MAX_ATTEMPTS`   | `5`                    | Attempts allowed per client IP and window                                          |
-| `RATE_LIMIT_WINDOW_SECONDS` | `3600`                 | Fixed rate-limit window in seconds                                                 |
-| `LOG_PATH`                  | `storage/logs/app.log` | Relative paths resolve from `backend/`; falls back to PHP error log                |
+| Variable                     | Default                | Purpose                                                                            |
+| ---------------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
+| `CORS_ALLOWED_ORIGINS`       | empty                  | Comma-separated explicit browser origins; requests without `Origin` are unaffected |
+| `DB_HOST`                    | `127.0.0.1`            | MySQL host                                                                         |
+| `DB_PORT`                    | `3306`                 | MySQL port                                                                         |
+| `DB_DATABASE`                | empty                  | Database name (`DB_NAME` is also accepted as a fallback)                           |
+| `DB_USERNAME`                | empty                  | Database user (`DB_USER` is also accepted as a fallback)                           |
+| `DB_PASSWORD`                | empty                  | Database password                                                                  |
+| `DB_CHARSET`                 | `utf8mb4`              | Connection charset                                                                 |
+| `MAX_REQUEST_BYTES`          | `65536`                | Maximum request body bytes; larger requests return JSON `413`                      |
+| `RATE_LIMIT_MAX_ATTEMPTS`    | `5`                    | Attempts allowed per client IP and window                                          |
+| `RATE_LIMIT_WINDOW_SECONDS`  | `3600`                 | Fixed rate-limit window in seconds                                                 |
+| `ADMIN_LOGIN_MAX_ATTEMPTS`   | `5`                    | Login attempts per client IP and per normalized admin account before `429`         |
+| `ADMIN_LOGIN_WINDOW_SECONDS` | `900`                  | Login rate-limit window in seconds                                                 |
+| `SESSION_NAME`               | `mm_admin_session`     | Admin session cookie name                                                          |
+| `SESSION_IDLE_TIMEOUT`       | `1800`                 | Admin session inactivity timeout in seconds                                        |
+| `SESSION_ABSOLUTE_LIFETIME`  | `28800`                | Maximum admin session lifetime in seconds                                          |
+| `SESSION_COOKIE_SECURE`      | auto (HTTPS)           | Force `Secure` cookies when HTTPS is terminated before PHP                         |
+| `SESSION_COOKIE_PATH`        | `/`                    | Session cookie path                                                                |
+| `LOG_PATH`                   | `storage/logs/app.log` | Relative paths resolve from `backend/`; falls back to PHP error log                |
 
 ## API reference
 
@@ -283,9 +295,26 @@ Status codes:
 
 Checks the API and a live database connection. Returns `200` with `{ "status": "ok", "database": "ok", "time": "..." }` in `data`. If the database is unavailable it returns `503` with `service_unavailable` and no internal details.
 
+### Admin authentication and management endpoints
+
+All `/api/admin/*` endpoints require a valid PHP admin session and return `401 unauthenticated` otherwise. State-changing authenticated requests (`POST`, `PATCH`) and logout require a valid `X-CSRF-Token` header.
+
+| Method  | Path                              | Purpose                                                               |
+| ------- | --------------------------------- | --------------------------------------------------------------------- |
+| `GET`   | `/api/auth/csrf`                  | Create or return the CSRF token bound to the current session          |
+| `POST`  | `/api/auth/login`                 | Log in with `{ email, password }`; rotates the session and CSRF token |
+| `POST`  | `/api/auth/logout`                | Destroy the admin session (CSRF required)                             |
+| `GET`   | `/api/auth/me`                    | Return the signed-in administrator (`401` when unauthenticated)       |
+| `GET`   | `/api/admin/dashboard`            | Real MySQL inquiry totals, status distribution, and latest 5 messages |
+| `GET`   | `/api/admin/messages`             | Paginated inbox: `?page=1&perPage=20&status=&q=` (max `perPage=50`)   |
+| `GET`   | `/api/admin/messages/{id}`        | Full inquiry detail (`404` when the ID is missing)                    |
+| `PATCH` | `/api/admin/messages/{id}/status` | Set `status` to `new`, `read`, or `archived` (no permanent deletion)  |
+
+The login endpoint returns `200` with `data.admin` (never `password_hash`) and a fresh `csrfToken`. Failed logins always return the same generic `401 invalid_credentials` message whether the email or password is wrong or the account is inactive. More than `ADMIN_LOGIN_MAX_ATTEMPTS` attempts from the same IP or for the same normalized email return `429 rate_limited` with `Retry-After`. Login, logout, and message status endpoints return `403 csrf_invalid` when the CSRF token is missing or invalid.
+
 ### CORS
 
-Requests with an `Origin` header must match an entry in `CORS_ALLOWED_ORIGINS` (exact scheme, host, and port) or the API's own host. `OPTIONS` preflight responses use `204` and allow `GET, POST, OPTIONS` and `Content-Type, Accept` headers. Requests without `Origin` (server-to-server or same-origin from some clients) are processed normally. Wildcard origins are not supported.
+Requests with an `Origin` header must match an entry in `CORS_ALLOWED_ORIGINS` (exact scheme, host, and port) or the API's own host. `OPTIONS` preflight responses use `204`, allow `GET, POST, PATCH, OPTIONS` and `Content-Type, Accept, X-CSRF-Token` headers, and add `Access-Control-Allow-Credentials: true` only for allowed exact origins. Requests without `Origin` (server-to-server or same-origin from some clients) are processed normally. Wildcard origins are never used with credentials.
 
 ## Database
 
@@ -329,6 +358,23 @@ Indexes: `(status, created_at)`, `(created_at)`, and `(email)`. Table uses InnoD
 
 Index on `window_started_at`; expired buckets are cleaned up during rate-limit checks.
 
+**`administrators`**
+
+| Column                | Type                             | Notes                                    |
+| --------------------- | -------------------------------- | ---------------------------------------- |
+| `id`                  | `BIGINT UNSIGNED AUTO_INCREMENT` | Primary key                              |
+| `name`                | `VARCHAR(120) NOT NULL`          | Display name                             |
+| `email`               | `VARCHAR(254) NOT NULL`          | Stored lowercase; unique index           |
+| `password_hash`       | `VARCHAR(255) NOT NULL`          | `password_hash()` output; never returned |
+| `role`                | `VARCHAR(32) NOT NULL`           | Single `admin` role in this phase        |
+| `is_active`           | `TINYINT(1) NOT NULL`            | Inactive accounts cannot sign in         |
+| `last_login_at`       | `DATETIME NULL`                  | Updated on successful login              |
+| `password_changed_at` | `DATETIME NULL`                  | Set on provisioning or rehash            |
+| `created_at`          | `DATETIME NOT NULL`              | UTC timestamp                            |
+| `updated_at`          | `DATETIME NOT NULL`              | UTC timestamp                            |
+
+Unique email index and an `is_active` index. Table uses InnoDB and `utf8mb4_unicode_ci`. No default or demo administrator is seeded by migrations.
+
 **`schema_migrations`**
 
 Tracks applied migration filenames and UTC application timestamps.
@@ -346,7 +392,7 @@ npm run build
 npm run build:root
 ```
 
-The Vitest + jsdom/Testing Library suite covers default `mailto` mode, mailto draft honesty, form validation, API payloads, confirmed success/error states, server field errors, preserved values, and duplicate-submit prevention.
+The Vitest + jsdom/Testing Library suite covers default `mailto` mode, mailto draft honesty, form validation, API payloads, confirmed success/error states, server field errors, preserved values, and duplicate-submit prevention, plus admin API-client behavior, login and error states, protected routing, session expiry, logout, dashboard loading/empty/error states, message list search/filter/pagination, message detail actions, and static-mode unavailability. Vitest runs files sequentially so the jsdom suite stays deterministic on slower machines.
 
 Backend:
 
@@ -356,7 +402,7 @@ composer validate --strict
 php vendor/bin/phpunit
 ```
 
-PHPUnit uses an in-memory SQLite database for unit/integration tests of the API application, validation, repository, health endpoint, CORS, request limits, honeypot handling, rate limiting, and safe error responses. Tests require the `pdo_sqlite` PHP extension; production requires `pdo_mysql`, PDO, `mbstring`, and `json` but not `pdo_sqlite`. The Docker backend image includes both so the suite can run inside the container. The MySQL-specific migrations and full MySQL runtime must be verified against the Docker/MySQL 8 stack rather than the SQLite test harness; see [Runtime verification (Phase 3)](#runtime-verification-phase-3) for what was and was not executed locally.
+PHPUnit uses an in-memory SQLite database for unit/integration tests of the API application, validation, repository, health endpoint, CORS, request limits, honeypot handling, rate limiting, safe error responses, admin login/logout/session expiry/CSRF/login rate limiting, dashboard counts, message listing/search/filtering/pagination/status updates, and authorization checks. Tests require the `pdo_sqlite` PHP extension; production requires `pdo_mysql`, PDO, `mbstring`, and `json` but not `pdo_sqlite`. The Docker backend image includes both so the suite can run inside the container. The MySQL-specific migrations and full MySQL runtime must be verified against the Docker/MySQL 8 stack rather than the SQLite test harness; see [Runtime verification (Phase 3)](#runtime-verification-phase-3) for what was and was not executed locally.
 
 ## Runtime verification (Phase 3)
 
@@ -378,15 +424,31 @@ Phase 3 reviewed the Phase 0–2 repository and added targeted hardening plus ru
 
 The HTTP smoke suite used an in-process test server and SQLite schema. It verifies application behavior but does **not** validate MySQL 8, InnoDB, Apache, `mod_rewrite`, container networking, or Docker healthchecks.
 
-### Not executed in this environment (Docker/MySQL blocked)
+### Phase 3.2 runtime verification (Docker + actual MySQL 8)
 
-The local Docker CLI is installed, but the Docker daemon socket was unavailable (`permission denied` connecting to `/var/run/docker.sock`), and no local MySQL server is installed. The following checks could not be executed and are **not** claimed as passed:
+Phase 3.2 ran the stack on the local Docker daemon with actual MySQL `8.0.46` (InnoDB, `utf8mb4_unicode_ci`), Apache, and phpMyAdmin. It also fixed a MySQL healthcheck defect: the original healthcheck used a Unix-socket `mysqladmin ping`, which could report healthy during MySQL's temporary initialization phase before TCP `3306` was accepting connections. The healthcheck now uses a TCP ping against `127.0.0.1:3306` with a 60-second start period and 90 retries so first-time initialization cannot produce a false-positive healthy status.
 
-- `docker compose up -d --build`, image builds, container healthchecks/logs, and runtime port mapping on `5173`, `8080`, and `8081`.
-- Apache/PHP container runtime, `.htaccess` rewrites, phpMyAdmin connectivity, Vite HMR in the container, and persistent volume behavior.
-- Actual MySQL 8.0 container startup, migrations against MySQL, idempotent migration re-run, InnoDB/`utf8mb4` schema/index inspection, Persian/Unicode storage retrieval, prepared statements on MySQL, and concurrent InnoDB rate-limit behavior.
+MySQL was recreated (service-only, without removing named volumes) so the new healthcheck took effect. Before/after comparisons matched: `12` pre-existing `contact_messages` rows with the same content fingerprint, `5` rate-limit buckets, and `2` `schema_migrations` rows.
 
-On a Docker-enabled machine, run the stack and complete those checks:
+| Layer / Test                                 | Method                                                                                                           | Result                                                                                                                                                       |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| SQLite backend unit/integration              | `php vendor/bin/phpunit` in the backend container                                                                | `31` tests, `158` assertions passed                                                                                                                          |
+| Actual MySQL 8 + API integration             | Dedicated script against the Docker API and MySQL 8                                                              | `946` checks, `0` failures (health, validation, CORS, persistence, rate limiting, lock contention, migration idempotency, DB-unavailable error handling)     |
+| Actual MySQL 8 schema                        | Dedicated schema probe against the running container                                                             | `73` checks, `0` failures (InnoDB, `utf8mb4_unicode_ci`, columns/indexes, Unicode/Persian storage, timestamps, migration re-run)                             |
+| Migration idempotency after MySQL recreation | `docker compose exec backend php bin/migrate.php` run twice                                                      | Both runs applied `0` migrations (`already applied`); no duplicate rows and no data loss                                                                     |
+| Docker containers                            | `docker compose ps` / health checks                                                                              | `backend` healthy, `mysql` healthy, `frontend` running, `phpmyadmin` running; no MySQL startup errors                                                        |
+| Apache container                             | Apache `.htaccess`, `mod_rewrite`, directory/private-path isolation, phpMyAdmin                                  | `72` checks, `0` failures                                                                                                                                    |
+| Concurrent rate limiting (actual MySQL 8)    | `20` parallel `POST /api/contact` requests from a fresh client IP against configured `5/3600s`                   | `5` accepted (`201`), `15` rate-limited (`429`), `0` other responses; `Retry-After` `3595`–`3599`; bucket `attempts=5`; `5` new rows persisted; no DB errors |
+| Frontend unit tests                          | Vitest + jsdom                                                                                                   | `21` tests passed (`3` files)                                                                                                                                |
+| Frontend static checks                       | ESLint, TypeScript, Prettier                                                                                     | Passed                                                                                                                                                       |
+| Frontend builds                              | GitHub Pages and root production builds                                                                          | Passed                                                                                                                                                       |
+| Docker browser QA                            | Playwright Chromium against the Docker frontend                                                                  | `0` failures, `0` console errors; static browser QA also `0` failures                                                                                        |
+| Contact form browser tests                   | Playwright against the frontend with real API submission, validation, server-failure, and duplicate-submit cases | Passed                                                                                                                                                       |
+| HMR WebSocket                                | HMR client script check                                                                                          | `4` checks, `0` failures                                                                                                                                     |
+
+**Note:** SQLite (PHPUnit) and actual MySQL 8 results are separate verifications. SQLite tests do not substitute for MySQL migrations, InnoDB locking, or prepared-statement behavior, all of which were verified against the running MySQL 8 container.
+
+Reproduce these checks on a Docker-enabled machine:
 
 ```bash
 # Do not overwrite an existing .env with real credentials.
@@ -433,6 +495,97 @@ docker compose exec mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYS
 - **Safe cleanup:** use `docker compose down` to stop containers. Do **not** use `docker compose down -v` unless intentionally deleting the `mysql_data` and `backend_storage` volumes.
 - **Shared hosting:** the backend has no Docker, Redis, Node, or external mail-service requirement. See [Shared hosting deployment notes](#shared-hosting-deployment-notes) for document-root, PHP extension, Composer, and reverse-proxy considerations.
 
+## Administration (Phase 4)
+
+The admin area is a real PHP-session-protected interface for reviewing contact inquiries. It lives under `/admin` and is intentionally separate from the public site layout (no public header or footer).
+
+### Architecture
+
+- **Backend:** `SessionManager`, `AdminRepository`, `AdminAuthService`, `AdminAuthMiddleware`, `CsrfMiddleware`, `AuthController`, `AdminDashboardController`, `AdminMessageController`, and `MessageQueryValidator`. The existing `Router` supports path parameters and `PATCH`.
+- **Frontend:** feature modules under `src/features/admin/`:
+  - `api/` — single typed fetch client with `credentials: 'include'`, in-memory CSRF handling, and consistent error mapping.
+  - `auth/` — auth context/provider, protected route guard, login page, and auth service.
+  - `dashboard/` — dashboard hook, stat cards, status distribution, recent inquiries.
+  - `messages/` — list and detail pages, hooks, table/mobile list, status badge, pagination.
+  - `layout/` — responsive sidebar, top bar with breadcrumbs/account menu, custom accessible mobile drawer, admin not-found page.
+  - `ui/` and `utils/` — shared admin states, heading, status badge, and formatting helpers.
+- No new state-management or data-fetching dependency was added; the admin UI uses React context and focused hooks.
+
+### Authentication flow and sessions
+
+1. The frontend calls `GET /api/auth/csrf` (credentials included) and keeps the token in memory — never in `localStorage`.
+2. `POST /api/auth/login` sends the token in `X-CSRF-Token` and the credentials as JSON.
+3. On success the server verifies the bcrypt hash with `password_verify()`, rehashes with `password_needs_rehash()` when needed, updates `last_login_at`, regenerates the session ID, records the admin ID and timestamps, and rotates the CSRF token.
+4. Every admin request validates the session in MySQL, applies the inactivity timeout (`SESSION_IDLE_TIMEOUT`, rolling) and absolute lifetime (`SESSION_ABSOLUTE_LIFETIME`), and clears auth state when expired or if the account is deactivated.
+5. The session cookie is `HttpOnly`, `SameSite=Lax`, path `/`, no `Domain`, and `Secure` automatically over HTTPS (or when `SESSION_COOKIE_SECURE=true`).
+6. The frontend treats any `401` on an authenticated call as session expiry, clears client state, and returns to login with an explanation. Protected API routes enforce authentication independently of the frontend router.
+
+### Provisioning the first administrator
+
+Administrators are created only from the trusted CLI; there is no public registration endpoint.
+
+```bash
+# Docker: variables are passed only to this one-off exec, never to frontend builds
+docker compose exec -e ADMIN_NAME="Portfolio Admin" \
+  -e ADMIN_EMAIL="you@example.com" \
+  -e ADMIN_PASSWORD="a-long-unique-passphrase" \
+  backend php bin/seed-admin.php
+
+# Outside Docker (reads ADMIN_* from backend/.env or the shell)
+cd backend && php bin/seed-admin.php
+```
+
+- Requires a valid email, a name of 2–120 characters, and a password of at least 12 characters.
+- If the email already exists, the command reports that and exits without changing anything — it never silently resets a password.
+- Passwords are hashed with `password_hash()`; the command never prints or logs credentials.
+- Run `php bin/migrate.php` first so the `administrators` table exists.
+
+### Local access URLs
+
+| Area        | URL                                         |
+| ----------- | ------------------------------------------- |
+| Admin login | `http://localhost:5173/admin/login`         |
+| Dashboard   | `http://localhost:5173/admin/dashboard`     |
+| Messages    | `http://localhost:5173/admin/messages`      |
+| Message     | `http://localhost:5173/admin/messages/{id}` |
+| API         | `http://localhost:8080`                     |
+| phpMyAdmin  | `http://localhost:8081`                     |
+
+`/admin` redirects to `/admin/dashboard`. Unauthenticated or expired sessions are redirected to `/admin/login`; authenticated users visiting login are sent to the dashboard; unknown admin routes show an admin not-found state.
+
+### Dashboard and inquiry management
+
+- The dashboard reads real MySQL aggregates only: total, new, read, and archived counts, a status distribution, the latest inquiry timestamp, and the five most recent inquiries. Empty databases show honest zeros and empty states — no analytics, visitor counts, revenue, or activity logs are invented.
+- The inbox supports search (name, email, subject, message), status filters, pagination (default 20, maximum 50, stable `created_at DESC, id DESC` ordering), explicit page-size choices, refresh, loading skeletons, empty states, and error states with retry.
+- Message details show all submitted fields plus a `mailto:` reply link (no automatic email is sent). Actions are "Mark as read" and "Archive" (with confirmation); nothing is permanently deleted in this phase.
+- Message content is rendered as React text nodes only — never raw HTML.
+- Authenticated API responses remain `Cache-Control: no-store`; admin pages set `noindex`.
+
+### Static GitHub Pages compatibility
+
+On GitHub Pages the API is not available, so the admin UI does not pretend to work. When neither `VITE_API_BASE_URL` nor `VITE_CONTACT_MODE=api` is configured for the build, admin routes show an explicit "Administration is unavailable in this static deployment" panel, make no auth requests, and never display sample data. No administrator credentials or secrets are ever placed in `VITE_*` variables.
+
+### Phase 4 verification (executed)
+
+| Check                                 | Method                                                                                      | Result                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Backend PHPUnit (SQLite)              | `php vendor/bin/phpunit` in the backend container                                           | 56 tests, 311 assertions passed                                        |
+| Real MySQL 8 + HTTP admin integration | Dedicated script against the Docker API, PHP sessions, cookies, CSRF, and MySQL             | 65 checks, 0 failures                                                  |
+| Migration idempotency (MySQL 8)       | `php bin/migrate.php` twice after adding `003_create_administrators.sql`                    | First run applied 1; second applied 0; existing tables/data untouched  |
+| Admin provisioning CLI (MySQL 8)      | `bin/seed-admin.php` twice with env variables, then validation with missing env             | Created once; second run made no changes; missing env exits non-zero   |
+| Frontend unit tests                   | `npm test` (Vitest, 7 files)                                                                | 52 tests passed                                                        |
+| Frontend static checks                | `npm run lint`, `npm run typecheck`, `npm run format:check`                                 | Passed                                                                 |
+| Frontend builds                       | `npm run build` and `npm run build:root`                                                    | Passed                                                                 |
+| Browser QA (Chromium)                 | Login, dashboard, messages, search, filters, detail, mobile layout, dark theme, public site | Passed with zero failed checks and zero unexpected console/page errors |
+
+### Administration troubleshooting
+
+- **Sign-in returns `429 rate_limited`:** wait for `Retry-After` (default window 900 seconds) or adjust `ADMIN_LOGIN_MAX_ATTEMPTS` / `ADMIN_LOGIN_WINDOW_SECONDS`. The limiter tracks both the client IP and the normalized account email; `X-Forwarded-For` is not trusted.
+- **`403 csrf_invalid`:** refresh the page; the client refetches `/api/auth/csrf` and retries once. Ensure the browser accepts the `mm_admin_session` cookie and the exact origin is in `CORS_ALLOWED_ORIGINS`.
+- **Cannot sign in with the right password:** confirm `bin/seed-admin.php` was run with the intended email and that `is_active = 1`. The CLI intentionally does not reset existing passwords.
+- **Admin page says the backend is unavailable:** the frontend build has no API configured. Set `VITE_API_BASE_URL` (and `VITE_CONTACT_MODE=api`) for local/shared hosting; GitHub Pages intentionally stays in unavailable mode.
+- **Session ends quickly or immediately:** check `SESSION_IDLE_TIMEOUT`, `SESSION_ABSOLUTE_LIFETIME`, and, behind HTTPS, confirm `SESSION_COOKIE_SECURE=true` is set only when HTTPS is actually served.
+
 ## Security
 
 - All SQL uses PDO prepared statements with emulated prepares disabled on MySQL.
@@ -453,7 +606,7 @@ The static frontend can stay on GitHub Pages in `mailto` mode with no backend. T
 3. Ensure PHP 8.3+ with `pdo_mysql`, `mbstring`, and `json` is enabled, `mod_rewrite`/`AllowOverride` is available (or translate `.htaccess` to server config), and `backend/storage/logs` is writable by PHP.
 4. Create a MySQL 8 database and least-privilege application user, then copy `backend/.env.example` to `backend/.env` and set `DB_*`, `CORS_ALLOWED_ORIGINS`, and log/rate-limit settings. Do not commit `.env`.
 5. Run `php bin/migrate.php` from the backend directory over SSH/CLI, or run the equivalent SQL migrations once through the hosting database tool. Update the frontend build with `VITE_CONTACT_MODE=api` and `VITE_API_BASE_URL=https://api.your-domain.example`.
-6. Configure HTTPS, confirm `GET /api/health` returns `200`, and submit a test inquiry. View stored inquiries through the database tool; there is no admin UI in this phase.
+6. Configure HTTPS, confirm `GET /api/health` returns `200`, and submit a test inquiry. Provision the first administrator with `php bin/seed-admin.php` (or set `ADMIN_*` in `backend/.env`) and manage inquiries at your frontend's `/admin` route.
 
 Because rate limiting is per `REMOTE_ADDR`, deployments behind a reverse proxy may see the proxy's address for all visitors unless the proxy/hosting layer is configured appropriately. If the host disallows `.htaccess` options, move the rewrite rules into the virtual-host configuration.
 
@@ -511,7 +664,8 @@ Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `
 
 ## Current behaviour and limitations
 
-- **Contact:** dual mode. Default `mailto` validates and opens a prepared email draft with no server dependency. API mode stores validated inquiries in MySQL through `POST /api/contact` and reports success only after the API confirms it. There is no admin login/dashboard, email notification, SMTP delivery, or automatic reply.
+- **Contact:** dual mode. Default `mailto` validates and opens a prepared email draft with no server dependency. API mode stores validated inquiries in MySQL through `POST /api/contact` and reports success only after the API confirms it. There is no email notification, SMTP delivery, or automatic reply.
+- **Administration:** a PHP-session-protected admin area at `/admin` provides real dashboard counts and inquiry management (search, filters, pagination, detail, mark read, archive). It requires the PHP API and MySQL; static GitHub Pages builds show an honest unavailable state.
 - **GitHub Pages:** static hosting uses `mailto` mode; PHP/MySQL are not available there.
 - **Blog:** the route exists and deliberately shows an honest empty state. No placeholder articles or invented content are published.
 - **Theme:** light/dark preference is stored under `mm-theme`; first-time visitors follow the system preference and continue to follow system changes until they use the toggle.
@@ -530,15 +684,17 @@ Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `
 - **Port already in use:** stop conflicting services on `5173`, `8080`, or `8081`, or adjust Compose port mappings and matching CORS/API URLs.
 - **Docker password/login issues in phpMyAdmin:** use the `MYSQL_USER`/`MYSQL_PASSWORD` (or root) from `.env`; server is `mysql`.
 - **Lost database data after cleanup:** `docker compose down -v` removed the MySQL volume. Data is not recoverable without a database backup.
+- **Admin login or CSRF issues:** see [Administration troubleshooting](#administration-troubleshooting). Never expose `ADMIN_*` values through `VITE_*` variables or commit `.env`.
 - **Formatting check fails on generated files:** ensure `node_modules`, `dist`, `backend/vendor`, logs, and `backend/composer.lock` remain ignored as configured in `.prettierignore`.
 
 ## Deferred to later phases
 
 The following are intentionally not implemented in this milestone:
 
-- CMS/admin interface, authentication, inquiry management UI, and media management
+- Blog, project, skills, and experience CRUD, rich-text editing, and media library management
+- Multi-role permissions, additional administrators UI, and self-service password reset
 - Email delivery/SMTP notifications, analytics, monitoring, and deployment automation
-- Blog CRUD/publishing workflow and article routes
+- Permanent message deletion and export
 - Static route generation/prerendering for crawlable deep links
 - Reverse-proxy-aware client IP handling and multi-instance Redis-backed rate limiting
 

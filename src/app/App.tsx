@@ -1,8 +1,9 @@
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Outlet, Route, Routes } from 'react-router'
 import { ThemeProvider } from '@/app/providers'
 import { ScrollToTop } from '@/app/ScrollToTop'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
+import { AdminRoutes } from '@/features/admin/AdminRoutes'
 import { AboutPage } from '@/features/about/AboutPage'
 import { BlogPage } from '@/features/blog/BlogPage'
 import { ContactPage } from '@/features/contact/ContactPage'
@@ -37,28 +38,37 @@ function SkipLink() {
   )
 }
 
+function PublicLayout() {
+  return (
+    <div id="top" className="flex min-h-screen flex-col bg-paper text-ink">
+      <SkipLink />
+      <SiteHeader />
+      <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+        <Outlet />
+      </main>
+      <SiteFooter />
+    </div>
+  )
+}
+
 export default function App() {
   return (
     <ThemeProvider>
       <BrowserRouter basename={getRouterBasename()}>
         <ScrollToTop />
-        <div id="top" className="flex min-h-screen flex-col bg-paper text-ink">
-          <SkipLink />
-          <SiteHeader />
-          <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/services" element={<ServicesPage />} />
-              <Route path="/projects" element={<ProjectsPage />} />
-              <Route path="/projects/:slug" element={<ProjectDetailPage />} />
-              <Route path="/blog" element={<BlogPage />} />
-              <Route path="/contact" element={<ContactPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </main>
-          <SiteFooter />
-        </div>
+        <Routes>
+          <Route path="/admin/*" element={<AdminRoutes />} />
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/services" element={<ServicesPage />} />
+            <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/projects/:slug" element={<ProjectDetailPage />} />
+            <Route path="/blog" element={<BlogPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
       </BrowserRouter>
     </ThemeProvider>
   )

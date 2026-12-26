@@ -1,10 +1,39 @@
-import { useState, type FormEvent } from 'react'
-import { ArrowUpRight, Download, ExternalLink, Github, Linkedin, Mail, MapPin } from 'lucide-react'
+import { useRef, useState, type FormEvent } from 'react'
+import {
+  ArrowUpRight,
+  Download,
+  ExternalLink,
+  Github,
+  Linkedin,
+  LoaderCircle,
+  Mail,
+  MapPin,
+  Send,
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Container } from '@/components/ui/Container'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { siteConfig } from '@/data/site'
+import {
+  ContactApiError,
+  getContactMode,
+  submitContactInquiry,
+  type ContactMode,
+} from '@/lib/contactApi'
 import { usePageMeta } from '@/lib/seo'
+import {
+  buildContactPayload,
+  buildMailtoUrl,
+  contactFieldOrder,
+  contactLimits,
+  contactServiceOptions,
+  createEmptyContactForm,
+  toContactFormErrors,
+  validateContactForm,
+  type ContactEditableField,
+  type ContactFormErrors,
+  type ContactFormValues,
+} from './contactValidation'
 
 const contactLinks: {
   label: string
@@ -133,110 +162,123 @@ export function ContactPage() {
   )
 }
 
-type ProjectType = '' | 'website' | 'web-app' | 'ecommerce' | 'other'
-
-const projectTypeOptions: { value: ProjectType; label: string }[] = [
-  { value: '', label: 'General inquiry' },
-  { value: 'website', label: 'Website' },
-  { value: 'web-app', label: 'Web application / dashboard' },
-  { value: 'ecommerce', label: 'E-commerce interface' },
-  { value: 'other', label: 'Something else' },
-]
-
-type FieldName = 'name' | 'email' | 'projectType' | 'message'
-
-interface InquiryForm {
-  name: string
-  email: string
-  projectType: ProjectType
-  message: string
-}
-
-type FormErrors = Partial<Record<FieldName, string>>
-
-const initialForm: InquiryForm = {
-  name: '',
-  email: '',
-  projectType: '',
-  message: '',
-}
-
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-function validateForm(values: InquiryForm): FormErrors {
-  const errors: FormErrors = {}
-  if (values.name.trim().length < 2) {
-    errors.name = 'Please enter your name.'
-  }
-  if (!emailPattern.test(values.email.trim())) {
-    errors.email = 'Please enter a valid email address.'
-  }
-  if (values.message.trim().length < 10) {
-    errors.message = 'Please add a little more detail about the project (at least 10 characters).'
-  }
-  return errors
-}
-
 const fieldBaseClasses =
-  'w-full rounded-[var(--radius)] border border-line bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 transition-colors focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+  'w-full rounded-[var(--radius)] border border-line bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 transition-colors focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-70'
 
 const fieldErrorClasses =
   'border-destructive focus:border-destructive focus-visible:outline-destructive'
 
-function ContactForm() {
-  const [form, setForm] = useState<InquiryForm>(initialForm)
-  const [errors, setErrors] = useState<FormErrors>({})
-  const [status, setStatus] = useState<string | null>(null)
+type Feedback =
+  | { kind: 'success'; message: string }
+  | { kind: 'info'; message: string }
+  | { kind: 'error'; message: string }
 
-  function updateField<K extends FieldName>(field: K, value: InquiryForm[K]) {
+function FieldError({ id, message }: { id: string; message?: string }) {
+  return message ? (
+    <p id={id} className="mt-2 text-xs font-medium text-destructive">
+      {message}
+    </p>
+  ) : null
+}
+
+function focusFirstError(errors: ContactFormErrors) {
+  const firstError = contactFieldOrder.find((field) => errors[field])
+  if (firstError) {
+    document.getElementById(firstError)?.focus()
+  }
+}
+
+function ContactForm() {
+  const contactMode: ContactMode = getContactMode()
+  const [form, setForm] = useState<ContactFormValues>(createEmptyContactForm)
+  const [errors, setErrors] = useState<ContactFormErrors>({})
+  const [feedback, setFeedback] = useState<Feedback | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const inFlightRef = useRef(false)
+
+  function updateField<K extends keyof ContactFormValues>(field: K, value: ContactFormValues[K]) {
     setForm((previous) => ({ ...previous, [field]: value }))
     setErrors((previous) => {
-      if (!(field in previous)) {
+      if (!(field in previous) && !('_form' in previous)) {
         return previous
       }
       const next = { ...previous }
-      delete next[field]
+      delete next[field as ContactEditableField]
+      if (field !== 'website') {
+        delete next._form
+      }
       return next
     })
-    if (status) {
-      setStatus(null)
+    if (feedback) {
+      setFeedback(null)
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const nextErrors = validateForm(form)
-    setErrors(nextErrors)
-
-    const firstError = (['name', 'email', 'message'] as const).find((field) => nextErrors[field])
-    if (firstError) {
-      setStatus(null)
-      document.getElementById(firstError)?.focus()
+    if (inFlightRef.current) {
       return
     }
 
-    const typeLabel =
-      projectTypeOptions.find((option) => option.value === form.projectType)?.label ??
-      'General inquiry'
-    const subject = `Project inquiry — ${typeLabel} — ${form.name.trim()}`
-    const body = [
-      'Hi Mohammad,',
-      '',
-      form.message.trim(),
-      '',
-      `— ${form.name.trim()}`,
-      form.email.trim(),
-    ].join('\n')
-    const mailto = `mailto:${siteConfig.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    const nextErrors = validateContactForm(form)
+    setErrors(nextErrors)
 
-    window.location.href = mailto
-    setStatus(
-      `Your email app should open with the message prepared. If nothing happens, email me directly at ${siteConfig.email}.`,
-    )
+    if (Object.keys(nextErrors).length > 0) {
+      setFeedback(null)
+      focusFirstError(nextErrors)
+      return
+    }
+
+    if (contactMode === 'mailto') {
+      const mailto = buildMailtoUrl(form)
+      const link = document.createElement('a')
+      link.href = mailto
+      link.rel = 'noopener'
+      link.click()
+      setFeedback({
+        kind: 'info',
+        message: `Your email app should open with the message prepared. If nothing happens, email me directly at ${siteConfig.email}.`,
+      })
+      return
+    }
+
+    inFlightRef.current = true
+    setIsSubmitting(true)
+    setFeedback(null)
+
+    try {
+      const result = await submitContactInquiry(buildContactPayload(form))
+      setForm(createEmptyContactForm())
+      setErrors({})
+      setFeedback({
+        kind: 'success',
+        message: result.message ?? 'Thanks — your inquiry has been received.',
+      })
+    } catch (error) {
+      if (error instanceof ContactApiError) {
+        const fieldErrors = toContactFormErrors(error.fields)
+        if (Object.keys(fieldErrors).length > 0) {
+          setErrors(fieldErrors)
+          focusFirstError(fieldErrors)
+        }
+        setFeedback({ kind: 'error', message: fieldErrors._form ?? error.message })
+      } else {
+        setFeedback({
+          kind: 'error',
+          message: 'We could not send your inquiry. Please try again, or email directly.',
+        })
+      }
+    } finally {
+      inFlightRef.current = false
+      setIsSubmitting(false)
+    }
   }
 
+  const isApiMode = contactMode === 'api'
+  const submitDisabled = isApiMode && isSubmitting
+
   return (
-    <div className="border border-line bg-surface p-6 sm:p-8">
+    <div className="relative border border-line bg-surface p-6 sm:p-8">
       <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
         Project inquiry
       </p>
@@ -244,11 +286,30 @@ function ContactForm() {
         Compose a message
       </h2>
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-        Fill in the fields below and your email app will open with the message ready to send.
-        Nothing is stored or sent from this page.
+        {isApiMode
+          ? 'Fill in the fields below to send your inquiry. Your message is stored so Mohammad can reply by email.'
+          : 'Fill in the fields below and your email app will open with the message ready to send. Nothing is stored or sent from this page.'}
       </p>
 
-      <form noValidate onSubmit={handleSubmit} className="mt-7 space-y-5">
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        aria-busy={isSubmitting || undefined}
+        className="mt-7 space-y-5"
+      >
+        <div aria-hidden="true" className="sr-only">
+          <label htmlFor="website">Website</label>
+          <input
+            id="website"
+            name="website"
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+            value={form.website}
+            onChange={(event) => updateField('website', event.target.value)}
+          />
+        </div>
+
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="name" className="mb-2 block text-sm font-semibold text-ink">
@@ -260,17 +321,14 @@ function ContactForm() {
               type="text"
               autoComplete="name"
               required
+              maxLength={contactLimits.nameMax}
               value={form.name}
               onChange={(event) => updateField('name', event.target.value)}
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? 'name-error' : undefined}
               className={`${fieldBaseClasses} ${errors.name ? fieldErrorClasses : ''}`}
             />
-            {errors.name ? (
-              <p id="name-error" className="mt-2 text-xs font-medium text-destructive">
-                {errors.name}
-              </p>
-            ) : null}
+            <FieldError id="name-error" message={errors.name} />
           </div>
 
           <div>
@@ -283,37 +341,82 @@ function ContactForm() {
               type="email"
               autoComplete="email"
               required
+              maxLength={254}
               value={form.email}
               onChange={(event) => updateField('email', event.target.value)}
               aria-invalid={Boolean(errors.email)}
               aria-describedby={errors.email ? 'email-error' : undefined}
               className={`${fieldBaseClasses} ${errors.email ? fieldErrorClasses : ''}`}
             />
-            {errors.email ? (
-              <p id="email-error" className="mt-2 text-xs font-medium text-destructive">
-                {errors.email}
-              </p>
-            ) : null}
+            <FieldError id="email-error" message={errors.email} />
+          </div>
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label htmlFor="service" className="mb-2 block text-sm font-semibold text-ink">
+              Service <span className="text-accent">*</span>
+            </label>
+            <select
+              id="service"
+              name="service"
+              required
+              value={form.service}
+              onChange={(event) => updateField('service', event.target.value)}
+              aria-invalid={Boolean(errors.service)}
+              aria-describedby={errors.service ? 'service-error' : undefined}
+              className={`${fieldBaseClasses} ${errors.service ? fieldErrorClasses : ''}`}
+            >
+              <option value="">Select a service</option>
+              {contactServiceOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <FieldError id="service-error" message={errors.service} />
+          </div>
+
+          <div>
+            <label htmlFor="budget" className="mb-2 block text-sm font-semibold text-ink">
+              Budget (optional)
+            </label>
+            <input
+              id="budget"
+              name="budget"
+              type="text"
+              autoComplete="off"
+              maxLength={contactLimits.budgetMax}
+              value={form.budget}
+              onChange={(event) => updateField('budget', event.target.value)}
+              aria-invalid={Boolean(errors.budget)}
+              aria-describedby={errors.budget ? 'budget-error' : undefined}
+              placeholder="Optional"
+              className={`${fieldBaseClasses} ${errors.budget ? fieldErrorClasses : ''}`}
+            />
+            <FieldError id="budget-error" message={errors.budget} />
           </div>
         </div>
 
         <div>
-          <label htmlFor="projectType" className="mb-2 block text-sm font-semibold text-ink">
-            Project type
+          <label htmlFor="subject" className="mb-2 block text-sm font-semibold text-ink">
+            Subject <span className="text-accent">*</span>
           </label>
-          <select
-            id="projectType"
-            name="projectType"
-            value={form.projectType}
-            onChange={(event) => updateField('projectType', event.target.value as ProjectType)}
-            className={fieldBaseClasses}
-          >
-            {projectTypeOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <input
+            id="subject"
+            name="subject"
+            type="text"
+            autoComplete="off"
+            required
+            maxLength={contactLimits.subjectMax}
+            value={form.subject}
+            onChange={(event) => updateField('subject', event.target.value)}
+            aria-invalid={Boolean(errors.subject)}
+            aria-describedby={errors.subject ? 'subject-error' : undefined}
+            placeholder="What is this about?"
+            className={`${fieldBaseClasses} ${errors.subject ? fieldErrorClasses : ''}`}
+          />
+          <FieldError id="subject-error" message={errors.subject} />
         </div>
 
         <div>
@@ -325,6 +428,7 @@ function ContactForm() {
             name="message"
             rows={5}
             required
+            maxLength={contactLimits.messageMax}
             value={form.message}
             onChange={(event) => updateField('message', event.target.value)}
             aria-invalid={Boolean(errors.message)}
@@ -332,20 +436,33 @@ function ContactForm() {
             placeholder="What are you building, and what would you like help with?"
             className={`${fieldBaseClasses} resize-y ${errors.message ? fieldErrorClasses : ''}`}
           />
-          {errors.message ? (
-            <p id="message-error" className="mt-2 text-xs font-medium text-destructive">
-              {errors.message}
-            </p>
-          ) : null}
+          <FieldError id="message-error" message={errors.message} />
         </div>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <button
             type="submit"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-[var(--radius)] border border-ink bg-ink px-6 text-[0.9375rem] font-semibold leading-none text-paper transition-colors hover:border-accent hover:bg-accent hover:text-accent-ink"
+            disabled={submitDisabled}
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-[var(--radius)] border border-ink bg-ink px-6 text-[0.9375rem] font-semibold leading-none text-paper transition-colors hover:border-accent hover:bg-accent hover:text-accent-ink disabled:cursor-not-allowed disabled:opacity-70"
           >
-            <ExternalLink aria-hidden className="size-4" strokeWidth={2} />
-            Open email draft
+            {isApiMode ? (
+              isSubmitting ? (
+                <>
+                  <LoaderCircle aria-hidden className="size-4 animate-spin" strokeWidth={2} />
+                  Sending inquiry…
+                </>
+              ) : (
+                <>
+                  <Send aria-hidden className="size-4" strokeWidth={2} />
+                  Send inquiry
+                </>
+              )
+            ) : (
+              <>
+                <ExternalLink aria-hidden className="size-4" strokeWidth={2} />
+                Open email draft
+              </>
+            )}
           </button>
           <p className="text-xs leading-relaxed text-muted">
             Or email directly:{' '}
@@ -359,8 +476,13 @@ function ContactForm() {
         </div>
 
         <p role="status" aria-live="polite" className="min-h-5 text-sm leading-relaxed text-accent">
-          {status}
+          {feedback?.kind === 'success' || feedback?.kind === 'info' ? feedback.message : null}
         </p>
+        {feedback?.kind === 'error' ? (
+          <p role="alert" className="text-sm leading-relaxed text-destructive">
+            {feedback.message}
+          </p>
+        ) : null}
       </form>
     </div>
   )

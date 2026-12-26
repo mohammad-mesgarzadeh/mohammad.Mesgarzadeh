@@ -1,5 +1,16 @@
 /// <reference types="vite/client" />
 
+interface ImportMetaEnv {
+  readonly VITE_BASE_PATH?: string
+  readonly VITE_CONTACT_MODE?: 'mailto' | 'api' | string
+  readonly VITE_API_BASE_URL?: string
+  readonly VITE_API_TIMEOUT_MS?: string
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv
+}
+
 declare module '*.jfif' {
   const src: string
   export default src

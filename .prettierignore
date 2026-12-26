@@ -5,6 +5,9 @@ assets
 src/assets
 src/app/components/ui
 src/app/components/figma
-src/app/components/figma
 default_shadcn_theme.css
 guidelines
+backend/vendor
+backend/storage
+backend/composer.lock
+backend/.phpunit.cache

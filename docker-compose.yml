@@ -1,0 +1,98 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+    working_dir: /app
+    command: npm run dev -- --host 0.0.0.0 --port 5173 --strictPort
+    environment:
+      VITE_CONTACT_MODE: api
+      VITE_API_BASE_URL: ${DOCKER_API_BASE_URL:-http://localhost:8080}
+      VITE_BASE_PATH: /
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./index.html:/app/index.html
+      - ./vite.config.ts:/app/vite.config.ts
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./package.json:/app/package.json
+      - ./package-lock.json:/app/package-lock.json
+      - ./postcss.config.mjs:/app/postcss.config.mjs
+      - ./tests:/app/tests
+      - ./vitest.config.ts:/app/vitest.config.ts
+    ports:
+      - '5173:5173'
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${MYSQL_DATABASE:-mm_portfolio}
+      DB_USERNAME: ${MYSQL_USER:-mm_app}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-change-me-local}
+      DB_CHARSET: utf8mb4
+      MAX_REQUEST_BYTES: ${MAX_REQUEST_BYTES:-65536}
+      RATE_LIMIT_MAX_ATTEMPTS: ${RATE_LIMIT_MAX_ATTEMPTS:-5}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-3600}
+      LOG_PATH: /var/www/backend/storage/logs/app.log
+    command: ['sh', '-c', 'php bin/migrate.php && exec apache2-foreground']
+    volumes:
+      - ./backend/src:/var/www/backend/src
+      - ./backend/public:/var/www/backend/public
+      - ./backend/config:/var/www/backend/config
+      - ./backend/database:/var/www/backend/database
+      - ./backend/bin:/var/www/backend/bin
+      - ./backend/tests:/var/www/backend/tests
+      - ./backend/phpunit.xml:/var/www/backend/phpunit.xml
+      - ./backend/composer.json:/var/www/backend/composer.json
+      - ./backend/composer.lock:/var/www/backend/composer.lock
+      - backend_storage:/var/www/backend/storage
+    ports:
+      - '8080:80'
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'php', 'bin/healthcheck.php']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-mm_portfolio}
+      MYSQL_USER: ${MYSQL_USER:-mm_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change-me-local}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-me-root-local}
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h localhost -u root -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  phpmyadmin:
+    image: phpmyadmin:5.2-apache
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    ports:
+      - '8081:80'
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
+  backend_storage:

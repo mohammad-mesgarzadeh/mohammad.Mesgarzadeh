@@ -1,8 +1,10 @@
 # Mohammad Mesgarzadeh — Portfolio
 
-Personal website of **Mohammad Mesgarzadeh**, Frontend Developer. This repository currently contains **Phase 0 and Phase 1**: a rebuilt static portfolio with dedicated pages for work, services, about, contact, a blog placeholder, and project detail routes.
+Personal website of **Mohammad Mesgarzadeh**, Frontend Developer. The repository contains the static portfolio from **Phase 0 and Phase 1** plus the modular contact backend and dual-mode inquiry workflow from **Phase 2**.
 
 Live site: [mohammad-mesgarzadeh.github.io/mohammad.Mesgarzadeh](https://mohammad-mesgarzadeh.github.io/mohammad.Mesgarzadeh/)
+
+The GitHub Pages deployment remains a static Vite build and uses the safe `mailto:` contact workflow. The PHP/MySQL API and Docker stack run separately and are not required for the static site.
 
 ## Stack
 
@@ -12,11 +14,16 @@ Live site: [mohammad-mesgarzadeh.github.io/mohammad.Mesgarzadeh](https://mohamma
 - Motion (subtle reveals with reduced-motion support)
 - Lucide icons
 - Self-hosted variable fonts: Fraunces, Manrope, JetBrains Mono
-- ESLint 9 (flat config) + Prettier
+- PHP 8.3+ with PDO and PSR-4 Composer autoloading
+- MySQL 8 (InnoDB, `utf8mb4`) with SQL migrations
+- Apache with `mod_rewrite`
+- Docker Compose: frontend, backend, MySQL, phpMyAdmin
+- ESLint 9 (flat config) + Prettier + Vitest/Testing Library
+- PHPUnit 11
 
-`npm` is the authoritative package manager (`package-lock.json`). Legacy `pnpm` configuration files are left in place but are not the current install path. Do not add a second lockfile.
+`npm` is the authoritative frontend package manager (`package-lock.json`). Composer is the backend package manager (`backend/composer.lock`). Legacy `pnpm` configuration files are left in place but are not the current install path. Do not add a second frontend lockfile.
 
-## Getting started
+## Getting started (frontend)
 
 ```bash
 npm install
@@ -43,6 +50,337 @@ npm run build:root # root-domain / custom-domain build, base: /
 | `npm run lint`         | Run ESLint across the project                          |
 | `npm run format`       | Format with Prettier                                   |
 | `npm run format:check` | Verify formatting without writing files                |
+| `npm test`             | Run the frontend Vitest suite once                     |
+| `npm run test:watch`   | Run Vitest in watch mode                               |
+
+## Contact modes
+
+The contact form supports two modes selected at frontend build/dev time. Common validation, payload formatting, and `mailto:` composition live in `src/features/contact/contactValidation.ts`; all HTTP calls live in the typed client `src/lib/contactApi.ts`.
+
+| Mode     | Selected when                                          | Behaviour                                                                                                                                                                  |
+| -------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mailto` | Default when `VITE_CONTACT_MODE` is unset or not `api` | Validates fields and opens the visitor's email app with a prepared draft. No network request, no storage, and no backend dependency. Uses the same honest disclosure copy. |
+| `api`    | `VITE_CONTACT_MODE=api`                                | Sends a JSON `POST` to `${VITE_API_BASE_URL}/api/contact` (or `/api/contact` when the base URL is empty). Shows success only after a confirmed successful API response.    |
+
+Frontend contact environment variables:
+
+| Variable              | Default  | Notes                                                                          |
+| --------------------- | -------- | ------------------------------------------------------------------------------ |
+| `VITE_CONTACT_MODE`   | `mailto` | Set to `api` to enable backend submission.                                     |
+| `VITE_API_BASE_URL`   | empty    | API origin, for example `http://localhost:8080`; trailing slashes are removed. |
+| `VITE_API_TIMEOUT_MS` | `10000`  | Client timeout, clamped between `1000` and `60000` ms.                         |
+
+These are public build-time values. **Never put secrets, database credentials, or backend-only settings in `VITE_` variables.** `vite.config.ts` loads only `VITE_`-prefixed values, and Docker Compose passes database credentials only to the backend and MySQL services, never to the frontend.
+
+API-mode behaviour:
+
+- Performs client validation before sending.
+- Disables the submit button and guards against duplicate submissions while a request is pending.
+- Shows an accessible loading state, success status, and error alert.
+- Keeps all entered values on validation, network, rate-limit, or server failure.
+- Maps backend field errors back to the form and focuses the first invalid field.
+- Never shows success for network errors, timeouts, malformed responses, or non-2xx responses.
+- Sends a hidden `website` honeypot field. The backend discards submissions with a non-empty honeypot.
+
+For local API development without Docker:
+
+```bash
+# terminal 1: backend on Apache/PHP at http://localhost:8080 with CORS_ALLOWED_ORIGINS
+# including http://localhost:5173 (see backend/.env.example)
+
+# terminal 2: frontend in API mode
+VITE_CONTACT_MODE=api VITE_API_BASE_URL=http://localhost:8080 npm run dev
+```
+
+Restart the Vite dev server after changing contact environment variables. Restart is also required if you place `VITE_` variables in a local `.env` file.
+
+For a static GitHub Pages build, leave `VITE_CONTACT_MODE` unset so the site stays in `mailto` mode. An API-backed build can be produced with leading `VITE_` environment variables at build time, for example `VITE_CONTACT_MODE=api VITE_API_BASE_URL=https://api.example.com npm run build:root`, but GitHub Pages itself cannot execute PHP or MySQL.
+
+## Docker development stack
+
+Requirements: Docker Engine with Docker Compose v2.
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Local URLs:
+
+| Service      | URL / port                         | Notes                                                               |
+| ------------ | ---------------------------------- | ------------------------------------------------------------------- |
+| Frontend     | <http://localhost:5173>            | Vite dev server with HMR, explicitly injected with API contact mode |
+| Backend API  | <http://localhost:8080>            | PHP 8.3 + Apache; document root is `backend/public`                 |
+| Health check | <http://localhost:8080/api/health> | Confirms the API and database connection are healthy                |
+| phpMyAdmin   | <http://localhost:8081>            | Connects to the internal `mysql` service                            |
+| MySQL        | internal `mysql:3306`              | Not published to the host; credentials come from `.env`             |
+
+What happens on startup:
+
+- `mysql` initializes or reuses the persistent `mysql_data` volume and waits for its health check.
+- `backend` runs `php bin/migrate.php` and then starts Apache. Migrations are non-destructive and idempotent.
+- `frontend` runs `npm ci` during its image build and starts Vite with `VITE_CONTACT_MODE=api` and `VITE_API_BASE_URL=${DOCKER_API_BASE_URL:-http://localhost:8080}`.
+- Source folders are bind-mounted for live editing. Host `node_modules` and `backend/vendor` are not mounted or overwritten.
+- Generated dependency folders and logs remain outside Git.
+
+> **Data loss warning:** `docker compose down -v` (or `docker volume rm` on the project volumes) removes the `mysql_data` volume and permanently deletes all stored contact inquiries. Use `docker compose down` to stop services without removing persisted data.
+
+Useful commands:
+
+```bash
+docker compose logs -f backend mysql
+docker compose exec backend php bin/migrate.php
+docker compose exec backend php vendor/bin/phpunit
+docker compose exec frontend npm test
+docker compose down
+```
+
+Root `.env` values used by Compose:
+
+| Variable                                               | Purpose                                                     |
+| ------------------------------------------------------ | ----------------------------------------------------------- |
+| `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`       | Application database name and credentials                   |
+| `MYSQL_ROOT_PASSWORD`                                  | MySQL root password for the container                       |
+| `CORS_ALLOWED_ORIGINS`                                 | Comma-separated browser origins allowed by the backend API  |
+| `MAX_REQUEST_BYTES`                                    | Maximum accepted request body size in bytes (default 65536) |
+| `RATE_LIMIT_MAX_ATTEMPTS`, `RATE_LIMIT_WINDOW_SECONDS` | Contact rate-limit settings                                 |
+| `DOCKER_API_BASE_URL`                                  | Browser-visible API URL passed to the frontend dev server   |
+
+The credentials in `.env.example` are local-development placeholders only. Change them before any shared or public deployment. The root `.env` is for Compose and is gitignored; the backend reads `backend/.env` only when running outside Docker.
+
+## Backend architecture
+
+The backend is a small modular PHP 8.3+ API without a large framework. It uses PDO MySQL, Composer PSR-4 autoloading, a front controller, and centralized exception handling.
+
+```text
+backend/
+  public/
+    index.php              Front controller / bootstrap
+    .htaccess              Apache rewrite to index.php, directory listing off
+  config/
+    contact.php            Allowed service IDs (kept in sync with src/data/services.ts)
+  src/
+    Core/                  Config, Database, Request, Response, Router, Application, exceptions
+    Controllers/           ContactController, HealthController
+    Middleware/            CorsMiddleware, RateLimitMiddleware
+    Services/              ContactService, RateLimiter, result objects
+    Repositories/          ContactRepository (prepared PDO queries)
+    Validators/            ContactValidator (normalization and field rules)
+    Support/               Env, ApiResponse, Logger
+  database/
+    migrations/            Ordered SQL migration files
+  bin/
+    migrate.php            Applies pending migrations and records them
+    healthcheck.php        CLI health probe used by Docker
+  tests/                   PHPUnit unit and integration tests
+  storage/logs/            Runtime log directory (ignored except .gitkeep)
+```
+
+Request flow for `POST /api/contact`:
+
+1. Apache rewrites the request to `public/index.php`; the front controller hides PHP errors and loads Composer.
+2. `Application` assigns a request ID, enforces the body-size limit, and validates the optional `Origin` against CORS settings.
+3. The router matches the method and path and returns JSON errors for unknown routes or wrong methods.
+4. Rate limiting consumes an attempt in the database-backed bucket for the client IP and `contact` scope.
+5. The controller requires `application/json`, decodes a JSON object, and passes it to `ContactService`.
+6. `ContactValidator` normalizes and validates fields; the honeypot is discarded before persistence.
+7. `ContactRepository` inserts a prepared statement into `contact_messages`.
+8. Responses use `ApiResponse` with a consistent envelope and `X-Request-Id` header; `ExceptionHandler` converts exceptions to safe JSON without stack traces or database details.
+
+Backend environment variables (`backend/.env`, see `backend/.env.example`; Docker injects them directly):
+
+| Variable                    | Default                | Purpose                                                                            |
+| --------------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
+| `CORS_ALLOWED_ORIGINS`      | empty                  | Comma-separated explicit browser origins; requests without `Origin` are unaffected |
+| `DB_HOST`                   | `127.0.0.1`            | MySQL host                                                                         |
+| `DB_PORT`                   | `3306`                 | MySQL port                                                                         |
+| `DB_DATABASE`               | empty                  | Database name (`DB_NAME` is also accepted as a fallback)                           |
+| `DB_USERNAME`               | empty                  | Database user (`DB_USER` is also accepted as a fallback)                           |
+| `DB_PASSWORD`               | empty                  | Database password                                                                  |
+| `DB_CHARSET`                | `utf8mb4`              | Connection charset                                                                 |
+| `MAX_REQUEST_BYTES`         | `65536`                | Maximum request body bytes; larger requests return JSON `413`                      |
+| `RATE_LIMIT_MAX_ATTEMPTS`   | `5`                    | Attempts allowed per client IP and window                                          |
+| `RATE_LIMIT_WINDOW_SECONDS` | `3600`                 | Fixed rate-limit window in seconds                                                 |
+| `LOG_PATH`                  | `storage/logs/app.log` | Relative paths resolve from `backend/`; falls back to PHP error log                |
+
+## API reference
+
+Base URL in Docker: `http://localhost:8080`. All API responses are JSON with `Content-Type: application/json; charset=utf-8`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and an `X-Request-Id` header.
+
+Success envelope:
+
+```json
+{
+  "success": true,
+  "data": {},
+  "meta": { "requestId": "..." }
+}
+```
+
+Error envelope:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "validation_failed",
+    "message": "Please correct the highlighted fields.",
+    "fields": { "email": "Please enter a valid email address." }
+  },
+  "meta": { "requestId": "..." }
+}
+```
+
+`fields` is included for validation failures.
+
+### `POST /api/contact`
+
+Requires `Content-Type: application/json` and a JSON object body. Allowed fields are strictly limited to the ones below; unknown fields are rejected.
+
+| Field     | Required | Rules                                                                               |
+| --------- | -------- | ----------------------------------------------------------------------------------- |
+| `name`    | Yes      | Text, trimmed/normalized, 2–120 characters                                          |
+| `email`   | Yes      | Text, trimmed, valid email format, up to 254 characters                             |
+| `subject` | Yes      | Text, trimmed/normalized, 3–200 characters                                          |
+| `service` | Yes      | One of `website-development`, `web-applications-dashboards`, `ecommerce-interfaces` |
+| `budget`  | No       | Text, trimmed/normalized, up to 120 characters; empty becomes `NULL`                |
+| `message` | Yes      | Text, trimmed, line endings normalized, 10–5000 characters                          |
+| `website` | No       | Honeypot string; sent as an empty string by the frontend                            |
+
+Single-line fields collapse control characters and repeated whitespace. Messages normalize line endings and remove unsafe control characters while preserving newlines. Invalid JSON, non-object JSON, or an incorrect content type returns `400`. A non-empty `website` honeypot returns `201` without inserting a record.
+
+Successful stored submission — `201 Created`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "status": "received",
+    "message": "Thanks — your inquiry has been received.",
+    "inquiry": { "id": 1, "status": "new" }
+  },
+  "meta": { "requestId": "..." }
+}
+```
+
+Honeypot submission — `201 Created` with no `inquiry` object and no database row.
+
+Status codes:
+
+| Status | Code(s)                                                   | Meaning                                                        |
+| ------ | --------------------------------------------------------- | -------------------------------------------------------------- |
+| `201`  | —                                                         | Accepted; stored inquiries include `data.inquiry`              |
+| `400`  | `invalid_content_type`, `invalid_json`, `invalid_payload` | Malformed request or wrong JSON content type                   |
+| `403`  | `origin_not_allowed`                                      | `Origin` is not in the configured CORS allowlist               |
+| `404`  | `not_found`                                               | Unknown route                                                  |
+| `405`  | `method_not_allowed`                                      | Wrong HTTP method; response includes `Allow`                   |
+| `413`  | `payload_too_large`                                       | Request body exceeds `MAX_REQUEST_BYTES`                       |
+| `422`  | `validation_failed`                                       | Field errors in `error.fields`; `_form` denotes unknown fields |
+| `429`  | `rate_limited`                                            | Rate limit exceeded; response includes `Retry-After`           |
+| `500`  | `server_error`                                            | Unexpected server/database failure; no internals exposed       |
+
+### `GET /api/health`
+
+Checks the API and a live database connection. Returns `200` with `{ "status": "ok", "database": "ok", "time": "..." }` in `data`. If the database is unavailable it returns `503` with `service_unavailable` and no internal details.
+
+### CORS
+
+Requests with an `Origin` header must match an entry in `CORS_ALLOWED_ORIGINS` (exact scheme, host, and port) or the API's own host. `OPTIONS` preflight responses use `204` and allow `GET, POST, OPTIONS` and `Content-Type, Accept` headers. Requests without `Origin` (server-to-server or same-origin from some clients) are processed normally. Wildcard origins are not supported.
+
+## Database
+
+Migrations live in `backend/database/migrations/` and are applied in filename order. `bin/migrate.php` creates `schema_migrations` if needed, skips already-recorded files, and runs each SQL file once. Migrations use `CREATE TABLE IF NOT EXISTS` and never drop or recreate existing tables or data.
+
+Run migrations locally from `backend/`:
+
+```bash
+composer install
+php bin/migrate.php
+```
+
+In Docker, migrations run automatically before Apache starts. Re-running the command is safe.
+
+Schema created by the migrations:
+
+**`contact_messages`**
+
+| Column       | Type                             | Notes                        |
+| ------------ | -------------------------------- | ---------------------------- |
+| `id`         | `BIGINT UNSIGNED AUTO_INCREMENT` | Primary key                  |
+| `name`       | `VARCHAR(120) NOT NULL`          | Normalized sender name       |
+| `email`      | `VARCHAR(254) NOT NULL`          | Sender email                 |
+| `subject`    | `VARCHAR(200) NOT NULL`          | Inquiry subject              |
+| `service`    | `VARCHAR(64) NOT NULL`           | Frontend service ID          |
+| `budget`     | `VARCHAR(120) NULL`              | Optional budget notes        |
+| `message`    | `TEXT NOT NULL`                  | Normalized message body      |
+| `status`     | `ENUM('new','read','archived')`  | Defaults to `new`            |
+| `created_at` | `DATETIME NOT NULL`              | UTC timestamp written by PHP |
+| `updated_at` | `DATETIME NOT NULL`              | UTC timestamp written by PHP |
+
+Indexes: `(status, created_at)`, `(created_at)`, and `(email)`. Table uses InnoDB and `utf8mb4_unicode_ci`. No seed or fake production messages are included.
+
+**`rate_limit_buckets`**
+
+| Column              | Type                     | Notes                               |
+| ------------------- | ------------------------ | ----------------------------------- |
+| `rate_key`          | `CHAR(64)` ASCII primary | SHA-256 hash of client IP and scope |
+| `window_started_at` | `INT UNSIGNED`           | Unix timestamp for the fixed window |
+| `attempts`          | `SMALLINT UNSIGNED`      | Consumed attempts in the window     |
+
+Index on `window_started_at`; expired buckets are cleaned up during rate-limit checks.
+
+**`schema_migrations`**
+
+Tracks applied migration filenames and UTC application timestamps.
+
+## Testing and quality checks
+
+Frontend:
+
+```bash
+npm test
+npm run lint
+npm run typecheck
+npm run format:check
+npm run build
+npm run build:root
+```
+
+The Vitest + jsdom/Testing Library suite covers default `mailto` mode, mailto draft honesty, form validation, API payloads, confirmed success/error states, server field errors, preserved values, and duplicate-submit prevention.
+
+Backend:
+
+```bash
+cd backend
+composer validate --strict
+php vendor/bin/phpunit
+```
+
+PHPUnit uses an in-memory SQLite database for unit/integration tests of the API application, validation, repository, health endpoint, CORS, request limits, honeypot handling, rate limiting, and safe error responses. Tests require the `pdo_sqlite` PHP extension; production requires `pdo_mysql`, PDO, `mbstring`, and `json` but not `pdo_sqlite`. The Docker backend image includes both so the suite can run inside the container. The MySQL-specific migrations and full MySQL runtime are exercised through the Docker stack rather than the SQLite test harness.
+
+## Security
+
+- All SQL uses PDO prepared statements with emulated prepares disabled on MySQL.
+- Input is validated against strict allowed fields, allowed service IDs, UTF-8, and length limits; request bodies are size-limited.
+- Rate limiting is database-backed (shared-hosting friendly, no Redis), stores only a SHA-256 hash of the client IP and scope, and returns `429` with `Retry-After`. It uses `REMOTE_ADDR` and intentionally does not trust `X-Forwarded-For`.
+- The hidden honeypot field quietly discards bot submissions without storing them.
+- CORS is restricted to configured origins plus the API host; preflight methods and headers are limited.
+- Errors never expose stack traces, SQL, PDO messages, or credentials. Unexpected exceptions are logged server-side, and normal logs contain only request/inquiry IDs, not submitted message content.
+- `.env` files, backend logs, `vendor/`, `node_modules/`, and build output are gitignored; only placeholder examples are committed.
+- No external email or SMTP provider is integrated; inquiries are stored in MySQL and replies are manual.
+
+## Shared hosting deployment notes
+
+The static frontend can stay on GitHub Pages in `mailto` mode with no backend. To host the API on shared PHP/MySQL hosting:
+
+1. Upload the backend outside a public static folder and install production Composer dependencies (`composer install --no-dev --optimize-autoloader`).
+2. Point the domain or subdomain document root to `backend/public` so only the front controller and `.htaccess` are web-accessible. The rest of `backend/`, including `.env`, logs, and migrations, must not be web-accessible.
+3. Ensure PHP 8.3+ with `pdo_mysql`, `mbstring`, and `json` is enabled, `mod_rewrite`/`AllowOverride` is available (or translate `.htaccess` to server config), and `backend/storage/logs` is writable by PHP.
+4. Create a MySQL 8 database and least-privilege application user, then copy `backend/.env.example` to `backend/.env` and set `DB_*`, `CORS_ALLOWED_ORIGINS`, and log/rate-limit settings. Do not commit `.env`.
+5. Run `php bin/migrate.php` from the backend directory over SSH/CLI, or run the equivalent SQL migrations once through the hosting database tool. Update the frontend build with `VITE_CONTACT_MODE=api` and `VITE_API_BASE_URL=https://api.your-domain.example`.
+6. Configure HTTPS, confirm `GET /api/health` returns `200`, and submit a test inquiry. View stored inquiries through the database tool; there is no admin UI in this phase.
+
+Because rate limiting is per `REMOTE_ADDR`, deployments behind a reverse proxy may see the proxy's address for all visitors unless the proxy/hosting layer is configured appropriately. If the host disallows `.htaccess` options, move the rewrite rules into the virtual-host configuration.
 
 ## Base path and GitHub Pages
 
@@ -69,10 +407,14 @@ src/
     ui/                Shared presentation primitives
   data/                Editable site, profile, project, service, skill data
   features/            Page sections grouped by route (home, projects, about, ...)
-  lib/                 cn helper, theme context, SEO metadata hook
+  lib/                 API client, cn helper, theme context, SEO metadata hook
   styles/              Design tokens, base styles, fonts, Tailwind entry
   types/               Content model types
 public/                Static metadata, favicon, OG cover, sitemap, 404 fallback
+tests/                 Frontend Vitest tests and shared test setup
+backend/               PHP REST API, migrations, tests, Dockerfile
+docker/                Frontend development Dockerfile
+docker-compose.yml     Frontend, backend, MySQL, phpMyAdmin development stack
 ```
 
 Legacy files from the earlier Figma export/shadcn scaffold remain under `src/app/components/ui`, `src/app/components/figma`, and root `assets/` for reference. The current app does not import them; they are left untouched and excluded from lint/format where noted in the config files.
@@ -82,35 +424,48 @@ Legacy files from the earlier Figma export/shadcn scaffold remain under `src/app
 - **Site details, navigation, links:** `src/data/site.ts`
 - **Bio, principles, workspace image:** `src/data/profile.ts`
 - **Projects, categories, accent colours, screenshots:** `src/data/projects.ts`
-- **Services and process steps:** `src/data/services.ts`
+- **Services and process steps:** `src/data/services.ts` (service IDs are also listed in `backend/config/contact.php`)
 - **Skills and logos:** `src/data/skills.ts`
 - **Default metadata and structured data:** `index.html`
 - **Per-route title/description/canonical updates:** `src/lib/seo.ts` and `usePageMeta` calls in each page
 - **Social preview image:** `public/og-cover.png` (1200 × 630 PNG)
+- **Contact form rules/copy:** `src/features/contact/contactValidation.ts`, `src/features/contact/ContactPage.tsx`, `src/lib/contactApi.ts`
+- **Contact API rules:** `backend/config/contact.php`, `backend/src/Validators/ContactValidator.php`
 
-Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `src/assets/`. When adding projects, provide verified descriptions, public links, dimensions, alt text, and a category.
+Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `src/assets/`. When adding projects, provide verified descriptions, public links, dimensions, alt text, and a category. When adding a service ID, update both `src/data/services.ts` and the backend allowlist in `backend/config/contact.php`.
 
 ## Current behaviour and limitations
 
-- **Contact:** the contact page is a client-side email composer. Submitting validates fields and opens the visitor's mail app with a prepared `mailto:` draft. Nothing is sent or stored by the website, and no email-address or personal data is embedded in analytics or third-party scripts.
+- **Contact:** dual mode. Default `mailto` validates and opens a prepared email draft with no server dependency. API mode stores validated inquiries in MySQL through `POST /api/contact` and reports success only after the API confirms it. There is no admin login/dashboard, email notification, SMTP delivery, or automatic reply.
+- **GitHub Pages:** static hosting uses `mailto` mode; PHP/MySQL are not available there.
 - **Blog:** the route exists and deliberately shows an honest empty state. No placeholder articles or invented content are published.
 - **Theme:** light/dark preference is stored under `mm-theme`; first-time visitors follow the system preference and continue to follow system changes until they use the toggle.
 - **Content scope:** only verified profile details, project descriptions, and grounded service descriptions are used. No fabricated experience, clients, testimonials, prices, or statistics are included.
 - **Accessibility:** skip link, semantic landmarks, one `h1` per page, keyboard-accessible native mobile menu dialog, visible focus styles, reduced-motion handling, and labelled forms. The main pages were checked with axe-core in light and dark themes.
 - **SEO:** complete title/description/canonical/Open Graph/Twitter metadata, Person and WebSite JSON-LD, `robots.txt`, and `sitemap.xml` are in place.
 
+## Troubleshooting
+
+- **API returns `403 origin_not_allowed`:** add the exact frontend origin (scheme, host, port) to `CORS_ALLOWED_ORIGINS`, then restart/recreate the backend container. Do not include a trailing slash.
+- **API mode frontend still shows the mailto composer:** `VITE_CONTACT_MODE=api` was not present when Vite started or built. Restart the dev server or rebuild. In Docker, verify `docker compose config` and that the frontend service environment was applied.
+- **Request fails with network errors/timeouts:** confirm the backend is reachable at the browser-visible API URL (`DOCKER_API_BASE_URL`/`VITE_API_BASE_URL`). `localhost` inside another container is not the host backend; use the host-visible URL for browser requests.
+- **`GET /api/health` returns `503`:** the database connection failed. Check `docker compose logs mysql backend`, verify DB variables in `.env` match the MySQL service, and confirm migrations ran. Locally, check `backend/.env` and that MySQL is running.
+- **`500 server_error`:** inspect `backend/storage/logs/app.log` (or `docker compose logs backend`); responses intentionally omit internals.
+- **`429 rate_limited`:** wait for the seconds in `Retry-After`, or adjust `RATE_LIMIT_WINDOW_SECONDS`/`RATE_LIMIT_MAX_ATTEMPTS`; clearing local rate-limit state requires removing the table rows or recreating the development volume.
+- **Port already in use:** stop conflicting services on `5173`, `8080`, or `8081`, or adjust Compose port mappings and matching CORS/API URLs.
+- **Docker password/login issues in phpMyAdmin:** use the `MYSQL_USER`/`MYSQL_PASSWORD` (or root) from `.env`; server is `mysql`.
+- **Lost database data after cleanup:** `docker compose down -v` removed the MySQL volume. Data is not recoverable without a database backup.
+- **Formatting check fails on generated files:** ensure `node_modules`, `dist`, `backend/vendor`, logs, and `backend/composer.lock` remain ignored as configured in `.prettierignore`.
+
 ## Deferred to later phases
 
-The following are intentionally not implemented in this static milestone:
+The following are intentionally not implemented in this milestone:
 
-- CMS/admin interface, authentication, and media management
-- Backend contact/inquiry API, email delivery, spam protection, and persistence
-- Database/API services and Dockerized local stack
-- Blog publishing workflow and article routes
+- CMS/admin interface, authentication, inquiry management UI, and media management
+- Email delivery/SMTP notifications, analytics, monitoring, and deployment automation
+- Blog CRUD/publishing workflow and article routes
 - Static route generation/prerendering for crawlable deep links
-- Production deployment automation, analytics, and monitoring
-
-Any future contact backend or CMS should replace the current honest `mailto:` composer and static data files rather than implying functionality that does not exist.
+- Reverse-proxy-aware client IP handling and multi-instance Redis-backed rate limiting
 
 ## Contact
 

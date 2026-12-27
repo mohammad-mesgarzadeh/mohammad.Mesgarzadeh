@@ -74,6 +74,21 @@ export interface DashboardData {
   recentMessages: MessageSummary[]
   latestInquiryAt: string | null
   posts?: DashboardPostsMetrics
+  content?: DashboardContentMetrics
+}
+
+export interface DashboardContentMetrics {
+  projects: { total: number; published: number; draft: number; archived: number }
+  services: { total: number; active: number; inactive: number }
+  skills: { total: number; active: number }
+  experiences: { total: number; published: number; draft: number; archived: number }
+  latestUpdates: Array<{
+    type: 'project' | 'service' | 'skill' | 'experience'
+    id: number | string
+    title: string
+    status: string
+    updatedAt: string
+  }>
 }
 
 export interface DashboardPostsMetrics {

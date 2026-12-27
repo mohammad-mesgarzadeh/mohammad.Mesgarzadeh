@@ -57,6 +57,20 @@ export interface SkillGroup {
   skills: Skill[]
 }
 
+export interface Experience {
+  id?: number
+  positionTitle: string
+  organization: string
+  employmentType: string | null
+  location: string | null
+  description: string | null
+  startDate: string
+  endDate: string | null
+  isCurrent: boolean
+  technologies: string[]
+  displayOrder?: number
+}
+
 export interface Principle {
   number: string
   title: string

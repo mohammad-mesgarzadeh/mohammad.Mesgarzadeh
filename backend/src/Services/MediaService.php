@@ -9,6 +9,8 @@ use App\Core\Exceptions\ValidationException;
 use App\Core\HttpException;
 use App\Repositories\MediaRepository;
 use App\Repositories\PostRepository;
+use App\Repositories\ProjectRepository;
+use App\Repositories\SkillRepository;
 use PDO;
 use Throwable;
 
@@ -20,6 +22,8 @@ final class MediaService
         private readonly ImageProcessor $processor,
         private readonly PostRepository $posts,
         private readonly Config $config,
+        private readonly ?ProjectRepository $projects = null,
+        private readonly ?SkillRepository $skills = null,
     ) {
     }
 
@@ -174,7 +178,14 @@ final class MediaService
      */
     public function usageFor(string $token): array
     {
-        return $this->posts->findUsageByMediaToken($token);
+        $usage = $this->posts->findUsageByMediaToken($token);
+        if ($this->projects !== null) {
+            $usage = array_merge($usage, $this->projects->findUsageByMediaToken($token));
+        }
+        if ($this->skills !== null) {
+            $usage = array_merge($usage, $this->skills->findUsageByMediaToken($token));
+        }
+        return $usage;
     }
 
     /**

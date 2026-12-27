@@ -5,21 +5,25 @@ import { NotFoundPage } from '@/features/not-found/NotFoundPage'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { TechTag } from '@/components/ui/TechTag'
-import { getCategory, getProjectBySlug, projectAccents, projects } from '@/data/projects'
+import { projectAccents } from '@/data/projects'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import { usePageMeta } from '@/lib/seo'
-import type { Project } from '@/types/content'
+import type { Project, ProjectCategory } from '@/types/content'
 
-function ProjectDetailContent({ project }: { project: Project }) {
-  const category = getCategory(project.category)
-  const accent = projectAccents[project.accent]
-  const currentIndex = projects.findIndex((item) => item.slug === project.slug)
-  const nextProject = projects[(currentIndex + 1) % projects.length]
+function categoryLabel(project: Project, categories: ProjectCategory[]): string {
+  return categories.find((category) => category.id === project.category)?.label ?? project.category
+}
 
-  usePageMeta({
-    title: project.title,
-    description: project.description,
-    path: `/projects/${project.slug}`,
-  })
+function ProjectDetailContent({
+  project,
+  nextProject,
+  categories,
+}: {
+  project: Project
+  nextProject: Project | undefined
+  categories: ProjectCategory[]
+}) {
+  const accent = projectAccents[project.accent] ?? projectAccents.terracotta
 
   return (
     <>
@@ -37,7 +41,7 @@ function ProjectDetailContent({ project }: { project: Project }) {
           <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
               <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
-                {category.label}
+                {categoryLabel(project, categories)}
               </p>
               <h1 className="mt-4 font-display text-[clamp(2.4rem,5.8vw,4.8rem)] font-semibold leading-[0.95] tracking-[-0.035em] text-ink">
                 {project.title}
@@ -175,11 +179,60 @@ function ProjectDetailContent({ project }: { project: Project }) {
 
 export function ProjectDetailPage() {
   const { slug } = useParams()
-  const project = getProjectBySlug(slug)
+  const { projects, projectCategories, loading, error, reload } = usePortfolioContent()
+  const project = projects.find((item) => item.slug === slug)
+
+  usePageMeta({
+    title: project?.title ?? 'Projects',
+    description: project?.description ?? 'Selected projects by Mohammad Mesgarzadeh.',
+    path: `/projects/${slug ?? ''}`,
+    noindex: !loading && !error && !project,
+  })
+
+  if (loading) {
+    return (
+      <Container className="py-20">
+        <div aria-busy="true" className="space-y-4">
+          <span className="sr-only">Loading project…</span>
+          <div className="h-4 w-24 animate-pulse rounded bg-paper-deep" />
+          <div className="h-14 w-2/3 animate-pulse rounded bg-paper-deep" />
+          <div className="h-72 animate-pulse border border-line bg-surface" />
+        </div>
+      </Container>
+    )
+  }
+
+  if (error) {
+    return (
+      <Container className="py-20">
+        <div role="alert" className="border border-line bg-surface p-6">
+          <p className="font-semibold text-ink">Project unavailable</p>
+          <p className="mt-1 text-sm text-ink-soft">{error}</p>
+          <button
+            type="button"
+            onClick={reload}
+            className="mt-4 rounded-[var(--radius)] border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:border-ink"
+          >
+            Try again
+          </button>
+        </div>
+      </Container>
+    )
+  }
 
   if (!project) {
     return <NotFoundPage />
   }
 
-  return <ProjectDetailContent project={project} />
+  const currentIndex = projects.findIndex((item) => item.slug === project.slug)
+  const nextProject =
+    projects.length > 1 ? projects[(currentIndex + 1) % projects.length] : undefined
+
+  return (
+    <ProjectDetailContent
+      project={project}
+      nextProject={nextProject?.slug === project.slug ? undefined : nextProject}
+      categories={projectCategories}
+    />
+  )
 }

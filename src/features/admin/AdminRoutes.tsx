@@ -7,6 +7,15 @@ import { AdminPostFormPage } from './blog/pages/AdminPostFormPage'
 import { AdminPostPreviewPage } from './blog/pages/AdminPostPreviewPage'
 import { MediaDetailPage } from './media/pages/MediaDetailPage'
 import { MediaLibraryPage } from './media/pages/MediaLibraryPage'
+import { AdminExperienceFormPage } from './portfolio/pages/AdminExperienceFormPage'
+import { AdminExperiencePage } from './portfolio/pages/AdminExperiencePage'
+import { AdminProjectFormPage } from './portfolio/pages/AdminProjectFormPage'
+import { AdminProjectsPage } from './portfolio/pages/AdminProjectsPage'
+import { AdminServiceFormPage } from './portfolio/pages/AdminServiceFormPage'
+import { AdminServicesPage } from './portfolio/pages/AdminServicesPage'
+import { AdminSkillCategoriesPage } from './portfolio/pages/AdminSkillCategoriesPage'
+import { AdminSkillFormPage } from './portfolio/pages/AdminSkillFormPage'
+import { AdminSkillsPage } from './portfolio/pages/AdminSkillsPage'
 import { AdminPostsPage } from './blog/pages/AdminPostsPage'
 import { AdminTagsPage } from './blog/pages/AdminTagsPage'
 import { DashboardPage } from './dashboard/pages/DashboardPage'
@@ -32,6 +41,19 @@ export function AdminRoutes() {
           <Route path="tags" element={<AdminTagsPage />} />
           <Route path="media" element={<MediaLibraryPage />} />
           <Route path="media/:id" element={<MediaDetailPage />} />
+          <Route path="projects" element={<AdminProjectsPage />} />
+          <Route path="projects/create" element={<AdminProjectFormPage />} />
+          <Route path="projects/:id/edit" element={<AdminProjectFormPage />} />
+          <Route path="services" element={<AdminServicesPage />} />
+          <Route path="services/create" element={<AdminServiceFormPage />} />
+          <Route path="services/:id/edit" element={<AdminServiceFormPage />} />
+          <Route path="skills" element={<AdminSkillsPage />} />
+          <Route path="skills/create" element={<AdminSkillFormPage />} />
+          <Route path="skills/:id/edit" element={<AdminSkillFormPage />} />
+          <Route path="skill-categories" element={<AdminSkillCategoriesPage />} />
+          <Route path="experience" element={<AdminExperiencePage />} />
+          <Route path="experience/create" element={<AdminExperienceFormPage />} />
+          <Route path="experience/:id/edit" element={<AdminExperienceFormPage />} />
           <Route path="*" element={<AdminNotFoundPage />} />
         </Route>
       </Routes>

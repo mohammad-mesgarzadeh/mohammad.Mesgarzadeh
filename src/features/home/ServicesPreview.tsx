@@ -3,10 +3,12 @@ import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionLabel } from '@/components/ui/SectionLabel'
-import { services } from '@/data/services'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import { cn } from '@/lib/cn'
 
 export function ServicesPreview() {
+  const { services, loading, error, reload } = usePortfolioContent()
+
   return (
     <section
       aria-labelledby="services-heading"
@@ -34,36 +36,78 @@ export function ServicesPreview() {
           </ButtonLink>
         </div>
 
-        <div className="mt-12 grid border-t border-forest-ink/15 md:grid-cols-3">
-          {services.map((service, index) => (
-            <Reveal
-              key={service.id}
-              delay={index * 0.08}
-              className={cn(
-                'border-b border-forest-ink/15 py-8 md:border-b-0 md:px-7 md:py-9',
-                index === 0 && 'md:pl-0',
-                index === services.length - 1 && 'border-b-0 md:pr-0',
-                index < services.length - 1 && 'md:border-r',
-              )}
+        {loading ? (
+          <div aria-busy="true" className="mt-12 grid border-t border-forest-ink/15 md:grid-cols-3">
+            <span className="sr-only">Loading services…</span>
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div
+                key={index}
+                className="h-56 animate-pulse border-b border-forest-ink/15 md:border-b-0 md:border-r"
+              />
+            ))}
+          </div>
+        ) : null}
+
+        {!loading && error ? (
+          <div
+            role="alert"
+            className="mt-10 rounded border border-forest-ink/25 p-6 text-forest-ink"
+          >
+            <p className="font-semibold">Services are unavailable</p>
+            <p className="mt-1 text-sm text-forest-ink/75">{error}</p>
+            <button
+              type="button"
+              onClick={reload}
+              className="mt-4 rounded-[var(--radius)] border border-forest-ink/35 px-3 py-1.5 text-sm font-semibold hover:bg-forest-ink hover:text-forest"
             >
-              <p className="font-mono text-[11px] font-medium tracking-[0.14em] text-gold">
-                {service.number}
-              </p>
-              <h3 className="mt-4 font-display text-[1.65rem] font-semibold leading-[1.05] tracking-[-0.02em] text-forest-ink">
-                {service.title}
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-forest-ink/75">{service.summary}</p>
-              <ul className="mt-5 space-y-2.5">
-                {service.deliverables.slice(0, 3).map((item) => (
-                  <li key={item} className="flex gap-2.5 text-sm leading-snug text-forest-ink/85">
-                    <span aria-hidden className="mt-2 h-1 w-1 shrink-0 rounded-full bg-gold" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
-          ))}
-        </div>
+              Try again
+            </button>
+          </div>
+        ) : null}
+
+        {!loading && !error ? (
+          services.length > 0 ? (
+            <div className="mt-12 grid border-t border-forest-ink/15 md:grid-cols-3">
+              {services.map((service, index) => (
+                <Reveal
+                  key={service.id}
+                  delay={index * 0.08}
+                  className={cn(
+                    'border-b border-forest-ink/15 py-8 md:border-b-0 md:px-7 md:py-9',
+                    index === 0 && 'md:pl-0',
+                    index === services.length - 1 && 'border-b-0 md:pr-0',
+                    index < services.length - 1 && 'md:border-r',
+                  )}
+                >
+                  <p className="font-mono text-[11px] font-medium tracking-[0.14em] text-gold">
+                    {service.number}
+                  </p>
+                  <h3 className="mt-4 font-display text-[1.65rem] font-semibold leading-[1.05] tracking-[-0.02em] text-forest-ink">
+                    {service.title}
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-forest-ink/75">
+                    {service.summary}
+                  </p>
+                  <ul className="mt-5 space-y-2.5">
+                    {service.deliverables.slice(0, 3).map((item) => (
+                      <li
+                        key={item}
+                        className="flex gap-2.5 text-sm leading-snug text-forest-ink/85"
+                      >
+                        <span aria-hidden className="mt-2 h-1 w-1 shrink-0 rounded-full bg-gold" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Reveal>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-10 rounded border border-forest-ink/25 p-6 text-sm text-forest-ink/80">
+              No active services are published yet.
+            </p>
+          )
+        ) : null}
       </Container>
     </section>
   )

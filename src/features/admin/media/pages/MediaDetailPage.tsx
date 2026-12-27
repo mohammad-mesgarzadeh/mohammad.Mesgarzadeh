@@ -353,7 +353,13 @@ export function MediaDetailPage() {
                       className="rounded-lg border border-line bg-paper px-3 py-2 text-sm"
                     >
                       <Link
-                        to={`/admin/posts/${entry.articleId}/edit`}
+                        to={
+                          entry.target === 'project'
+                            ? `/admin/projects/${entry.articleId}/edit`
+                            : entry.target === 'skill'
+                              ? `/admin/skills/${entry.articleId}/edit`
+                              : `/admin/posts/${entry.articleId}/edit`
+                        }
                         className="font-semibold text-ink hover:text-accent"
                       >
                         {entry.title}

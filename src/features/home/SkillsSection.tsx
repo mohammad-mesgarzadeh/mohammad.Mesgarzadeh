@@ -1,9 +1,11 @@
 import { Container } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionLabel } from '@/components/ui/SectionLabel'
-import { skillGroups } from '@/data/skills'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 
 export function SkillsSection() {
+  const { skillGroups, loading, error, reload } = usePortfolioContent()
+
   return (
     <section
       id="skills"
@@ -25,37 +27,80 @@ export function SkillsSection() {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-px border border-line bg-line lg:grid-cols-3">
-          {skillGroups.map((group, index) => (
-            <Reveal key={group.id} delay={index * 0.07} className="bg-paper p-6 sm:p-7">
-              <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
-                {group.title}
-              </h3>
-              <p className="mt-2 text-sm text-muted">{group.description}</p>
-              <ul className="mt-6 space-y-2.5">
-                {group.skills.map((skill) => (
-                  <li
-                    key={skill.name}
-                    className="flex items-center gap-3 border-b border-line/70 pb-2.5 last:border-b-0 last:pb-0"
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-[#fbf8f1] p-1.5">
-                      <img
-                        src={skill.logo}
-                        alt=""
-                        width={24}
-                        height={24}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-contain"
-                      />
-                    </span>
-                    <span className="text-sm font-semibold text-ink">{skill.name}</span>
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
-          ))}
-        </div>
+        {loading ? (
+          <div
+            aria-busy="true"
+            className="mt-12 grid gap-px border border-line bg-line lg:grid-cols-3"
+          >
+            <span className="sr-only">Loading skills…</span>
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div key={index} className="h-56 animate-pulse bg-paper" />
+            ))}
+          </div>
+        ) : null}
+
+        {!loading && error ? (
+          <div role="alert" className="mt-10 border border-line bg-surface p-6">
+            <p className="font-semibold text-ink">Skills are unavailable</p>
+            <p className="mt-1 text-sm text-ink-soft">{error}</p>
+            <button
+              type="button"
+              onClick={reload}
+              className="mt-4 rounded-[var(--radius)] border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:border-ink"
+            >
+              Try again
+            </button>
+          </div>
+        ) : null}
+
+        {!loading && !error ? (
+          skillGroups.length > 0 ? (
+            <div className="mt-12 grid gap-px border border-line bg-line lg:grid-cols-3">
+              {skillGroups.map((group, index) => (
+                <Reveal key={group.id} delay={index * 0.07} className="bg-paper p-6 sm:p-7">
+                  <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
+                    {group.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-muted">{group.description}</p>
+                  <ul className="mt-6 space-y-2.5">
+                    {group.skills.map((skill) => (
+                      <li
+                        key={skill.name}
+                        className="flex items-center gap-3 border-b border-line/70 pb-2.5 last:border-b-0 last:pb-0"
+                      >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-[#fbf8f1] p-1.5">
+                          {skill.logo ? (
+                            <img
+                              src={skill.logo}
+                              alt=""
+                              width={24}
+                              height={24}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-full object-contain"
+                            />
+                          ) : (
+                            <span
+                              aria-hidden
+                              className="font-mono text-[10px] font-semibold text-ink-soft"
+                            >
+                              {skill.name.slice(0, 2).toUpperCase()}
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-sm font-semibold text-ink">{skill.name}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Reveal>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-10 border border-dashed border-line-strong bg-paper p-8 text-sm text-ink-soft">
+              No active skills are published yet.
+            </p>
+          )
+        ) : null}
       </Container>
     </section>
   )

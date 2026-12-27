@@ -1,10 +1,14 @@
 import { NavLink, Link } from 'react-router'
 import {
+  Award,
+  Briefcase,
   FileText,
+  FolderKanban,
   FolderOpen,
   Image as ImageIcon,
   Inbox,
   LayoutDashboard,
+  Layers,
   LogOut,
   ShieldCheck,
   Tags,
@@ -20,6 +24,10 @@ const NAV_ITEMS = [
   { to: '/admin/categories', label: 'Categories', icon: FolderOpen, end: false },
   { to: '/admin/tags', label: 'Tags', icon: Tags, end: false },
   { to: '/admin/media', label: 'Media Library', icon: ImageIcon, end: false },
+  { to: '/admin/projects', label: 'Projects', icon: FolderKanban, end: false },
+  { to: '/admin/services', label: 'Services', icon: Layers, end: false },
+  { to: '/admin/skills', label: 'Skills', icon: Award, end: false },
+  { to: '/admin/experience', label: 'Experience', icon: Briefcase, end: false },
 ]
 
 export function AdminSidebar({

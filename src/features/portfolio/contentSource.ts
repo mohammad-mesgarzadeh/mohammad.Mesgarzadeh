@@ -1,0 +1,227 @@
+import staticContentRaw from '@/data/generated/portfolio.json'
+import { getBlogApiBaseUrl, getBlogMode } from '@/features/blog/contentSource'
+import type { Experience, Project, ProjectCategory, Service, SkillGroup } from '@/types/content'
+
+export interface PortfolioSkillCategory {
+  id: string
+  title: string
+  description: string
+  skillCount: number
+  displayOrder: number
+}
+
+export interface PortfolioSnapshot {
+  projects: Project[]
+  projectCategories: ProjectCategory[]
+  services: Service[]
+  skillGroups: SkillGroup[]
+  skillCategories: PortfolioSkillCategory[]
+  experiences: Experience[]
+}
+
+interface ApiProject {
+  slug: string
+  title: string
+  description: string
+  category: string
+  categoryLabel?: string
+  featured: boolean
+  features: string[]
+  technologies: string[]
+  link: string
+  linkKind: 'live' | 'source'
+  image: string
+  imageAlt: string
+  imageWidth: number | null
+  imageHeight: number | null
+  accent: string
+}
+
+interface ApiService {
+  id: string
+  number: string
+  title: string
+  summary: string
+  deliverables: string[]
+  relatedProjectSlugs: string[]
+  icon?: string | null
+}
+
+interface ApiSkillGroup {
+  id: string
+  title: string
+  description: string
+  skills: { name: string; logo: string; icon?: string | null }[]
+}
+
+interface ApiExperience {
+  positionTitle: string
+  organization: string
+  employmentType: string | null
+  location: string | null
+  description: string | null
+  startDate: string
+  endDate: string | null
+  isCurrent: boolean
+  technologies: string[]
+  displayOrder?: number
+}
+
+export function resolvePortfolioAssetUrl(url: string | null | undefined): string {
+  if (!url) {
+    return ''
+  }
+  const trimmed = url.trim()
+  if (trimmed === '' || /^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) {
+    return trimmed
+  }
+  if (getBlogMode() === 'api' && trimmed.startsWith('/media/')) {
+    return `${getBlogApiBaseUrl()}${trimmed}`
+  }
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '')
+  if (trimmed.startsWith('/')) {
+    return `${base}${trimmed}`
+  }
+  return `${base}/${trimmed}`
+}
+
+function normalizeProject(raw: ApiProject): Project {
+  const accent = ['terracotta', 'navy', 'forest', 'gold', 'coral'].includes(raw.accent)
+    ? (raw.accent as Project['accent'])
+    : 'terracotta'
+  return {
+    slug: raw.slug,
+    title: raw.title,
+    description: raw.description,
+    category: raw.category as Project['category'],
+    featured: Boolean(raw.featured),
+    features: raw.features ?? [],
+    technologies: raw.technologies ?? [],
+    link: raw.link,
+    linkKind: raw.linkKind === 'source' ? 'source' : 'live',
+    image: resolvePortfolioAssetUrl(raw.image),
+    imageAlt: raw.imageAlt || raw.title,
+    imageWidth: raw.imageWidth ?? 1200,
+    imageHeight: raw.imageHeight ?? 800,
+    accent,
+  }
+}
+
+function normalizeService(raw: ApiService): Service {
+  return {
+    id: raw.id,
+    number: raw.number,
+    title: raw.title,
+    summary: raw.summary,
+    deliverables: raw.deliverables ?? [],
+    relatedProjectSlugs: raw.relatedProjectSlugs ?? [],
+  }
+}
+
+function normalizeSkillGroup(raw: ApiSkillGroup): SkillGroup {
+  return {
+    id: raw.id,
+    title: raw.title,
+    description: raw.description,
+    skills: (raw.skills ?? []).map((skill) => ({
+      name: skill.name,
+      logo: resolvePortfolioAssetUrl(skill.logo || skill.icon || ''),
+    })),
+  }
+}
+
+function normalizeExperience(raw: ApiExperience): Experience {
+  return {
+    positionTitle: raw.positionTitle,
+    organization: raw.organization,
+    employmentType: raw.employmentType,
+    location: raw.location,
+    description: raw.description,
+    startDate: raw.startDate,
+    endDate: raw.endDate,
+    isCurrent: Boolean(raw.isCurrent),
+    technologies: raw.technologies ?? [],
+    displayOrder: raw.displayOrder,
+  }
+}
+
+async function apiGet<T>(path: string): Promise<T> {
+  const baseUrl = getBlogApiBaseUrl()
+  let response: Response
+  try {
+    response = await fetch(`${baseUrl}${path}`, {
+      headers: { Accept: 'application/json' },
+      credentials: 'omit',
+    })
+  } catch {
+    throw new Error('We could not reach the portfolio service. Please try again.')
+  }
+  let payload: unknown = null
+  try {
+    payload = await response.json()
+  } catch {
+    payload = null
+  }
+  if (!response.ok) {
+    if (typeof payload === 'object' && payload !== null && 'error' in payload) {
+      const error = (payload as { error?: { message?: string } }).error
+      if (error?.message) {
+        throw new Error(error.message)
+      }
+    }
+    throw new Error('The portfolio service returned an unexpected response.')
+  }
+  if (typeof payload !== 'object' || payload === null || !('data' in payload)) {
+    throw new Error('The portfolio service returned an unexpected response.')
+  }
+  return (payload as { data: T }).data
+}
+
+export async function loadPortfolioSnapshot(): Promise<PortfolioSnapshot> {
+  if (getBlogMode() === 'api') {
+    const [projectsData, servicesData, skillsData, categoriesData, experiencesData] =
+      await Promise.all([
+        apiGet<{
+          projects: ApiProject[]
+          categories: { id: string; label: string; shortLabel: string }[]
+        }>('/api/projects'),
+        apiGet<{ services: ApiService[] }>('/api/services'),
+        apiGet<{ groups: ApiSkillGroup[]; skills: unknown[] }>('/api/skills'),
+        apiGet<{ categories: PortfolioSkillCategory[] }>('/api/skill-categories'),
+        apiGet<{ experiences: ApiExperience[] }>('/api/experiences'),
+      ])
+    return {
+      projects: projectsData.projects.map(normalizeProject),
+      projectCategories: projectsData.categories.map((category) => ({
+        id: category.id as ProjectCategory['id'],
+        label: category.label,
+        shortLabel: category.shortLabel,
+      })),
+      services: servicesData.services.map(normalizeService),
+      skillGroups: skillsData.groups.map(normalizeSkillGroup),
+      skillCategories: categoriesData.categories,
+      experiences: experiencesData.experiences.map(normalizeExperience),
+    }
+  }
+
+  const staticContent = staticContentRaw as unknown as {
+    projects?: ApiProject[]
+    projectCategories?: { id: string; label: string; shortLabel: string }[]
+    services?: ApiService[]
+    skillGroups?: ApiSkillGroup[]
+    skillCategories?: PortfolioSkillCategory[]
+    experiences?: ApiExperience[]
+  }
+  return {
+    projects: (staticContent.projects ?? []).map(normalizeProject),
+    projectCategories: (staticContent.projectCategories ?? []).map((category) => ({
+      id: category.id as ProjectCategory['id'],
+      label: category.label,
+      shortLabel: category.shortLabel,
+    })),
+    services: (staticContent.services ?? []).map(normalizeService),
+    skillGroups: (staticContent.skillGroups ?? []).map(normalizeSkillGroup),
+    skillCategories: staticContent.skillCategories ?? [],
+    experiences: (staticContent.experiences ?? []).map(normalizeExperience),
+  }
+}

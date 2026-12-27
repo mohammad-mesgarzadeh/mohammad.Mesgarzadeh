@@ -7,7 +7,11 @@ namespace App\Controllers;
 use App\Core\Request;
 use App\Core\Response;
 use App\Repositories\ContactRepository;
+use App\Repositories\ExperienceRepository;
 use App\Repositories\PostRepository;
+use App\Repositories\ProjectRepository;
+use App\Repositories\ServiceRepository;
+use App\Repositories\SkillRepository;
 use App\Support\ApiResponse;
 
 final class AdminDashboardController
@@ -15,6 +19,10 @@ final class AdminDashboardController
     public function __construct(
         private readonly ContactRepository $repository,
         private readonly PostRepository $posts,
+        private readonly ProjectRepository $projects,
+        private readonly ServiceRepository $services,
+        private readonly SkillRepository $skills,
+        private readonly ExperienceRepository $experiences,
     ) {
     }
 
@@ -68,6 +76,66 @@ final class AdminDashboardController
                 'latestPublishedAt' => $this->posts->latestPublishedAt(),
                 'recentUpdates' => $recentPosts,
             ],
+            'content' => $this->contentMetrics(),
         ], $requestId);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function contentMetrics(): array
+    {
+        $projectCounts = $this->projects->statusCounts();
+        $serviceCounts = $this->services->statusCounts();
+        $skillCounts = $this->skills->statusCounts();
+        $experienceCounts = $this->experiences->statusCounts();
+
+        $updates = [];
+        foreach ($this->projects->recentUpdates(5) as $row) {
+            $updates[] = [
+                'type' => 'project',
+                'id' => (int) $row['id'],
+                'title' => (string) $row['title'],
+                'status' => (string) $row['status'],
+                'updatedAt' => (string) $row['updated_at'],
+            ];
+        }
+        foreach ($this->services->recentUpdates(5) as $row) {
+            $updates[] = [
+                'type' => 'service',
+                'id' => (string) $row['id'],
+                'title' => (string) $row['title'],
+                'status' => (int) $row['is_active'] === 1 ? 'active' : 'inactive',
+                'updatedAt' => (string) $row['updated_at'],
+            ];
+        }
+        foreach ($this->skills->recentUpdates(5) as $row) {
+            $updates[] = [
+                'type' => 'skill',
+                'id' => (int) $row['id'],
+                'title' => (string) $row['title'],
+                'status' => (int) $row['is_active'] === 1 ? 'active' : 'inactive',
+                'updatedAt' => (string) $row['updated_at'],
+            ];
+        }
+        foreach ($this->experiences->recentUpdates(5) as $row) {
+            $updates[] = [
+                'type' => 'experience',
+                'id' => (int) $row['id'],
+                'title' => (string) $row['title'],
+                'status' => (string) $row['status'],
+                'updatedAt' => (string) $row['updated_at'],
+            ];
+        }
+        usort($updates, static fn (array $a, array $b): int => strcmp($b['updatedAt'], $a['updatedAt']));
+        $updates = array_slice($updates, 0, 8);
+
+        return [
+            'projects' => $projectCounts,
+            'services' => $serviceCounts,
+            'skills' => $skillCounts,
+            'experiences' => $experienceCounts,
+            'latestUpdates' => $updates,
+        ];
     }
 }

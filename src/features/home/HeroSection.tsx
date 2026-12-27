@@ -4,8 +4,8 @@ import { ArrowRight, ArrowUpRight, Github, Linkedin, Mail } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { profile } from '@/data/profile'
-import { getProjectBySlug, projects } from '@/data/projects'
 import { siteConfig } from '@/data/site'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 
 const disciplineItems = [
   'React & TypeScript',
@@ -17,7 +17,8 @@ const disciplineItems = [
 
 export function HeroSection() {
   const reduceMotion = useReducedMotion()
-  const heroProject = getProjectBySlug('taskflow') ?? projects[0]
+  const { projects, loading: projectsLoading } = usePortfolioContent()
+  const heroProject = projects.find((project) => project.slug === 'taskflow') ?? projects[0]
 
   const fadeUp = (delay: number) =>
     reduceMotion
@@ -119,7 +120,14 @@ export function HeroSection() {
             </div>
 
             <motion.div {...fadeUp(0.2)} className="lg:col-span-5">
-              {heroProject ? (
+              {projectsLoading ? (
+                <div
+                  aria-busy="true"
+                  className="mx-auto h-80 max-w-[520px] animate-pulse border border-line bg-surface lg:max-w-none"
+                >
+                  <span className="sr-only">Loading featured project…</span>
+                </div>
+              ) : heroProject ? (
                 <div className="mx-auto max-w-[520px] lg:max-w-none">
                   <figure className="relative border border-ink/80 bg-surface shadow-[10px_10px_0_0_var(--accent-bright)]">
                     <div className="flex items-center gap-1.5 border-b border-ink/60 bg-paper-deep px-3.5 py-2.5">
@@ -127,7 +135,7 @@ export function HeroSection() {
                       <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-gold" />
                       <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-forest" />
                       <span className="ml-2 min-w-0 truncate font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted">
-                        taskflow — featured project
+                        {heroProject.slug} — featured project
                       </span>
                     </div>
                     <div className="overflow-hidden">
@@ -144,13 +152,13 @@ export function HeroSection() {
                     <figcaption className="flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3">
                       <div className="min-w-0">
                         <p className="truncate font-display text-base font-semibold text-ink">
-                          TaskFlow
+                          {heroProject.title}
                         </p>
-                        <p className="truncate text-xs text-muted">Project management platform</p>
+                        <p className="truncate text-xs text-muted">{heroProject.description}</p>
                       </div>
                       <Link
                         to={`/projects/${heroProject.slug}`}
-                        aria-label="View TaskFlow project details"
+                        aria-label={`View ${heroProject.title} project details`}
                         className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius)] border border-line text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper"
                       >
                         <ArrowUpRight aria-hidden className="size-4" strokeWidth={2} />

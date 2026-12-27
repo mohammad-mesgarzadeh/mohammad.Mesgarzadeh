@@ -5,29 +5,13 @@ import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Reveal } from '@/components/ui/Reveal'
-import { projectCategories, projects } from '@/data/projects'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import { cn } from '@/lib/cn'
 import { usePageMeta } from '@/lib/seo'
-import type { ProjectCategoryId } from '@/types/content'
-
-type FilterId = ProjectCategoryId | 'all'
-
-const filterOptions: { id: FilterId; label: string }[] = [
-  { id: 'all', label: 'All' },
-  ...projectCategories.map((category) => ({
-    id: category.id,
-    label: category.shortLabel,
-  })),
-]
-
-function countFor(id: FilterId): number {
-  return id === 'all'
-    ? projects.length
-    : projects.filter((project) => project.category === id).length
-}
 
 export function ProjectsPage() {
-  const [activeFilter, setActiveFilter] = useState<FilterId>('all')
+  const [activeFilter, setActiveFilter] = useState<string>('all')
+  const { projects, projectCategories, loading, error, reload } = usePortfolioContent()
 
   usePageMeta({
     title: 'Projects',
@@ -36,10 +20,19 @@ export function ProjectsPage() {
     path: '/projects',
   })
 
+  const filterOptions = [
+    { id: 'all', label: 'All' },
+    ...projectCategories.map((category) => ({
+      id: category.id as string,
+      label: category.shortLabel,
+    })),
+  ]
   const visibleProjects =
     activeFilter === 'all'
       ? projects
       : projects.filter((project) => project.category === activeFilter)
+  const countFor = (id: string) =>
+    id === 'all' ? projects.length : projects.filter((project) => project.category === id).length
 
   return (
     <>
@@ -96,21 +89,59 @@ export function ProjectsPage() {
               </div>
             </div>
 
-            <p
-              aria-live="polite"
-              className="font-mono text-[10.5px] uppercase tracking-[0.13em] text-muted"
-            >
-              Showing {visibleProjects.length} of {projects.length} projects
-            </p>
+            {!loading && !error ? (
+              <p
+                aria-live="polite"
+                className="font-mono text-[10.5px] uppercase tracking-[0.13em] text-muted"
+              >
+                Showing {visibleProjects.length} of {projects.length} projects
+              </p>
+            ) : null}
           </div>
 
-          <div className="mt-9 grid gap-6 md:grid-cols-2">
-            {visibleProjects.map((project, index) => (
-              <Reveal key={project.slug} delay={Math.min(index * 0.05, 0.2)}>
-                <ProjectCard project={project} />
-              </Reveal>
-            ))}
-          </div>
+          {loading ? (
+            <div aria-busy="true" className="mt-9 grid gap-6 md:grid-cols-2">
+              <span className="sr-only">Loading projects…</span>
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div key={index} className="h-96 animate-pulse border border-line bg-surface" />
+              ))}
+            </div>
+          ) : null}
+
+          {!loading && error ? (
+            <div role="alert" className="mt-10 border border-line bg-surface p-6">
+              <p className="font-semibold text-ink">Projects are unavailable</p>
+              <p className="mt-1 text-sm text-ink-soft">{error}</p>
+              <button
+                type="button"
+                onClick={reload}
+                className="mt-4 rounded-[var(--radius)] border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:border-ink"
+              >
+                Try again
+              </button>
+            </div>
+          ) : null}
+
+          {!loading && !error ? (
+            visibleProjects.length > 0 ? (
+              <div className="mt-9 grid gap-6 md:grid-cols-2">
+                {visibleProjects.map((project, index) => (
+                  <Reveal key={project.slug} delay={Math.min(index * 0.05, 0.2)}>
+                    <ProjectCard project={project} />
+                  </Reveal>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-10 border border-dashed border-line-strong bg-surface p-8">
+                <p className="font-semibold text-ink">
+                  No published projects in this category yet.
+                </p>
+                <p className="mt-2 text-sm text-ink-soft">
+                  Published projects from the admin will appear here.
+                </p>
+              </div>
+            )
+          ) : null}
 
           <div className="mt-16 flex flex-col gap-6 border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
             <div>
@@ -118,11 +149,12 @@ export function ProjectsPage() {
                 Have a project in mind?
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
-                Tell me what you are building and we can talk through the right front-end approach.
+                If you need a responsive website, dashboard, or storefront interface, get in touch
+                with a short outline of the project.
               </p>
             </div>
             <ButtonLink to="/contact" icon={ArrowRight}>
-              Start a project
+              Start a conversation
             </ButtonLink>
           </div>
         </Container>

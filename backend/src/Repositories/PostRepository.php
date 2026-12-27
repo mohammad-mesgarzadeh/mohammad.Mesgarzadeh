@@ -431,6 +431,7 @@ final class PostRepository
                 'slug' => (string) $row['slug'],
                 'status' => (string) $row['status'],
                 'locations' => $locations,
+                'target' => 'post',
             ];
         }
         return $usage;

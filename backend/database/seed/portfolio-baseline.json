@@ -1,0 +1,431 @@
+{
+  "schemaVersion": 1,
+  "source": "src/data baseline exported for Phase 7 initial import",
+  "projectCategories": [
+    {
+      "id": "applications",
+      "label": "Web applications",
+      "shortLabel": "Applications",
+      "displayOrder": 10
+    },
+    {
+      "id": "websites",
+      "label": "Websites",
+      "shortLabel": "Websites",
+      "displayOrder": 20
+    },
+    {
+      "id": "tools",
+      "label": "Tools",
+      "shortLabel": "Tools",
+      "displayOrder": 30
+    }
+  ],
+  "projects": [
+    {
+      "slug": "vesta-online-fashion-store",
+      "title": "VESTA — Online Fashion Store",
+      "shortDescription": "Modern e-commerce platform featuring product browsing, cart management, search, filtering, and responsive design.",
+      "description": null,
+      "categoryId": "applications",
+      "featured": true,
+      "features": [
+        "Product browsing with a focused storefront layout",
+        "Cart management flow",
+        "Search and category filtering",
+        "Responsive design across screen sizes"
+      ],
+      "technologies": ["React", "Vite", "Bootstrap", "JavaScript", "React Router DOM"],
+      "githubUrl": null,
+      "liveUrl": "https://mohammad-mesgarzadeh.github.io/online-shop/",
+      "coverImageUrl": "portfolio/vesta-online-fashion-store.webp",
+      "imageAlt": "VESTA online fashion store interface showing a product banner, navigation bar, ratings, and product highlights.",
+      "imageWidth": 1736,
+      "imageHeight": 800,
+      "accent": "terracotta",
+      "displayOrder": 10,
+      "metaTitle": "VESTA — Online Fashion Store",
+      "metaDescription": "Modern e-commerce platform featuring product browsing, cart management, search, filtering, and responsive design."
+    },
+    {
+      "slug": "linkedin-dataset-search-engine",
+      "title": "LinkedIn Dataset Search Engine",
+      "shortDescription": "Full-stack search engine for LinkedIn profiles with keyword search, skills and job title filters, pagination, and a PostgreSQL data pipeline.",
+      "description": null,
+      "categoryId": "applications",
+      "featured": true,
+      "features": [
+        "Keyword search across a LinkedIn profile dataset",
+        "Skills and job title filters",
+        "Paginated search results",
+        "PostgreSQL data pipeline"
+      ],
+      "technologies": [
+        "React",
+        "TypeScript",
+        "Vite",
+        "Node.js",
+        "Express",
+        "Prisma",
+        "PostgreSQL",
+        "Docker Compose"
+      ],
+      "githubUrl": "https://github.com/mohammad-mesgarzadeh/linkedin-search-engine/tree/main",
+      "liveUrl": null,
+      "coverImageUrl": "portfolio/linkedin-dataset-search-engine.webp",
+      "imageAlt": "LinkedIn Dataset Search Engine landing page with a headline, search input, and search button.",
+      "imageWidth": 2050,
+      "imageHeight": 800,
+      "accent": "navy",
+      "displayOrder": 20,
+      "metaTitle": "LinkedIn Dataset Search Engine",
+      "metaDescription": "Full-stack search engine for LinkedIn profiles with keyword search, skills and job title filters, pagination, and a PostgreSQL data pipeline."
+    },
+    {
+      "slug": "taskflow",
+      "title": "TaskFlow — Project Management Platform",
+      "shortDescription": "Full-stack Jira-inspired project management app with issue tracking, role-based access, and drag-and-drop Kanban boards.",
+      "description": null,
+      "categoryId": "applications",
+      "featured": true,
+      "features": [
+        "Issue tracking across projects",
+        "Role-based access",
+        "Drag-and-drop Kanban boards",
+        "Project summary dashboards"
+      ],
+      "technologies": [
+        "React",
+        "TypeScript",
+        "Vite",
+        "Tailwind CSS",
+        "shadcn/ui",
+        "Zustand",
+        "TanStack Query",
+        "NestJS",
+        "Prisma",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "githubUrl": "https://github.com/mohammad-mesgarzadeh/taskflow",
+      "liveUrl": null,
+      "coverImageUrl": "portfolio/taskflow.webp",
+      "imageAlt": "TaskFlow project management dashboard with issue counts, project cards, and team activity panels.",
+      "imageWidth": 1829,
+      "imageHeight": 800,
+      "accent": "forest",
+      "displayOrder": 30,
+      "metaTitle": "TaskFlow — Project Management Platform",
+      "metaDescription": "Full-stack Jira-inspired project management app with issue tracking, role-based access, and drag-and-drop Kanban boards."
+    },
+    {
+      "slug": "admin-panel",
+      "title": "Admin Panel",
+      "shortDescription": "Fully responsive admin dashboard with sidebar and data tables.",
+      "description": null,
+      "categoryId": "applications",
+      "featured": false,
+      "features": [
+        "Sidebar navigation",
+        "Responsive data tables",
+        "Dashboard summary cards",
+        "Works across desktop and mobile widths"
+      ],
+      "technologies": ["HTML", "Tailwind CSS", "JavaScript"],
+      "githubUrl": null,
+      "liveUrl": "https://mohammad-mesgarzadeh.github.io/admin-panel/",
+      "coverImageUrl": "portfolio/admin-panel.webp",
+      "imageAlt": "Admin dashboard interface with a dark sidebar, summary cards, a recent orders table, and a weekly sales chart.",
+      "imageWidth": 1756,
+      "imageHeight": 800,
+      "accent": "gold",
+      "displayOrder": 40,
+      "metaTitle": "Admin Panel",
+      "metaDescription": "Fully responsive admin dashboard with sidebar and data tables."
+    },
+    {
+      "slug": "telecom-pbx-solutions-platform",
+      "title": "Telecom & PBX Solutions Platform",
+      "shortDescription": "Professional telecom and PBX website showcasing services, training, and projects.",
+      "description": null,
+      "categoryId": "websites",
+      "featured": false,
+      "features": [
+        "Services overview layout",
+        "Training and project presentation sections",
+        "Responsive, right-to-left Persian interface",
+        "Motion-assisted section reveals"
+      ],
+      "technologies": ["React", "TypeScript", "Tailwind CSS", "Vite", "Motion"],
+      "githubUrl": null,
+      "liveUrl": "https://mohammad-mesgarzadeh.github.io/reza-mesgarzadeh/",
+      "coverImageUrl": "portfolio/telecom-pbx-solutions-platform.webp",
+      "imageAlt": "Persian-language telecom and PBX services website with a hero headline and numeric service highlights.",
+      "imageWidth": 1746,
+      "imageHeight": 800,
+      "accent": "navy",
+      "displayOrder": 50,
+      "metaTitle": "Telecom & PBX Solutions Platform",
+      "metaDescription": "Professional telecom and PBX website showcasing services, training, and projects."
+    },
+    {
+      "slug": "ali-asghar-ebrahimi-portfolio",
+      "title": "Ali Asghar Ebrahimi Portfolio",
+      "shortDescription": "A responsive portfolio website for a civil engineer and project manager, showcasing professional experience, construction projects, technical skills, and engineering expertise.",
+      "description": null,
+      "categoryId": "websites",
+      "featured": false,
+      "features": [
+        "Professional experience presentation",
+        "Construction project showcase",
+        "Technical skills and engineering expertise sections",
+        "Responsive portfolio layout"
+      ],
+      "technologies": ["React", "TypeScript", "Vite", "Tailwind CSS", "Motion", "Lucide React"],
+      "githubUrl": null,
+      "liveUrl": "https://mohammad-mesgarzadeh.github.io/ali-asghar-ebrahimi-portfolio/",
+      "coverImageUrl": "portfolio/ali-asghar-ebrahimi-portfolio.webp",
+      "imageAlt": "Dark-themed Persian portfolio landing page for a civil engineer with a bold headline and call-to-action buttons.",
+      "imageWidth": 1777,
+      "imageHeight": 800,
+      "accent": "coral",
+      "displayOrder": 60,
+      "metaTitle": "Ali Asghar Ebrahimi Portfolio",
+      "metaDescription": "A responsive portfolio website for a civil engineer and project manager, showcasing professional experience, construction projects, technical skills, and engineering expertise."
+    },
+    {
+      "slug": "weather-app",
+      "title": "Weather App",
+      "shortDescription": "Real-time weather lookup using a public API with dynamic UI updates.",
+      "description": null,
+      "categoryId": "tools",
+      "featured": false,
+      "features": [
+        "Real-time weather lookup",
+        "Public API integration",
+        "Dynamic UI updates",
+        "Current conditions display"
+      ],
+      "technologies": ["HTML", "Tailwind CSS", "JavaScript"],
+      "githubUrl": null,
+      "liveUrl": "https://mohammad-mesgarzadeh.github.io/Weather/",
+      "coverImageUrl": "portfolio/weather-app.webp",
+      "imageAlt": "Dark weather app interface showing a search bar and a forecast card for Tehran at 25 degrees and sunny.",
+      "imageWidth": 1760,
+      "imageHeight": 800,
+      "accent": "navy",
+      "displayOrder": 70,
+      "metaTitle": "Weather App",
+      "metaDescription": "Real-time weather lookup using a public API with dynamic UI updates."
+    },
+    {
+      "slug": "morse-translator",
+      "title": "Morse Translator",
+      "shortDescription": "Convert text to Morse code and back with audio playback support.",
+      "description": null,
+      "categoryId": "tools",
+      "featured": false,
+      "features": [
+        "Text to Morse code conversion",
+        "Morse code to text conversion",
+        "Audio playback support",
+        "Dark, matrix-inspired interface"
+      ],
+      "technologies": ["HTML", "Tailwind CSS", "JavaScript"],
+      "githubUrl": null,
+      "liveUrl": "https://mohammad-mesgarzadeh.github.io/Morse-code-translator/",
+      "coverImageUrl": "portfolio/morse-translator.webp",
+      "imageAlt": "Morse Code Translator interface with a dark green matrix-style background and translation controls.",
+      "imageWidth": 1773,
+      "imageHeight": 800,
+      "accent": "forest",
+      "displayOrder": 80,
+      "metaTitle": "Morse Translator",
+      "metaDescription": "Convert text to Morse code and back with audio playback support."
+    }
+  ],
+  "services": [
+    {
+      "id": "website-development",
+      "number": "01",
+      "title": "Website Development",
+      "summary": "Responsive, fast, and accessible websites built from clean, semantic front-end code.",
+      "detailedDescription": null,
+      "icon": null,
+      "deliverables": [
+        "Responsive layouts for mobile, tablet, and desktop",
+        "Semantic HTML, CSS, and modern JavaScript",
+        "Accessible components with clear focus states",
+        "Performance-conscious assets and loading behavior"
+      ],
+      "relatedProjectSlugs": ["telecom-pbx-solutions-platform", "ali-asghar-ebrahimi-portfolio"],
+      "displayOrder": 10,
+      "isActive": true
+    },
+    {
+      "id": "web-applications-dashboards",
+      "number": "02",
+      "title": "Web Applications & Dashboards",
+      "summary": "Interactive front-end applications and admin interfaces with clear navigation and structured data views.",
+      "detailedDescription": null,
+      "icon": null,
+      "deliverables": [
+        "Dashboard layouts with sidebar navigation",
+        "Data tables, search, filters, and pagination",
+        "Role-aware interface flows",
+        "Structured React and TypeScript components"
+      ],
+      "relatedProjectSlugs": ["taskflow", "linkedin-dataset-search-engine", "admin-panel"],
+      "displayOrder": 20,
+      "isActive": true
+    },
+    {
+      "id": "ecommerce-interfaces",
+      "number": "03",
+      "title": "E-Commerce Interfaces",
+      "summary": "Product-focused storefront interfaces covering browsing, cart, search, and filtering.",
+      "detailedDescription": null,
+      "icon": null,
+      "deliverables": [
+        "Product browsing and detail layouts",
+        "Cart management flows",
+        "Search and category filtering",
+        "Responsive, router-driven navigation"
+      ],
+      "relatedProjectSlugs": ["vesta-online-fashion-store"],
+      "displayOrder": 30,
+      "isActive": true
+    }
+  ],
+  "skillCategories": [
+    {
+      "id": "languages-markup",
+      "title": "Languages & Markup",
+      "description": "The foundations of every interface I build.",
+      "displayOrder": 10
+    },
+    {
+      "id": "frameworks-styling",
+      "title": "Frameworks & Styling",
+      "description": "Tools used across the projects in this portfolio.",
+      "displayOrder": 20
+    },
+    {
+      "id": "workflow",
+      "title": "Workflow & Practice",
+      "description": "Habits that shape how the work is delivered.",
+      "displayOrder": 30
+    }
+  ],
+  "skills": [
+    {
+      "categoryId": "languages-markup",
+      "name": "HTML5",
+      "slug": "html5",
+      "icon": "skills/html5-original.svg",
+      "displayOrder": 10,
+      "featured": true,
+      "isActive": true
+    },
+    {
+      "categoryId": "languages-markup",
+      "name": "CSS3",
+      "slug": "css3",
+      "icon": "skills/css3-original.svg",
+      "displayOrder": 20,
+      "featured": true,
+      "isActive": true
+    },
+    {
+      "categoryId": "languages-markup",
+      "name": "JavaScript",
+      "slug": "javascript",
+      "icon": "skills/javascript-original.svg",
+      "displayOrder": 30,
+      "featured": true,
+      "isActive": true
+    },
+    {
+      "categoryId": "languages-markup",
+      "name": "TypeScript",
+      "slug": "typescript",
+      "icon": "skills/typescript-original.svg",
+      "displayOrder": 40,
+      "featured": true,
+      "isActive": true
+    },
+    {
+      "categoryId": "frameworks-styling",
+      "name": "React",
+      "slug": "react",
+      "icon": "skills/react-original.svg",
+      "displayOrder": 50,
+      "featured": true,
+      "isActive": true
+    },
+    {
+      "categoryId": "frameworks-styling",
+      "name": "Next.js",
+      "slug": "next-js",
+      "icon": "skills/NextJs.svg",
+      "displayOrder": 60,
+      "featured": true,
+      "isActive": true
+    },
+    {
+      "categoryId": "frameworks-styling",
+      "name": "React Native",
+      "slug": "react-native",
+      "icon": "skills/react-native.svg",
+      "displayOrder": 70,
+      "featured": true,
+      "isActive": true
+    },
+    {
+      "categoryId": "frameworks-styling",
+      "name": "Tailwind CSS",
+      "slug": "tailwind-css",
+      "icon": "skills/tailwindcss-original.svg",
+      "displayOrder": 80,
+      "featured": true,
+      "isActive": true
+    },
+    {
+      "categoryId": "frameworks-styling",
+      "name": "Bootstrap",
+      "slug": "bootstrap",
+      "icon": "skills/bootstrap-original.svg",
+      "displayOrder": 90,
+      "featured": false,
+      "isActive": true
+    },
+    {
+      "categoryId": "frameworks-styling",
+      "name": "NativeWind",
+      "slug": "nativewind",
+      "icon": "skills/NativeWind.png",
+      "displayOrder": 100,
+      "featured": false,
+      "isActive": true
+    },
+    {
+      "categoryId": "workflow",
+      "name": "Git & GitHub",
+      "slug": "git-github",
+      "icon": "skills/Git.svg",
+      "displayOrder": 110,
+      "featured": false,
+      "isActive": true
+    },
+    {
+      "categoryId": "workflow",
+      "name": "Responsive Design",
+      "slug": "responsive-design",
+      "icon": "skills/Responsive.png",
+      "displayOrder": 120,
+      "featured": false,
+      "isActive": true
+    }
+  ],
+  "experiences": []
+}

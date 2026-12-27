@@ -6,15 +6,22 @@ namespace App\Core;
 
 use App\Controllers\AdminCategoryController;
 use App\Controllers\AdminDashboardController;
+use App\Controllers\AdminExperienceController;
 use App\Controllers\AdminMediaController;
 use App\Controllers\AdminMessageController;
 use App\Controllers\AdminPostController;
+use App\Controllers\AdminProjectCategoryController;
+use App\Controllers\AdminProjectController;
+use App\Controllers\AdminServiceController;
+use App\Controllers\AdminSkillCategoryController;
+use App\Controllers\AdminSkillController;
 use App\Controllers\AdminTagController;
 use App\Controllers\AuthController;
 use App\Controllers\ContactController;
 use App\Controllers\HealthController;
 use App\Controllers\PublicBlogController;
 use App\Controllers\PublicMediaController;
+use App\Controllers\PublicPortfolioController;
 use App\Middleware\AdminAuthMiddleware;
 use App\Middleware\CorsMiddleware;
 use App\Middleware\CsrfMiddleware;
@@ -22,23 +29,34 @@ use App\Middleware\RateLimitMiddleware;
 use App\Repositories\AdminRepository;
 use App\Repositories\CategoryRepository;
 use App\Repositories\ContactRepository;
+use App\Repositories\ExperienceRepository;
 use App\Repositories\MediaRepository;
 use App\Repositories\PostRepository;
+use App\Repositories\ProjectRepository;
+use App\Repositories\ServiceRepository;
+use App\Repositories\SkillRepository;
 use App\Repositories\TagRepository;
 use App\Services\AdminAuthService;
 use App\Services\ContactService;
 use App\Services\ImageProcessor;
 use App\Services\MediaService;
 use App\Services\MediaStorage;
+use App\Services\PortfolioService;
 use App\Services\PostService;
 use App\Services\RateLimiter;
 use App\Support\Logger;
 use App\Validators\ContactValidator;
 use App\Validators\EditorContentValidator;
+use App\Validators\ExperienceValidator;
 use App\Validators\MediaMetadataValidator;
 use App\Validators\MediaQueryValidator;
 use App\Validators\MessageQueryValidator;
+use App\Validators\PortfolioQueryValidator;
 use App\Validators\PostQueryValidator;
+use App\Validators\ProjectCategoryValidator;
+use App\Validators\ProjectValidator;
+use App\Validators\ServiceValidator;
+use App\Validators\SkillValidator;
 use App\Validators\PostValidator;
 use App\Validators\TaxonomyValidator;
 use PDO;
@@ -174,6 +192,269 @@ final class Application
             return $controller->tags($request, $requestId);
         });
 
+        $router->get('/api/projects', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            return (new PublicPortfolioController($this->portfolioService($pdo)))->projects($request, $requestId);
+        });
+
+        $router->get('/api/projects/{slug}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            return (new PublicPortfolioController($this->portfolioService($pdo)))->project($request, $requestId, $params);
+        });
+
+        $router->get('/api/services', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            return (new PublicPortfolioController($this->portfolioService($pdo)))->services($request, $requestId);
+        });
+
+        $router->get('/api/skills', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            return (new PublicPortfolioController($this->portfolioService($pdo)))->skills($request, $requestId);
+        });
+
+        $router->get('/api/skill-categories', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            return (new PublicPortfolioController($this->portfolioService($pdo)))->skillCategories($request, $requestId);
+        });
+
+        $router->get('/api/experiences', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            return (new PublicPortfolioController($this->portfolioService($pdo)))->experiences($request, $requestId);
+        });
+
+        $router->get('/api/admin/projects', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminProjectController(new ProjectRepository($pdo), $this->portfolioService($pdo), new ProjectValidator(), new PortfolioQueryValidator()))
+                ->index($request, $requestId);
+        });
+
+        $router->post('/api/admin/projects', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminProjectController(new ProjectRepository($pdo), $this->portfolioService($pdo), new ProjectValidator(), new PortfolioQueryValidator()))
+                ->store($request, $requestId);
+        });
+
+        $router->get('/api/admin/projects/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminProjectController(new ProjectRepository($pdo), $this->portfolioService($pdo), new ProjectValidator(), new PortfolioQueryValidator()))
+                ->show($request, $requestId, $params);
+        });
+
+        $router->put('/api/admin/projects/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminProjectController(new ProjectRepository($pdo), $this->portfolioService($pdo), new ProjectValidator(), new PortfolioQueryValidator()))
+                ->update($request, $requestId, $params);
+        });
+
+        $router->patch('/api/admin/projects/{id}/status', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminProjectController(new ProjectRepository($pdo), $this->portfolioService($pdo), new ProjectValidator(), new PortfolioQueryValidator()))
+                ->status($request, $requestId, $params);
+        });
+
+        $router->get('/api/admin/project-categories', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminProjectCategoryController(new ProjectRepository($pdo), new ProjectCategoryValidator()))->index($request, $requestId);
+        });
+
+        $router->post('/api/admin/project-categories', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminProjectCategoryController(new ProjectRepository($pdo), new ProjectCategoryValidator()))->store($request, $requestId);
+        });
+
+        $router->put('/api/admin/project-categories/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminProjectCategoryController(new ProjectRepository($pdo), new ProjectCategoryValidator()))->update($request, $requestId, $params);
+        });
+
+        $router->delete('/api/admin/project-categories/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminProjectCategoryController(new ProjectRepository($pdo), new ProjectCategoryValidator()))->destroy($request, $requestId, $params);
+        });
+
+        $router->get('/api/admin/services', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminServiceController(new ServiceRepository($pdo), $this->portfolioService($pdo), new ServiceValidator(), new PortfolioQueryValidator()))
+                ->index($request, $requestId);
+        });
+
+        $router->post('/api/admin/services', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminServiceController(new ServiceRepository($pdo), $this->portfolioService($pdo), new ServiceValidator(), new PortfolioQueryValidator()))
+                ->store($request, $requestId);
+        });
+
+        $router->get('/api/admin/services/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminServiceController(new ServiceRepository($pdo), $this->portfolioService($pdo), new ServiceValidator(), new PortfolioQueryValidator()))
+                ->show($request, $requestId, $params);
+        });
+
+        $router->put('/api/admin/services/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminServiceController(new ServiceRepository($pdo), $this->portfolioService($pdo), new ServiceValidator(), new PortfolioQueryValidator()))
+                ->update($request, $requestId, $params);
+        });
+
+        $router->patch('/api/admin/services/{id}/status', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminServiceController(new ServiceRepository($pdo), $this->portfolioService($pdo), new ServiceValidator(), new PortfolioQueryValidator()))
+                ->status($request, $requestId, $params);
+        });
+
+        $router->get('/api/admin/skills', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminSkillController(new SkillRepository($pdo), $this->portfolioService($pdo), new SkillValidator(), new PortfolioQueryValidator()))
+                ->index($request, $requestId);
+        });
+
+        $router->post('/api/admin/skills', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminSkillController(new SkillRepository($pdo), $this->portfolioService($pdo), new SkillValidator(), new PortfolioQueryValidator()))
+                ->store($request, $requestId);
+        });
+
+        $router->get('/api/admin/skills/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminSkillController(new SkillRepository($pdo), $this->portfolioService($pdo), new SkillValidator(), new PortfolioQueryValidator()))
+                ->show($request, $requestId, $params);
+        });
+
+        $router->put('/api/admin/skills/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminSkillController(new SkillRepository($pdo), $this->portfolioService($pdo), new SkillValidator(), new PortfolioQueryValidator()))
+                ->update($request, $requestId, $params);
+        });
+
+        $router->delete('/api/admin/skills/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminSkillController(new SkillRepository($pdo), $this->portfolioService($pdo), new SkillValidator(), new PortfolioQueryValidator()))
+                ->destroy($request, $requestId, $params);
+        });
+
+        $router->get('/api/admin/skill-categories', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminSkillCategoryController(new SkillRepository($pdo), new SkillValidator()))->index($request, $requestId);
+        });
+
+        $router->post('/api/admin/skill-categories', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminSkillCategoryController(new SkillRepository($pdo), new SkillValidator()))->store($request, $requestId);
+        });
+
+        $router->put('/api/admin/skill-categories/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminSkillCategoryController(new SkillRepository($pdo), new SkillValidator()))->update($request, $requestId, $params);
+        });
+
+        $router->delete('/api/admin/skill-categories/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminSkillCategoryController(new SkillRepository($pdo), new SkillValidator()))->destroy($request, $requestId, $params);
+        });
+
+        $router->get('/api/admin/experiences', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminExperienceController(new ExperienceRepository($pdo), $this->portfolioService($pdo), new ExperienceValidator(), new PortfolioQueryValidator()))
+                ->index($request, $requestId);
+        });
+
+        $router->post('/api/admin/experiences', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminExperienceController(new ExperienceRepository($pdo), $this->portfolioService($pdo), new ExperienceValidator(), new PortfolioQueryValidator()))
+                ->store($request, $requestId);
+        });
+
+        $router->get('/api/admin/experiences/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminExperienceController(new ExperienceRepository($pdo), $this->portfolioService($pdo), new ExperienceValidator(), new PortfolioQueryValidator()))
+                ->show($request, $requestId, $params);
+        });
+
+        $router->put('/api/admin/experiences/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminExperienceController(new ExperienceRepository($pdo), $this->portfolioService($pdo), new ExperienceValidator(), new PortfolioQueryValidator()))
+                ->update($request, $requestId, $params);
+        });
+
+        $router->patch('/api/admin/experiences/{id}/status', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminExperienceController(new ExperienceRepository($pdo), $this->portfolioService($pdo), new ExperienceValidator(), new PortfolioQueryValidator()))
+                ->status($request, $requestId, $params);
+        });
+
+        $router->delete('/api/admin/experiences/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminExperienceController(new ExperienceRepository($pdo), $this->portfolioService($pdo), new ExperienceValidator(), new PortfolioQueryValidator()))
+                ->destroy($request, $requestId, $params);
+        });
+
         $router->get('/api/auth/csrf', function (Request $request, string $requestId): Response {
             $pdo = $this->database->connection();
             $session = $this->session();
@@ -208,8 +489,14 @@ final class Application
             $pdo = $this->database->connection();
             $this->requireAdmin($request, $pdo);
 
-            return (new AdminDashboardController(new ContactRepository($pdo), new PostRepository($pdo)))
-                ->handle($request, $requestId);
+            return (new AdminDashboardController(
+                new ContactRepository($pdo),
+                new PostRepository($pdo),
+                new ProjectRepository($pdo),
+                new ServiceRepository($pdo),
+                new SkillRepository($pdo),
+                new ExperienceRepository($pdo),
+            ))->handle($request, $requestId);
         });
 
         $router->get('/api/admin/messages', function (Request $request, string $requestId): Response {
@@ -436,6 +723,16 @@ final class Application
         return $defaultLimit;
     }
 
+    private function portfolioService(PDO $pdo): PortfolioService
+    {
+        return new PortfolioService(
+            new ProjectRepository($pdo),
+            new ServiceRepository($pdo),
+            new SkillRepository($pdo),
+            new ExperienceRepository($pdo),
+        );
+    }
+
     private function mediaService(PDO $pdo): MediaService
     {
         return new MediaService(
@@ -444,6 +741,8 @@ final class Application
             new ImageProcessor($this->config),
             new PostRepository($pdo),
             $this->config,
+            new ProjectRepository($pdo),
+            new SkillRepository($pdo),
         );
     }
 

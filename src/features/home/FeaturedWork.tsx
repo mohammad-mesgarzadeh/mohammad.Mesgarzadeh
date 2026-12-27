@@ -4,9 +4,12 @@ import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionLabel } from '@/components/ui/SectionLabel'
-import { featuredProjects, projects } from '@/data/projects'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 
 export function FeaturedWork() {
+  const { projects, loading, error, reload } = usePortfolioContent()
+  const featured = projects.filter((project) => project.featured)
+
   return (
     <section aria-labelledby="work-heading" className="border-b border-line py-20 sm:py-28">
       <Container>
@@ -25,13 +28,47 @@ export function FeaturedWork() {
           </ButtonLink>
         </div>
 
-        <div className="mt-14 space-y-20 sm:mt-16 sm:space-y-24">
-          {featuredProjects.map((project, index) => (
-            <Reveal key={project.slug}>
-              <ProjectFeatureCard project={project} index={index} />
-            </Reveal>
-          ))}
-        </div>
+        {loading ? (
+          <div aria-busy="true" className="mt-14 space-y-20 sm:mt-16 sm:space-y-24">
+            <span className="sr-only">Loading featured projects…</span>
+            {Array.from({ length: 2 }).map((_, index) => (
+              <div key={index} className="h-80 animate-pulse border border-line bg-surface" />
+            ))}
+          </div>
+        ) : null}
+
+        {!loading && error ? (
+          <div role="alert" className="mt-12 border border-line bg-surface p-6">
+            <p className="font-semibold text-ink">Projects are unavailable</p>
+            <p className="mt-1 text-sm text-ink-soft">{error}</p>
+            <button
+              type="button"
+              onClick={reload}
+              className="mt-4 rounded-[var(--radius)] border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:border-ink"
+            >
+              Try again
+            </button>
+          </div>
+        ) : null}
+
+        {!loading && !error ? (
+          featured.length > 0 ? (
+            <div className="mt-14 space-y-20 sm:mt-16 sm:space-y-24">
+              {featured.map((project, index) => (
+                <Reveal key={project.slug}>
+                  <ProjectFeatureCard project={project} index={index} />
+                </Reveal>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-12 border border-dashed border-line-strong bg-surface p-8">
+              <p className="font-semibold text-ink">No featured projects yet.</p>
+              <p className="mt-2 text-sm text-ink-soft">
+                Featured projects published from the admin will appear here.
+              </p>
+            </div>
+          )
+        ) : null}
       </Container>
     </section>
   )

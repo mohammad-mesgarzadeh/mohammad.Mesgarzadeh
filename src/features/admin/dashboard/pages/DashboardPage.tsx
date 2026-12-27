@@ -2,9 +2,13 @@ import { Link } from 'react-router'
 import {
   Archive,
   ArrowRight,
+  Award,
   BookOpen,
+  Briefcase,
   FileText,
+  FolderKanban,
   Inbox,
+  Layers,
   Mail,
   MailOpen,
   Pencil,
@@ -206,6 +210,98 @@ export function DashboardPage() {
                   )}
                 </section>
               </div>
+            </section>
+          ) : null}
+
+          {data.content ? (
+            <section aria-labelledby="dashboard-portfolio" className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  id="dashboard-portfolio"
+                  className="font-display text-xl font-semibold tracking-[-0.02em] text-ink"
+                >
+                  Portfolio content
+                </h2>
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                  Live database counts
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <StatCard
+                  label="Projects"
+                  value={data.content.projects.total}
+                  hint={`${data.content.projects.published} published · ${data.content.projects.draft} drafts`}
+                  icon={FolderKanban}
+                />
+                <StatCard
+                  label="Active services"
+                  value={data.content.services.active}
+                  hint={`${data.content.services.total} total services`}
+                  icon={Layers}
+                />
+                <StatCard
+                  label="Skills"
+                  value={data.content.skills.total}
+                  hint={`${data.content.skills.active} active`}
+                  icon={Award}
+                />
+                <StatCard
+                  label="Experience"
+                  value={data.content.experiences.total}
+                  hint={`${data.content.experiences.published} published entries`}
+                  icon={Briefcase}
+                />
+              </div>
+              <section className="rounded-xl border border-line bg-surface">
+                <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+                  <h3 className="font-display text-lg font-semibold text-ink">
+                    Latest content updates
+                  </h3>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                    {data.content.latestUpdates.length} shown
+                  </span>
+                </header>
+                {data.content.latestUpdates.length === 0 ? (
+                  <p className="px-5 py-6 text-sm text-muted">
+                    No portfolio content has been created yet.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {data.content.latestUpdates.map((update) => {
+                      const href =
+                        update.type === 'project'
+                          ? `/admin/projects/${update.id}/edit`
+                          : update.type === 'service'
+                            ? `/admin/services/${encodeURIComponent(String(update.id))}/edit`
+                            : update.type === 'skill'
+                              ? `/admin/skills/${update.id}/edit`
+                              : `/admin/experience/${update.id}/edit`
+                      return (
+                        <li key={`${update.type}-${update.id}`}>
+                          <Link
+                            to={href}
+                            className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-paper-deep/40"
+                          >
+                            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-accent">
+                              {update.type}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
+                              {update.title}
+                            </span>
+                            <span className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-muted sm:block">
+                              {update.status}
+                            </span>
+                            <time className="hidden font-mono text-[10px] text-muted md:block">
+                              {formatDateTime(update.updatedAt)}
+                            </time>
+                            <ArrowRight aria-hidden className="size-4 shrink-0 text-muted" />
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </section>
             </section>
           ) : null}
 

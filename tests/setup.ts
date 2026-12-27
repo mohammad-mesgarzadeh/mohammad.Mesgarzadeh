@@ -18,6 +18,24 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
   })
 }
 
+if (typeof window !== 'undefined' && typeof globalThis.IntersectionObserver !== 'function') {
+  class MockIntersectionObserver {
+    root = null
+    rootMargin = ''
+    thresholds = []
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return []
+    }
+  }
+  Object.defineProperty(globalThis, 'IntersectionObserver', {
+    writable: true,
+    value: MockIntersectionObserver,
+  })
+}
+
 afterEach(() => {
   cleanup()
   vi.unstubAllEnvs()

@@ -3,11 +3,12 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { ProjectVisual } from '@/components/projects/ProjectVisual'
 import { TechTag } from '@/components/ui/TechTag'
 import { TextLink } from '@/components/ui/TextLink'
-import { getCategory } from '@/data/projects'
+import { projectCategories } from '@/data/projects'
 import type { Project } from '@/types/content'
 
 export function ProjectCard({ project }: { project: Project }) {
-  const category = getCategory(project.category)
+  const categoryLabel =
+    projectCategories.find((item) => item.id === project.category)?.label ?? project.category
   const visibleTech = project.technologies.slice(0, 4)
   const extraTech = project.technologies.length - visibleTech.length
 
@@ -25,7 +26,7 @@ export function ProjectCard({ project }: { project: Project }) {
 
       <div className="flex flex-1 flex-col px-5 pb-5 sm:px-6 sm:pb-6">
         <p className="font-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-accent">
-          {category.label}
+          {categoryLabel}
         </p>
         <h2 className="mt-2.5 font-display text-2xl font-semibold leading-[1.08] tracking-[-0.02em] text-ink">
           <Link to={`/projects/${project.slug}`} className="transition-colors hover:text-accent">

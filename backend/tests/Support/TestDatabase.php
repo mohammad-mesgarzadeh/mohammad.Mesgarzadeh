@@ -101,6 +101,112 @@ final class TestDatabase
             )',
         );
         $pdo->exec(
+            'CREATE TABLE project_categories (
+                id TEXT PRIMARY KEY NOT NULL,
+                label TEXT NOT NULL,
+                short_label TEXT NOT NULL,
+                display_order INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )',
+        );
+        $pdo->exec(
+            'CREATE TABLE projects (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                slug TEXT NOT NULL UNIQUE,
+                short_description TEXT NOT NULL,
+                description TEXT NULL,
+                category_id TEXT NOT NULL,
+                features_json TEXT NOT NULL,
+                technologies_json TEXT NOT NULL,
+                github_url TEXT NULL,
+                live_url TEXT NULL,
+                cover_image_url TEXT NULL,
+                image_alt TEXT NULL,
+                image_width INTEGER NULL,
+                image_height INTEGER NULL,
+                accent TEXT NOT NULL DEFAULT \'terracotta\',
+                featured INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT \'draft\',
+                display_order INTEGER NOT NULL DEFAULT 0,
+                meta_title TEXT NULL,
+                meta_description TEXT NULL,
+                is_imported INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )',
+        );
+        $pdo->exec(
+            'CREATE TABLE services (
+                id TEXT PRIMARY KEY NOT NULL,
+                number TEXT NOT NULL,
+                title TEXT NOT NULL,
+                summary TEXT NOT NULL,
+                detailed_description TEXT NULL,
+                icon TEXT NULL,
+                deliverables_json TEXT NOT NULL,
+                related_project_slugs_json TEXT NOT NULL,
+                display_order INTEGER NOT NULL DEFAULT 0,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                is_imported INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )',
+        );
+        $pdo->exec(
+            'CREATE TABLE skill_categories (
+                id TEXT PRIMARY KEY NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT NOT NULL,
+                display_order INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )',
+        );
+        $pdo->exec(
+            'CREATE TABLE skills (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                slug TEXT NOT NULL UNIQUE,
+                category_id TEXT NOT NULL,
+                icon TEXT NULL,
+                display_order INTEGER NOT NULL DEFAULT 0,
+                featured INTEGER NOT NULL DEFAULT 0,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                is_imported INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )',
+        );
+        $pdo->exec(
+            'CREATE TABLE experiences (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                position_title TEXT NOT NULL,
+                organization TEXT NOT NULL,
+                employment_type TEXT NULL,
+                location TEXT NULL,
+                description TEXT NULL,
+                start_date TEXT NOT NULL,
+                end_date TEXT NULL,
+                is_current INTEGER NOT NULL DEFAULT 0,
+                technologies_json TEXT NOT NULL,
+                display_order INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT \'draft\',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )',
+        );
+        $pdo->exec(
+            'CREATE TABLE content_imports (
+                import_key TEXT PRIMARY KEY NOT NULL,
+                source TEXT NOT NULL,
+                schema_version INTEGER NOT NULL DEFAULT 1,
+                result_json TEXT NULL,
+                imported_at TEXT NOT NULL
+            )',
+        );
+        $pdo->exec(
             'CREATE TABLE media (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 public_token TEXT NOT NULL UNIQUE,

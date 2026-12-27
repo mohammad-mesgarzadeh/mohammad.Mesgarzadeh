@@ -6,8 +6,8 @@ import { Container } from '@/components/ui/Container'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionLabel } from '@/components/ui/SectionLabel'
-import { getCategory, getProjectBySlug } from '@/data/projects'
-import { processSteps, services } from '@/data/services'
+import { processSteps } from '@/data/services'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import { usePageMeta } from '@/lib/seo'
 
 export function ServicesPage() {
@@ -17,6 +17,10 @@ export function ServicesPage() {
       'Frontend development services from Mohammad Mesgarzadeh: responsive websites, web applications and dashboards, and e-commerce interfaces.',
     path: '/services',
   })
+
+  const { services, projects, projectCategories, loading, error, reload } = usePortfolioContent()
+  const categoryLabel = (categoryId: string) =>
+    projectCategories.find((category) => category.id === categoryId)?.label ?? categoryId
 
   return (
     <>
@@ -33,69 +37,108 @@ export function ServicesPage() {
 
       <section className="border-b border-line py-16 sm:py-24">
         <Container>
-          <div className="space-y-16 sm:space-y-20">
-            {services.map((service) => (
-              <article
-                key={service.id}
-                id={service.id}
-                className="grid scroll-mt-28 gap-8 border-b border-line pb-16 last:border-b-0 last:pb-0 lg:grid-cols-12 lg:gap-10"
+          {loading ? (
+            <div aria-busy="true" className="space-y-12">
+              <span className="sr-only">Loading services…</span>
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div key={index} className="h-48 animate-pulse border border-line bg-surface" />
+              ))}
+            </div>
+          ) : null}
+
+          {!loading && error ? (
+            <div role="alert" className="border border-line bg-surface p-6">
+              <p className="font-semibold text-ink">Services are unavailable</p>
+              <p className="mt-1 text-sm text-ink-soft">{error}</p>
+              <button
+                type="button"
+                onClick={reload}
+                className="mt-4 rounded-[var(--radius)] border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:border-ink"
               >
-                <div className="lg:col-span-5">
-                  <SectionLabel index={service.number}>Service</SectionLabel>
-                  <h2 className="mt-5 font-display text-3xl font-semibold leading-[1.02] tracking-[-0.025em] text-ink sm:text-4xl">
-                    {service.title}
-                  </h2>
-                  <p className="mt-4 text-base leading-relaxed text-ink-soft">{service.summary}</p>
-                  <ButtonLink to="/contact" size="sm" icon={ArrowRight} className="mt-6">
-                    Discuss a project
-                  </ButtonLink>
-                </div>
+                Try again
+              </button>
+            </div>
+          ) : null}
 
-                <div className="lg:col-span-4">
-                  <h3 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
-                    What this can include
-                  </h3>
-                  <ul className="mt-4 space-y-3">
-                    {service.deliverables.map((item) => (
-                      <li key={item} className="flex gap-3 text-[0.95rem] leading-snug text-ink">
-                        <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 bg-accent" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+          {!loading && !error ? (
+            services.length > 0 ? (
+              <div className="space-y-16 sm:space-y-20">
+                {services.map((service) => (
+                  <article
+                    key={service.id}
+                    id={service.id}
+                    className="grid scroll-mt-28 gap-8 border-b border-line pb-16 last:border-b-0 last:pb-0 lg:grid-cols-12 lg:gap-10"
+                  >
+                    <div className="lg:col-span-5">
+                      <SectionLabel index={service.number}>Service</SectionLabel>
+                      <h2 className="mt-5 font-display text-3xl font-semibold leading-[1.02] tracking-[-0.025em] text-ink sm:text-4xl">
+                        {service.title}
+                      </h2>
+                      <p className="mt-4 text-base leading-relaxed text-ink-soft">
+                        {service.summary}
+                      </p>
+                      <ButtonLink to="/contact" size="sm" icon={ArrowRight} className="mt-6">
+                        Discuss a project
+                      </ButtonLink>
+                    </div>
 
-                <div className="lg:col-span-3">
-                  <h3 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
-                    Related work
-                  </h3>
-                  <ul className="mt-4 space-y-3">
-                    {service.relatedProjectSlugs.map((slug) => {
-                      const project = getProjectBySlug(slug)
-                      if (!project) {
-                        return null
-                      }
-                      return (
-                        <li key={slug}>
-                          <Link
-                            to={`/projects/${project.slug}`}
-                            className="group block border border-line bg-surface p-3.5 transition-colors hover:border-ink/50"
+                    <div className="lg:col-span-4">
+                      <h3 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+                        What this can include
+                      </h3>
+                      <ul className="mt-4 space-y-3">
+                        {service.deliverables.map((item) => (
+                          <li
+                            key={item}
+                            className="flex gap-3 text-[0.95rem] leading-snug text-ink"
                           >
-                            <span className="block font-display text-base font-semibold leading-snug text-ink transition-colors group-hover:text-accent">
-                              {project.title}
-                            </span>
-                            <span className="mt-1.5 block font-mono text-[9.5px] uppercase tracking-[0.13em] text-muted">
-                              {getCategory(project.category).label}
-                            </span>
-                          </Link>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </div>
-              </article>
-            ))}
-          </div>
+                            <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 bg-accent" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="lg:col-span-3">
+                      <h3 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+                        Related work
+                      </h3>
+                      <ul className="mt-4 space-y-3">
+                        {service.relatedProjectSlugs.map((slug) => {
+                          const project = projects.find((item) => item.slug === slug)
+                          if (!project) {
+                            return null
+                          }
+                          return (
+                            <li key={slug}>
+                              <Link
+                                to={`/projects/${project.slug}`}
+                                className="group block border border-line bg-surface p-3.5 transition-colors hover:border-ink/50"
+                              >
+                                <span className="block font-display text-base font-semibold leading-snug text-ink transition-colors group-hover:text-accent">
+                                  {project.title}
+                                </span>
+                                <span className="mt-1.5 block font-mono text-[9.5px] uppercase tracking-[0.13em] text-muted">
+                                  {categoryLabel(project.category)}
+                                </span>
+                              </Link>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="border border-dashed border-line-strong bg-surface p-8">
+                <p className="font-semibold text-ink">No active services published yet.</p>
+                <p className="mt-2 text-sm text-ink-soft">
+                  Active services from the admin will appear here.
+                </p>
+              </div>
+            )
+          ) : null}
         </Container>
       </section>
 

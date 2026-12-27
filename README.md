@@ -310,37 +310,48 @@ Only `status = published` articles are ever returned publicly. Drafts and archiv
 
 All `/api/admin/*` endpoints require a valid PHP admin session and return `401 unauthenticated` otherwise. State-changing authenticated requests (`POST`, `PUT`, `PATCH`, `DELETE`) and logout require a valid `X-CSRF-Token` header.
 
-| Method   | Path                              | Purpose                                                                          |
-| -------- | --------------------------------- | -------------------------------------------------------------------------------- |
-| `GET`    | `/api/auth/csrf`                  | Create or return the CSRF token bound to the current session                     |
-| `POST`   | `/api/auth/login`                 | Log in with `{ email, password }`; rotates the session and CSRF token            |
-| `POST`   | `/api/auth/logout`                | Destroy the admin session (CSRF required)                                        |
-| `GET`    | `/api/auth/me`                    | Return the signed-in administrator (`401` when unauthenticated)                  |
-| `GET`    | `/api/admin/dashboard`            | Real MySQL inquiry totals, status distribution, and latest 5 messages            |
-| `GET`    | `/api/admin/messages`             | Paginated inbox: `?page=1&perPage=20&status=&q=` (max `perPage=50`)              |
-| `GET`    | `/api/admin/messages/{id}`        | Full inquiry detail (`404` when the ID is missing)                               |
-| `PATCH`  | `/api/admin/messages/{id}/status` | Set `status` to `new`, `read`, or `archived` (no permanent deletion)             |
-| `GET`    | `/api/admin/dashboard`            | Also includes real article counts, latest published date, and recent updates     |
-| `GET`    | `/api/admin/posts`                | Paginated article list: `?page=1&perPage=20&q=&status=&categoryId=&tagId=&sort=` |
-| `POST`   | `/api/admin/posts`                | Create an article (CSRF required); accepts `draft` or `published` status         |
-| `GET`    | `/api/admin/posts/{id}`           | Full article including structured Tiptap JSON content                            |
-| `PUT`    | `/api/admin/posts/{id}`           | Update article fields, category, tags, and content (CSRF required)               |
-| `PATCH`  | `/api/admin/posts/{id}/status`    | Change status between `draft`, `published`, and `archived`                       |
-| `GET`    | `/api/admin/posts/{id}/preview`   | Authenticated preview data for unpublished articles                              |
-| `GET`    | `/api/admin/categories`           | List categories with post counts (`?q=`)                                         |
-| `POST`   | `/api/admin/categories`           | Create a category (CSRF required)                                                |
-| `PUT`    | `/api/admin/categories/{id}`      | Update a category (CSRF required)                                                |
-| `DELETE` | `/api/admin/categories/{id}`      | Delete a category only when no articles use it (otherwise `409`)                 |
-| `GET`    | `/api/admin/tags`                 | List tags with post counts (`?q=`)                                               |
-| `POST`   | `/api/admin/tags`                 | Create a tag (CSRF required)                                                     |
-| `PUT`    | `/api/admin/tags/{id}`            | Update a tag (CSRF required)                                                     |
-| `DELETE` | `/api/admin/tags/{id}`            | Delete a tag and detach it from articles without deleting the articles           |
-| `GET`    | `/api/admin/media`                | Paginated media library listing, search, MIME filter, and sorting                |
-| `GET`    | `/api/admin/media/{id}`           | Media metadata, public variants, and article usage references                    |
-| `POST`   | `/api/admin/media`                | Multipart image upload (CSRF required; JPEG/PNG/WebP)                            |
-| `PATCH`  | `/api/admin/media/{id}`           | Update media alt text and caption                                                |
-| `DELETE` | `/api/admin/media/{id}`           | Delete unused media (returns `409` when referenced by an article)                |
-| `GET`    | `/media/{token}/{variant}`        | Public optimized WebP variant delivery                                           |
+| Method                      | Path                                                               | Purpose                                                                          |
+| --------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `GET`                       | `/api/auth/csrf`                                                   | Create or return the CSRF token bound to the current session                     |
+| `POST`                      | `/api/auth/login`                                                  | Log in with `{ email, password }`; rotates the session and CSRF token            |
+| `POST`                      | `/api/auth/logout`                                                 | Destroy the admin session (CSRF required)                                        |
+| `GET`                       | `/api/auth/me`                                                     | Return the signed-in administrator (`401` when unauthenticated)                  |
+| `GET`                       | `/api/admin/dashboard`                                             | Real MySQL inquiry totals, status distribution, and latest 5 messages            |
+| `GET`                       | `/api/admin/messages`                                              | Paginated inbox: `?page=1&perPage=20&status=&q=` (max `perPage=50`)              |
+| `GET`                       | `/api/admin/messages/{id}`                                         | Full inquiry detail (`404` when the ID is missing)                               |
+| `PATCH`                     | `/api/admin/messages/{id}/status`                                  | Set `status` to `new`, `read`, or `archived` (no permanent deletion)             |
+| `GET`                       | `/api/admin/dashboard`                                             | Also includes real article counts, latest published date, and recent updates     |
+| `GET`                       | `/api/admin/posts`                                                 | Paginated article list: `?page=1&perPage=20&q=&status=&categoryId=&tagId=&sort=` |
+| `POST`                      | `/api/admin/posts`                                                 | Create an article (CSRF required); accepts `draft` or `published` status         |
+| `GET`                       | `/api/admin/posts/{id}`                                            | Full article including structured Tiptap JSON content                            |
+| `PUT`                       | `/api/admin/posts/{id}`                                            | Update article fields, category, tags, and content (CSRF required)               |
+| `PATCH`                     | `/api/admin/posts/{id}/status`                                     | Change status between `draft`, `published`, and `archived`                       |
+| `GET`                       | `/api/admin/posts/{id}/preview`                                    | Authenticated preview data for unpublished articles                              |
+| `GET`                       | `/api/admin/categories`                                            | List categories with post counts (`?q=`)                                         |
+| `POST`                      | `/api/admin/categories`                                            | Create a category (CSRF required)                                                |
+| `PUT`                       | `/api/admin/categories/{id}`                                       | Update a category (CSRF required)                                                |
+| `DELETE`                    | `/api/admin/categories/{id}`                                       | Delete a category only when no articles use it (otherwise `409`)                 |
+| `GET`                       | `/api/admin/tags`                                                  | List tags with post counts (`?q=`)                                               |
+| `POST`                      | `/api/admin/tags`                                                  | Create a tag (CSRF required)                                                     |
+| `PUT`                       | `/api/admin/tags/{id}`                                             | Update a tag (CSRF required)                                                     |
+| `DELETE`                    | `/api/admin/tags/{id}`                                             | Delete a tag and detach it from articles without deleting the articles           |
+| `GET`                       | `/api/admin/media`                                                 | Paginated media library listing, search, MIME filter, and sorting                |
+| `GET`                       | `/api/admin/media/{id}`                                            | Media metadata, public variants, and article usage references                    |
+| `POST`                      | `/api/admin/media`                                                 | Multipart image upload (CSRF required; JPEG/PNG/WebP)                            |
+| `PATCH`                     | `/api/admin/media/{id}`                                            | Update media alt text and caption                                                |
+| `DELETE`                    | `/api/admin/media/{id}`                                            | Delete unused media (returns `409` when referenced by an article)                |
+| `GET`                       | `/media/{token}/{variant}`                                         | Public optimized WebP variant delivery                                           |
+| `GET`                       | `/api/projects`                                                    | Published portfolio projects + project categories                                |
+| `GET`                       | `/api/projects/{slug}`                                             | Published project detail + next project                                          |
+| `GET`                       | `/api/services`                                                    | Active services                                                                  |
+| `GET`                       | `/api/skills`, `/api/skill-categories`                             | Active skills grouped by category and public skill categories                    |
+| `GET`                       | `/api/experiences`                                                 | Published experience entries                                                     |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/admin/projects`, `/api/admin/projects/{id}`, `/status`       | Authenticated project CRUD and status changes                                    |
+| `GET/POST/PUT/DELETE`       | `/api/admin/project-categories`                                    | Project category CRUD with in-use protection                                     |
+| `GET/POST/PUT/PATCH`        | `/api/admin/services`, `/api/admin/services/{id}`, `/status`       | Service CRUD, stable IDs, contact-usage warning                                  |
+| `GET/POST/PUT/DELETE`       | `/api/admin/skills`, `/api/admin/skills/{id}`                      | Skill CRUD                                                                       |
+| `GET/POST/PUT/DELETE`       | `/api/admin/skill-categories`                                      | Skill category CRUD with deletion protection                                     |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/admin/experiences`, `/api/admin/experiences/{id}`, `/status` | Experience CRUD with date validation                                             |
 
 The login endpoint returns `200` with `data.admin` (never `password_hash`) and a fresh `csrfToken`. Failed logins always return the same generic `401 invalid_credentials` message whether the email or password is wrong or the account is inactive. More than `ADMIN_LOGIN_MAX_ATTEMPTS` attempts from the same IP or for the same normalized email return `429 rate_limited` with `Retry-After`. Login, logout, and message status endpoints return `403 csrf_invalid` when the CSRF token is missing or invalid.
 
@@ -350,7 +361,7 @@ Requests with an `Origin` header must match an entry in `CORS_ALLOWED_ORIGINS` (
 
 ## Database
 
-Migrations live in `backend/database/migrations/` and are applied in filename order. `bin/migrate.php` creates `schema_migrations` if needed, skips already-recorded files, and runs each SQL file once. Migrations use `CREATE TABLE IF NOT EXISTS` and never drop or recreate existing tables or data. Migration `004_create_blog_tables.sql` adds `categories`, `tags`, `posts`, and `post_tags` as InnoDB/utf8mb4 tables with slug uniqueness and foreign keys. Migration `005_create_media_table.sql` adds the `media` metadata table with unique public/storage tokens, MIME and timestamp indexes, and JSON variant metadata; binaries remain outside MySQL. Articles are never permanently deleted; archiving retains them, deleting a category in use is refused with `409`, and deleting a tag only detaches it from articles.
+Migrations live in `backend/database/migrations/` and are applied in filename order. `bin/migrate.php` creates `schema_migrations` if needed, skips already-recorded files, and runs each SQL file once. Migrations use `CREATE TABLE IF NOT EXISTS` and never drop or recreate existing tables or data. Migration `004_create_blog_tables.sql` adds `categories`, `tags`, `posts`, and `post_tags` as InnoDB/utf8mb4 tables with slug uniqueness and foreign keys. Migration `005_create_media_table.sql` adds the `media` metadata table with unique public/storage tokens, MIME and timestamp indexes, and JSON variant metadata; binaries remain outside MySQL. Migration `006_create_portfolio_tables.sql` adds `project_categories`, `projects`, `services`, `skill_categories`, `skills`, `experiences`, and `content_imports` (InnoDB/utf8mb4, unique slugs/IDs, foreign keys). Articles are never permanently deleted; archiving retains them, deleting a category in use is refused with `409`, and deleting a tag only detaches it from articles.
 
 Run migrations locally from `backend/`:
 
@@ -588,6 +599,63 @@ The reusable `ArticleEditor` component is built with Tiptap (StarterKit, Underli
 | `MAX_POST_REQUEST_BYTES` | `262144`                                             | Larger request limit for `/api/admin/posts` JSON documents only.   |
 
 `MAX_REQUEST_BYTES` still applies to all other endpoints. `MAX_POST_REQUEST_BYTES` must be greater than or equal to it.
+
+## Portfolio Content CMS (Phase 7)
+
+### Modules and database model
+
+Phase 7 moves public projects, services, skills, and experience into MySQL while preserving the original TypeScript content as the baseline source:
+
+- **Projects:** `projects` with unique slug, short/long descriptions, category, feature list, technology list, GitHub URL, live URL, cover image reference, alt text/dimensions, accent, featured flag, draft/published/archived status, display order, SEO metadata, and `is_imported`.
+- **Project categories:** `project_categories` with stable IDs (`applications`, `websites`, `tools`), labels, short labels, and display order. Categories in use cannot be deleted.
+- **Services:** `services` with stable service IDs (`website-development`, `web-applications-dashboards`, `ecommerce-interfaces`), number, title, summary, optional detailed description, controlled icon identifier, deliverables, related project slugs, display order, and active status. Services are never deleted; they are deactivated. Historical contact inquiry references are counted and warned about before deactivation.
+- **Skills:** `skill_categories` + `skills` with unique slug, category, optional icon/logo asset, featured flag, active flag, and display order. Categories containing skills cannot be deleted.
+- **Experience:** `experiences` with role title, organization, employment type, location, description, start/end dates, current-position flag, technologies, display order, and draft/published/archived status. Date ranges are validated server-side; current roles cannot include an end date.
+- **Import tracking:** `content_imports` records the one-time `portfolio-baseline-v1` import so repeated CLI runs skip and never overwrite administrator edits.
+
+### Initial baseline import
+
+The existing content from `src/data/projects.ts`, `services.ts`, and `skills.ts` was extracted into the versioned manifest `backend/database/seed/portfolio-baseline.json`. Existing project/skill images were copied to `public/portfolio/` and `public/skills/` so their visual content is preserved. The manifest contains 3 project categories, 8 projects, 3 services, 3 skill categories, 12 skills, and **0 experiences** (no employment history was fabricated).
+
+Import command:
+
+```bash
+docker compose exec -T backend php bin/import-baseline-content.php
+```
+
+The importer runs in a transaction, inserts only missing baseline rows, sets `is_imported=1`, records completion in `content_imports`, and reports created/skipped counts. A second run returns `status: skipped` and never modifies administrator-edited data. This is a one-time initialization, not a synchronization operation.
+
+### Admin management
+
+- `/admin/projects`, `/admin/projects/create`, `/admin/projects/:id/edit` — searchable/filterable project list, cover selection through the shared MediaPicker, features/technologies, links, SEO fields, featured/display order, and draft/published/archived actions.
+- `/admin/services`, `/admin/services/create`, `/admin/services/:id/edit` — stable service IDs (locked after creation), controlled icon selector, deliverables/related projects, active toggle with contact-message warning.
+- `/admin/skills`, `/admin/skills/create`, `/admin/skills/:id/edit`, `/admin/skill-categories` — skill CRUD with category assignment and skill-category CRUD with in-use deletion protection.
+- `/admin/experience`, `/admin/experience/create`, `/admin/experience/:id/edit` — real experience records with date validation, current-position toggle, featured ordering, visibility/status, and safe delete confirmation.
+- Admin navigation now includes Projects, Services, Skills, and Experience alongside existing Blog/Media modules.
+- Dashboard API and UI now show real portfolio counts and latest content updates (projects total/published/draft/archived, active services, total skills, experience counts) with honest empty states.
+
+### Public dynamic/static integration
+
+The public layout is wrapped in `PortfolioContentProvider`:
+
+- **Dynamic API mode:** fetches `/api/projects`, `/api/services`, `/api/skills`, `/api/skill-categories`, and `/api/experiences`. Only published/active/visible records are returned.
+- **Static GitHub Pages mode:** reads exported `src/data/generated/portfolio.json` with the same normalized shape. No PHP requests are made.
+- Homepage featured projects, projects list/detail, services page/preview, skills section, and the About experience timeline all consume this provider. Unknown project slugs continue to render the existing NotFound page. With zero published experiences, the About page displays an honest empty state.
+
+### Static portfolio export
+
+The existing `StaticContentExporter` and `bin/export-static-content.php` were extended to write both `src/data/generated/blog.json` and `src/data/generated/portfolio.json` using a single atomic media export pass:
+
+```bash
+docker compose exec -T backend php bin/export-static-content.php
+npm run build        # or npm run build:root
+```
+
+The portfolio export includes only published projects, active services, active skills, and published experiences, plus schema version, generated timestamp, project/skill categories, and required media metadata. Drafts, archived entries, inactive services/skills, admin data, contact messages, and private fields are excluded. Referenced project/skill media URLs are rewritten to relative static paths and only their public variants are copied. Baseline project/skill assets are served from Vite `public/` for both `/mohammad.Mesgarzadeh/` and `/` base paths.
+
+### Media Library integration
+
+Project covers use the existing Phase 6 MediaPicker and safe media paths. Media usage detection now includes project cover URLs and skill icon references in addition to blog covers and Tiptap image nodes; deleting an asset used by a project/skill returns HTTP `409` with usage details. Existing blog media behavior remains intact.
 
 ## Media Library (Phase 6)
 
@@ -835,6 +903,7 @@ Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `
 - **Contact:** dual mode. Default `mailto` validates and opens a prepared email draft with no server dependency. API mode stores validated inquiries in MySQL through `POST /api/contact` and reports success only after the API confirms it. There is no email notification, SMTP delivery, or automatic reply.
 - **Administration:** a PHP-session-protected admin area at `/admin` provides real dashboard counts and inquiry management (search, filters, pagination, detail, mark read, archive). It requires the PHP API and MySQL; static GitHub Pages builds show an honest unavailable state.
 - **GitHub Pages:** static hosting uses `mailto` mode; PHP/MySQL are not available there.
+- **Portfolio CMS:** projects, services, skills, skill categories, and experience are database-managed with dynamic API/static export support, baseline import, dashboard metrics, and MediaPicker project covers.
 - **Media Library:** authenticated image upload and management (JPEG/PNG/WebP), optimized WebP variants, metadata, search/pagination, reusable picker, Tiptap/featured image integration, and safe deletion protection. Public media is served only through the controlled variant route; static exports copy only published referenced variants.
 - **Blog:** complete blog CMS behind the admin area (articles, categories, tags, Tiptap editing, draft/published/archived workflow). The public blog reads from the PHP API in Docker/API mode or from the exported static JSON in GitHub Pages/static mode. Only published articles are public; previews are authenticated and noindex. No placeholder articles or invented content are published.
 - **Theme:** light/dark preference is stored under `mm-theme`; first-time visitors follow the system preference and continue to follow system changes until they use the toggle.
@@ -861,6 +930,9 @@ Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `
 - **Upload rejected or `413 payload_too_large`:** verify `MEDIA_MAX_FILE_BYTES`, `MEDIA_MAX_BATCH_BYTES`, PHP `upload_max_filesize`/`post_max_size`, and that the image is JPEG/PNG/WebP within the configured dimensions/pixel limits.
 - **WebP/GD processing unavailable:** rebuild the backend image so PHP GD is compiled with `--with-webp` and EXIF support; check `docker compose exec -T backend php -r 'var_dump(function_exists("imagewebp"));'`.
 - **Media image does not load in admin preview:** ensure `VITE_API_BASE_URL` points at the backend origin and that `GET /media/{token}/variant` is reachable; media URLs are stored root-relative and resolved against the API base in dynamic mode.
+- **Portfolio content missing after migration:** run `docker compose exec -T backend php bin/import-baseline-content.php`; a second run should report `skipped` by design. If images are missing, confirm `public/portfolio` and `public/skills` are present and rebuild.
+- **Static portfolio content stale:** run `docker compose exec -T backend php bin/export-static-content.php` before `npm run build`/`npm run build:root`.
+- **Service cannot be deleted or its ID changed:** this is intentional; service identifiers are stable because contact inquiries reference them. Deactivate the service instead.
 - **Static blog images missing after build:** run the exporter before `npm run build`; verify `src/data/generated/media` exists and `dist/media` contains the referenced token folders, and rebuild for the selected base path.
 - **Formatting check fails on generated files:** ensure `node_modules`, `dist`, `backend/vendor`, logs, and `backend/composer.lock` remain ignored as configured in `.prettierignore`.
 
@@ -868,7 +940,7 @@ Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `
 
 The following are intentionally not implemented in this milestone:
 
-- Project, skills, and experience CRUD
+- Profile/settings CMS, password change, additional administrators
 - Video, audio, PDF, and SVG media management, cloud storage/CDN providers, and external file managers
 - Multi-role admin permissions, scheduled publishing, email notifications, analytics, and payments for the blog
 - Multi-role permissions, additional administrators UI, and self-service password reset

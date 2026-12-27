@@ -1,5 +1,6 @@
 import { ArrowRight, Download, Mail } from 'lucide-react'
 import { ContactCta } from '@/features/home/ContactCta'
+import { ExperienceSection } from '@/features/about/ExperienceSection'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -165,6 +166,8 @@ export function AboutPage() {
           </div>
         </Container>
       </section>
+
+      <ExperienceSection />
 
       <ContactCta />
     </>

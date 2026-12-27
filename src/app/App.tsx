@@ -10,6 +10,7 @@ import { BlogPage } from '@/features/blog/BlogPage'
 import { ContactPage } from '@/features/contact/ContactPage'
 import { HomePage } from '@/features/home/HomePage'
 import { NotFoundPage } from '@/features/not-found/NotFoundPage'
+import { PortfolioContentProvider } from '@/features/portfolio/PortfolioContentProvider'
 import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage'
 import { ProjectsPage } from '@/features/projects/ProjectsPage'
 import { ServicesPage } from '@/features/services/ServicesPage'
@@ -45,7 +46,9 @@ function PublicLayout() {
       <SkipLink />
       <SiteHeader />
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
-        <Outlet />
+        <PortfolioContentProvider>
+          <Outlet />
+        </PortfolioContentProvider>
       </main>
       <SiteFooter />
     </div>

@@ -11,6 +11,7 @@ final class StaticContentExporter
     public function __construct(
         private readonly PostService $posts,
         private readonly ?StaticMediaExporter $mediaExporter = null,
+        private readonly ?PortfolioService $portfolio = null,
     ) {
     }
 
@@ -19,8 +20,65 @@ final class StaticContentExporter
      */
     public function export(?string $mediaDirectory = null): array
     {
-        $rawPosts = $this->posts->exportPublished();
         $tokens = [];
+        $data = $this->buildBlogData($tokens);
+        $data['media'] = $this->mediaExporter !== null ? $this->mediaExporter->export($tokens, $mediaDirectory) : [];
+        return $data;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function exportPortfolio(?string $mediaDirectory = null): array
+    {
+        if ($this->portfolio === null) {
+            throw new RuntimeException('Portfolio exporter is not configured.');
+        }
+        $tokens = [];
+        $data = $this->buildPortfolioData($tokens);
+        $data['media'] = $this->mediaExporter !== null ? $this->mediaExporter->export($tokens, $mediaDirectory) : [];
+        return $data;
+    }
+
+    public function writeToFile(string $path, ?string $mediaDirectory = null): void
+    {
+        $directory = dirname($path);
+        $mediaDirectory ??= $directory . DIRECTORY_SEPARATOR . 'media';
+        $this->writeJson($path, $this->export($mediaDirectory));
+    }
+
+    public function writePortfolioToFile(string $path, ?string $mediaDirectory = null): void
+    {
+        $directory = dirname($path);
+        $mediaDirectory ??= $directory . DIRECTORY_SEPARATOR . 'media';
+        $this->writeJson($path, $this->exportPortfolio($mediaDirectory));
+    }
+
+    public function writeCombined(string $blogPath, string $portfolioPath, ?string $mediaDirectory = null): void
+    {
+        if ($this->portfolio === null) {
+            $this->writeToFile($blogPath, $mediaDirectory);
+            return;
+        }
+        $directory = dirname($blogPath);
+        $mediaDirectory ??= $directory . DIRECTORY_SEPARATOR . 'media';
+        $tokens = [];
+        $blog = $this->buildBlogData($tokens);
+        $portfolio = $this->buildPortfolioData($tokens);
+        $media = $this->mediaExporter !== null ? $this->mediaExporter->export($tokens, $mediaDirectory) : [];
+        $blog['media'] = $media;
+        $portfolio['media'] = $media;
+        $this->writeJson($blogPath, $blog);
+        $this->writeJson($portfolioPath, $portfolio);
+    }
+
+    /**
+     * @param list<string> $tokens
+     * @return array<string, mixed>
+     */
+    private function buildBlogData(array &$tokens): array
+    {
+        $rawPosts = $this->posts->exportPublished();
         $posts = [];
         foreach ($rawPosts as $post) {
             $posts[] = $this->rewritePost($post, $tokens);
@@ -53,7 +111,6 @@ final class StaticContentExporter
         $tagList = array_values($tags);
         usort($categoryList, static fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
         usort($tagList, static fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
-        $media = $this->mediaExporter !== null ? $this->mediaExporter->export($tokens, $mediaDirectory) : [];
 
         return [
             'schemaVersion' => 1,
@@ -61,28 +118,65 @@ final class StaticContentExporter
             'posts' => $posts,
             'categories' => $categoryList,
             'tags' => $tagList,
-            'media' => $media,
         ];
     }
 
-    public function writeToFile(string $path, ?string $mediaDirectory = null): void
+    /**
+     * @param list<string> $tokens
+     * @return array<string, mixed>
+     */
+    private function buildPortfolioData(array &$tokens): array
+    {
+        if ($this->portfolio === null) {
+            throw new RuntimeException('Portfolio exporter is not configured.');
+        }
+        $projects = [];
+        foreach ($this->portfolio->publicProjects() as $project) {
+            $project['image'] = $this->rewriteMediaUrl((string) ($project['image'] ?? ''), $tokens);
+            $projects[] = $project;
+        }
+        $skillData = $this->portfolio->publicSkills();
+        foreach ($skillData['groups'] as &$group) {
+            foreach ($group['skills'] as &$skill) {
+                $skill['logo'] = $this->rewriteMediaUrl((string) ($skill['logo'] ?? ''), $tokens);
+                if (isset($skill['icon']) && is_string($skill['icon'])) {
+                    $skill['icon'] = $this->rewriteMediaUrl($skill['icon'], $tokens);
+                }
+            }
+            unset($skill);
+        }
+        unset($group);
+
+        return [
+            'schemaVersion' => 1,
+            'generatedAt' => gmdate('c'),
+            'projects' => $projects,
+            'projectCategories' => $this->portfolio->projectCategories(),
+            'services' => $this->portfolio->publicServices(),
+            'skillGroups' => $skillData['groups'],
+            'skills' => $skillData['skills'],
+            'skillCategories' => $this->portfolio->publicSkillCategories(),
+            'experiences' => $this->portfolio->publicExperiences(),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function writeJson(string $path, array $data): void
     {
         $directory = dirname($path);
         if (!is_dir($directory) && !@mkdir($directory, 0775, true) && !is_dir($directory)) {
             throw new RuntimeException('Unable to create the export directory.');
         }
-        $mediaDirectory ??= $directory . DIRECTORY_SEPARATOR . 'media';
-
         $json = json_encode(
-            $this->export($mediaDirectory),
+            $data,
             JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
         );
-
-        $temporary = tempnam($directory, '.blog-export-');
+        $temporary = tempnam($directory, '.content-export-');
         if ($temporary === false) {
             throw new RuntimeException('Unable to create a temporary export file.');
         }
-
         try {
             if (file_put_contents($temporary, $json . PHP_EOL, LOCK_EX) === false) {
                 throw new RuntimeException('Unable to write the static content export.');

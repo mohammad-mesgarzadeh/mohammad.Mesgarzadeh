@@ -14,6 +14,7 @@ export interface MediaUsage {
   slug: string
   status: PostStatus
   locations: string[]
+  target?: 'post' | 'project' | 'skill'
 }
 
 export interface MediaItem {

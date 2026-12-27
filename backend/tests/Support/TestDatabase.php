@@ -51,6 +51,7 @@ final class TestDatabase
                 is_active INTEGER NOT NULL DEFAULT 1,
                 last_login_at TEXT NULL,
                 password_changed_at TEXT NULL,
+                auth_version INTEGER NOT NULL DEFAULT 1,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             )',
@@ -204,6 +205,30 @@ final class TestDatabase
                 schema_version INTEGER NOT NULL DEFAULT 1,
                 result_json TEXT NULL,
                 imported_at TEXT NOT NULL
+            )',
+        );
+        $pdo->exec(
+            'CREATE TABLE site_profile (
+                id INTEGER PRIMARY KEY NOT NULL,
+                full_name TEXT NOT NULL,
+                professional_title TEXT NOT NULL,
+                short_bio TEXT NOT NULL,
+                biography TEXT NULL,
+                location TEXT NULL,
+                avatar_media_id INTEGER NULL,
+                avatar_url TEXT NULL,
+                public_email TEXT NULL,
+                resume_url TEXT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )',
+        );
+        $pdo->exec(
+            'CREATE TABLE site_settings (
+                setting_key TEXT PRIMARY KEY NOT NULL,
+                setting_value_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
             )',
         );
         $pdo->exec(

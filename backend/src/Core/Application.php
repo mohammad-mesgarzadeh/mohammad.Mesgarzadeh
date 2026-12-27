@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Controllers\AdminAccountController;
 use App\Controllers\AdminCategoryController;
 use App\Controllers\AdminDashboardController;
 use App\Controllers\AdminExperienceController;
 use App\Controllers\AdminMediaController;
 use App\Controllers\AdminMessageController;
 use App\Controllers\AdminPostController;
+use App\Controllers\AdminProfileController;
 use App\Controllers\AdminProjectCategoryController;
 use App\Controllers\AdminProjectController;
 use App\Controllers\AdminServiceController;
+use App\Controllers\AdminSettingsController;
 use App\Controllers\AdminSkillCategoryController;
 use App\Controllers\AdminSkillController;
 use App\Controllers\AdminTagController;
@@ -22,6 +25,7 @@ use App\Controllers\HealthController;
 use App\Controllers\PublicBlogController;
 use App\Controllers\PublicMediaController;
 use App\Controllers\PublicPortfolioController;
+use App\Controllers\PublicSiteController;
 use App\Middleware\AdminAuthMiddleware;
 use App\Middleware\CorsMiddleware;
 use App\Middleware\CsrfMiddleware;
@@ -34,6 +38,8 @@ use App\Repositories\MediaRepository;
 use App\Repositories\PostRepository;
 use App\Repositories\ProjectRepository;
 use App\Repositories\ServiceRepository;
+use App\Repositories\SiteProfileRepository;
+use App\Repositories\SiteSettingsRepository;
 use App\Repositories\SkillRepository;
 use App\Repositories\TagRepository;
 use App\Services\AdminAuthService;
@@ -43,6 +49,8 @@ use App\Services\MediaService;
 use App\Services\MediaStorage;
 use App\Services\PortfolioService;
 use App\Services\PostService;
+use App\Services\ProfileService;
+use App\Services\SettingsService;
 use App\Services\RateLimiter;
 use App\Support\Logger;
 use App\Validators\ContactValidator;
@@ -53,10 +61,13 @@ use App\Validators\MediaQueryValidator;
 use App\Validators\MessageQueryValidator;
 use App\Validators\PortfolioQueryValidator;
 use App\Validators\PostQueryValidator;
+use App\Validators\ProfileValidator;
 use App\Validators\ProjectCategoryValidator;
 use App\Validators\ProjectValidator;
 use App\Validators\ServiceValidator;
+use App\Validators\SettingsValidator;
 use App\Validators\SkillValidator;
+use App\Validators\SocialLinksValidator;
 use App\Validators\PostValidator;
 use App\Validators\TaxonomyValidator;
 use PDO;
@@ -142,7 +153,16 @@ final class Application
             );
             (new RateLimitMiddleware($rateLimiter, 'contact'))->handle($request);
 
-            $validator = new ContactValidator($contactConfig['allowed_services'] ?? []);
+            $serviceRepository = new ServiceRepository($pdo);
+            $activeServices = $serviceRepository->active();
+            if ($activeServices !== []) {
+                $allowedServices = array_map(static fn (array $row): string => (string) $row['id'], $activeServices);
+            } elseif ($serviceRepository->statusCounts()['total'] === 0) {
+                $allowedServices = $contactConfig['allowed_services'] ?? [];
+            } else {
+                $allowedServices = [];
+            }
+            $validator = new ContactValidator($allowedServices);
             $service = new ContactService($validator, new ContactRepository($pdo), $this->logger);
 
             return (new ContactController($service))->handle($request, $requestId);
@@ -455,6 +475,83 @@ final class Application
                 ->destroy($request, $requestId, $params);
         });
 
+        $router->get('/api/profile/public', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            return (new PublicSiteController($this->profileService($pdo), $this->settingsService($pdo)))
+                ->profile($request, $requestId);
+        });
+
+        $router->get('/api/settings/public', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            return (new PublicSiteController($this->profileService($pdo), $this->settingsService($pdo)))
+                ->settings($request, $requestId);
+        });
+
+        $router->get('/api/admin/profile', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminProfileController($this->profileService($pdo)))->show($request, $requestId);
+        });
+
+        $router->put('/api/admin/profile', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminProfileController($this->profileService($pdo)))->update($request, $requestId);
+        });
+
+        $router->get('/api/admin/settings', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminSettingsController($this->settingsService($pdo)))->show($request, $requestId);
+        });
+
+        $router->put('/api/admin/settings', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminSettingsController($this->settingsService($pdo)))->update($request, $requestId);
+        });
+
+        $router->get('/api/admin/settings/seo', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminSettingsController($this->settingsService($pdo)))->showSeo($request, $requestId);
+        });
+
+        $router->put('/api/admin/settings/seo', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminSettingsController($this->settingsService($pdo)))->updateSeo($request, $requestId);
+        });
+
+        $router->get('/api/admin/account', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            return (new AdminAccountController($this->adminAuthService($pdo, $session), $session))->show($request, $requestId);
+        });
+
+        $router->post('/api/admin/account/password', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminAccountController($this->adminAuthService($pdo, $session), $session))->changePassword($request, $requestId);
+        });
+
+        $router->post('/api/admin/account/sessions/revoke', function (Request $request, string $requestId): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminAccountController($this->adminAuthService($pdo, $session), $session))->revokeSessions($request, $requestId);
+        });
+
         $router->get('/api/auth/csrf', function (Request $request, string $requestId): Response {
             $pdo = $this->database->connection();
             $session = $this->session();
@@ -721,6 +818,26 @@ final class Application
             return $postLimit;
         }
         return $defaultLimit;
+    }
+
+    private function profileService(PDO $pdo): ProfileService
+    {
+        return new ProfileService(
+            new SiteProfileRepository($pdo),
+            new SiteSettingsRepository($pdo),
+            new MediaRepository($pdo),
+            new ProfileValidator(new SocialLinksValidator()),
+        );
+    }
+
+    private function settingsService(PDO $pdo): SettingsService
+    {
+        return new SettingsService(
+            new SiteSettingsRepository($pdo),
+            new SiteProfileRepository($pdo),
+            new MediaRepository($pdo),
+            new SettingsValidator(new SocialLinksValidator()),
+        );
     }
 
     private function portfolioService(PDO $pdo): PortfolioService

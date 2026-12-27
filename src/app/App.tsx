@@ -42,16 +42,16 @@ function SkipLink() {
 
 function PublicLayout() {
   return (
-    <div id="top" className="flex min-h-screen flex-col bg-paper text-ink">
-      <SkipLink />
-      <SiteHeader />
-      <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
-        <PortfolioContentProvider>
+    <PortfolioContentProvider>
+      <div id="top" className="flex min-h-screen flex-col bg-paper text-ink">
+        <SkipLink />
+        <SiteHeader />
+        <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
           <Outlet />
-        </PortfolioContentProvider>
-      </main>
-      <SiteFooter />
-    </div>
+        </main>
+        <SiteFooter />
+      </div>
+    </PortfolioContentProvider>
   )
 }
 

@@ -4,10 +4,14 @@ import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionLabel } from '@/components/ui/SectionLabel'
-import { principles, profile } from '@/data/profile'
-import { siteConfig } from '@/data/site'
+import { principles } from '@/data/profile'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 
 export function AboutPreview() {
+  const { profile, socialLinks } = usePortfolioContent()
+  const github = socialLinks.find((link) => link.platform === 'github')?.url
+  const linkedin = socialLinks.find((link) => link.platform === 'linkedin')?.url
+
   return (
     <section
       id="about"
@@ -25,22 +29,26 @@ export function AboutPreview() {
               Careful interfaces, <em className="font-light italic text-accent">engineered</em> to
               last.
             </h2>
-            <p className="mt-6 leading-relaxed text-ink-soft">{profile.bio}</p>
-            <p className="mt-4 leading-relaxed text-ink-soft">{profile.priorities}</p>
+            <p className="mt-6 leading-relaxed text-ink-soft">{profile.shortBio}</p>
+            {profile.biography ? (
+              <p className="mt-4 leading-relaxed text-ink-soft">{profile.biography}</p>
+            ) : null}
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <ButtonLink to="/about" icon={ArrowRight}>
                 More about me
               </ButtonLink>
-              <ButtonLink
-                href={siteConfig.resume}
-                variant="outline"
-                icon={Download}
-                iconPosition="left"
-                externalHint="opens in a new tab"
-              >
-                Resume
-              </ButtonLink>
+              {profile.resumeUrl ? (
+                <ButtonLink
+                  href={profile.resumeUrl}
+                  variant="outline"
+                  icon={Download}
+                  iconPosition="left"
+                  externalHint="opens in a new tab"
+                >
+                  Resume
+                </ButtonLink>
+              ) : null}
             </div>
           </div>
 
@@ -54,15 +62,17 @@ export function AboutPreview() {
                       className="absolute -bottom-3 -right-3 h-full w-full bg-gold"
                     />
                     <div className="relative overflow-hidden border border-ink/70 bg-surface">
-                      <img
-                        src={profile.workspaceImage}
-                        alt={profile.workspaceAlt}
-                        width={400}
-                        height={266}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-auto w-full"
-                      />
+                      {profile.avatarUrl ? (
+                        <img
+                          src={profile.avatarUrl}
+                          alt={`${profile.fullName} — workspace`}
+                          width={400}
+                          height={266}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-auto w-full object-cover"
+                        />
+                      ) : null}
                     </div>
                   </div>
                   <figcaption className="mt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.13em] text-muted">
@@ -75,14 +85,16 @@ export function AboutPreview() {
                     <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
                       Role
                     </dt>
-                    <dd className="mt-1.5 text-base font-semibold text-ink">{profile.role}</dd>
+                    <dd className="mt-1.5 text-base font-semibold text-ink">
+                      {profile.professionalTitle}
+                    </dd>
                   </div>
                   <div className="border-b border-line pb-4">
                     <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
                       Location
                     </dt>
                     <dd className="mt-1.5 text-base font-semibold text-ink">
-                      {siteConfig.location}
+                      {profile.location || '—'}
                     </dd>
                   </div>
                   <div>
@@ -96,24 +108,28 @@ export function AboutPreview() {
                       >
                         Projects
                       </Link>
-                      <a
-                        href={siteConfig.github}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
-                      >
-                        GitHub
-                        <span className="sr-only"> (opens in a new tab)</span>
-                      </a>
-                      <a
-                        href={siteConfig.linkedin}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
-                      >
-                        LinkedIn
-                        <span className="sr-only"> (opens in a new tab)</span>
-                      </a>
+                      {github ? (
+                        <a
+                          href={github}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
+                        >
+                          GitHub
+                          <span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                      ) : null}
+                      {linkedin ? (
+                        <a
+                          href={linkedin}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
+                        >
+                          LinkedIn
+                          <span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                      ) : null}
                     </dd>
                   </div>
                 </dl>

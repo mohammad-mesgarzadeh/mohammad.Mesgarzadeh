@@ -352,6 +352,14 @@ All `/api/admin/*` endpoints require a valid PHP admin session and return `401 u
 | `GET/POST/PUT/DELETE`       | `/api/admin/skills`, `/api/admin/skills/{id}`                      | Skill CRUD                                                                       |
 | `GET/POST/PUT/DELETE`       | `/api/admin/skill-categories`                                      | Skill category CRUD with deletion protection                                     |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/admin/experiences`, `/api/admin/experiences/{id}`, `/status` | Experience CRUD with date validation                                             |
+| `GET`                       | `/api/profile/public`                                              | Public allowlisted profile data (no admin fields)                                |
+| `GET`                       | `/api/settings/public`                                             | Public identity, footer, social links, and SEO defaults                          |
+| `GET/PUT`                   | `/api/admin/profile`                                               | Authenticated profile management (CSRF on PUT)                                   |
+| `GET/PUT`                   | `/api/admin/settings`                                              | Website identity, public contact, footer, social links                           |
+| `GET/PUT`                   | `/api/admin/settings/seo`                                          | Global SEO defaults                                                              |
+| `GET`                       | `/api/admin/account`                                               | Signed-in administrator + current session limits                                 |
+| `POST`                      | `/api/admin/account/password`                                      | Change password (current password + confirmation + CSRF)                         |
+| `POST`                      | `/api/admin/account/sessions/revoke`                               | Invalidate all other sessions via auth version bump                              |
 
 The login endpoint returns `200` with `data.admin` (never `password_hash`) and a fresh `csrfToken`. Failed logins always return the same generic `401 invalid_credentials` message whether the email or password is wrong or the account is inactive. More than `ADMIN_LOGIN_MAX_ATTEMPTS` attempts from the same IP or for the same normalized email return `429 rate_limited` with `Retry-After`. Login, logout, and message status endpoints return `403 csrf_invalid` when the CSRF token is missing or invalid.
 
@@ -361,7 +369,7 @@ Requests with an `Origin` header must match an entry in `CORS_ALLOWED_ORIGINS` (
 
 ## Database
 
-Migrations live in `backend/database/migrations/` and are applied in filename order. `bin/migrate.php` creates `schema_migrations` if needed, skips already-recorded files, and runs each SQL file once. Migrations use `CREATE TABLE IF NOT EXISTS` and never drop or recreate existing tables or data. Migration `004_create_blog_tables.sql` adds `categories`, `tags`, `posts`, and `post_tags` as InnoDB/utf8mb4 tables with slug uniqueness and foreign keys. Migration `005_create_media_table.sql` adds the `media` metadata table with unique public/storage tokens, MIME and timestamp indexes, and JSON variant metadata; binaries remain outside MySQL. Migration `006_create_portfolio_tables.sql` adds `project_categories`, `projects`, `services`, `skill_categories`, `skills`, `experiences`, and `content_imports` (InnoDB/utf8mb4, unique slugs/IDs, foreign keys). Articles are never permanently deleted; archiving retains them, deleting a category in use is refused with `409`, and deleting a tag only detaches it from articles.
+Migrations live in `backend/database/migrations/` and are applied in filename order. `bin/migrate.php` creates `schema_migrations` if needed, skips already-recorded files, and runs each SQL file once. Migrations use `CREATE TABLE IF NOT EXISTS` and never drop or recreate existing tables or data. Migration `004_create_blog_tables.sql` adds `categories`, `tags`, `posts`, and `post_tags` as InnoDB/utf8mb4 tables with slug uniqueness and foreign keys. Migration `005_create_media_table.sql` adds the `media` metadata table with unique public/storage tokens, MIME and timestamp indexes, and JSON variant metadata; binaries remain outside MySQL. Migration `006_create_portfolio_tables.sql` adds `project_categories`, `projects`, `services`, `skill_categories`, `skills`, `experiences`, and `content_imports` (InnoDB/utf8mb4, unique slugs/IDs, foreign keys). Migration `007_profile_settings_account.sql` adds `site_profile`, `site_settings`, and `administrators.auth_version` for profile/settings management and session versioning. Articles are never permanently deleted; archiving retains them, deleting a category in use is refused with `409`, and deleting a tag only detaches it from articles.
 
 Run migrations locally from `backend/`:
 
@@ -599,6 +607,58 @@ The reusable `ArticleEditor` component is built with Tiptap (StarterKit, Underli
 | `MAX_POST_REQUEST_BYTES` | `262144`                                             | Larger request limit for `/api/admin/posts` JSON documents only.   |
 
 `MAX_REQUEST_BYTES` still applies to all other endpoints. `MAX_POST_REQUEST_BYTES` must be greater than or equal to it.
+
+## Phase 7.1 — Dynamic Service and Contact Integration
+
+The contact form now uses the CMS service list as its single source of truth in both runtime modes:
+
+- **Dynamic API mode:** the frontend loads active services from `GET /api/services` through the shared portfolio provider. The contact backend validates submitted service IDs against active rows in the MySQL `services` table; arbitrary IDs and inactive/deactivated services return `422` with a `service` field error.
+- **Static mode:** the frontend reads active services from exported `portfolio.json`; mailto mode uses the same service labels and remains fully client-side.
+- Existing service IDs are immutable and historical `contact_messages` records are preserved even after a service is deactivated. Services are deactivated, never hard-deleted.
+- If the service list is loading, unavailable, or has no active services, the contact form shows a clear loading/error/unavailable state and does not allow an invalid submission.
+- Contact rate limiting and anti-spam behavior are unchanged.
+
+## Phase 8 — Profile, Website Settings, SEO & Account Management
+
+### Public profile and settings model
+
+- `site_profile` stores a single current profile: full name, professional title, short/detailed biography, location, optional Media Library avatar reference (with legacy relative asset fallback), public contact email, and resume URL.
+- `site_settings` stores JSON values under explicit keys: `identity` (website name/description, logo/favicon media references, footer description/links, copyright, public contact email), `seo` (default title/description, OG image, OG site name, Twitter card, canonical origin, indexability), and `social_links`.
+- `administrators.auth_version` tracks session validity.
+- No public endpoint or static export includes administrator email, password hashes, session data, CSRF tokens, private settings, or internal filesystem paths. Administrator login credentials are independent from public contact email.
+
+### Admin pages
+
+- `/admin/profile` — profile form, avatar selection through the existing MediaPicker, social links editor, resume URL, validation feedback, and live profile preview.
+- `/admin/settings` — website identity, logo/favicon selection, footer description/links/copyright, public contact email, and social links. Only typed, allowlisted fields are accepted; raw HTML/CSS/JS is rejected.
+- `/admin/settings/seo` — default title/description with length counters, OG image picker/preview, Twitter card, canonical origin, search result preview, and an explicit confirmation step before switching the public site to noindex.
+- `/admin/account` — current password/new password/confirmation with visibility toggles, password requirements, session limits, revoke-other-sessions confirmation, and sign-out action.
+
+### Public content and SEO behavior
+
+The existing public layout is wrapped by the shared site/portfolio content provider:
+
+- Dynamic mode loads `GET /api/profile/public` and `GET /api/settings/public`.
+- Static mode reads exported `src/data/generated/site.json` without calling PHP.
+- Header branding/logo, footer description/links/social icons/copyright, hero/about content and avatar, contact details, and social links all consume the same managed values.
+- `usePageMeta` applies global SEO defaults from settings (title, description, OG image/site name, Twitter card, canonical origin, indexability) while preserving per-page overrides, article/project-specific metadata, admin noindex, and not-found noindex. Metadata is upserted without duplicate tags.
+- Favicon is updated from managed settings when loaded.
+
+### Account security and session revocation
+
+- Password changes require the authenticated administrator, CSRF, current-password verification with `password_verify()`, a new password of 12–128 characters, confirmation matching, and rejection of the same password. Passwords are hashed with `PASSWORD_DEFAULT`, never logged, and never returned.
+- Password changes and explicit session revocation increment `administrators.auth_version`, rotate the current PHP session ID and CSRF token, and update the current session version so it stays active. Every other session carrying the old version is rejected on the next protected request (including `/api/auth/me`).
+- Logout still destroys the current session; no JWT or additional role system was introduced.
+
+### Static site export, sitemap, and robots
+
+The existing exporter now also writes `src/data/generated/site.json` atomically alongside `blog.json` and `portfolio.json` using the shared media pass. It contains only the safe public profile, identity, SEO defaults, and social links, with referenced media URLs rewritten to relative static paths.
+
+The exporter also regenerates `public/sitemap.xml` and `public/robots.txt`:
+
+- Sitemap includes fixed public routes, published projects, and published blog articles; it excludes admin, drafts, archived content, and private endpoints, and adds no invented `lastmod` dates.
+- Robots follows the `indexable` SEO setting: enabled produces `Allow: /` with the canonical sitemap URL; disabled produces `Disallow: /`. The admin UI requires explicit confirmation before saving noindex.
+- Both exports preserve the configured canonical origin/base path and are tested for `/mohammad.Mesgarzadeh/` and `/` static builds.
 
 ## Portfolio Content CMS (Phase 7)
 
@@ -903,6 +963,8 @@ Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `
 - **Contact:** dual mode. Default `mailto` validates and opens a prepared email draft with no server dependency. API mode stores validated inquiries in MySQL through `POST /api/contact` and reports success only after the API confirms it. There is no email notification, SMTP delivery, or automatic reply.
 - **Administration:** a PHP-session-protected admin area at `/admin` provides real dashboard counts and inquiry management (search, filters, pagination, detail, mark read, archive). It requires the PHP API and MySQL; static GitHub Pages builds show an honest unavailable state.
 - **GitHub Pages:** static hosting uses `mailto` mode; PHP/MySQL are not available there.
+- **Contact service integration:** active CMS services drive public contact options and server-side validation; deactivated services are rejected while historical inquiries remain readable.
+- **Profile & settings:** profile, website identity, footer/social/contact info, and global SEO defaults are database-managed with dynamic API and static `site.json` support; administrator password change and session revocation are implemented with session versioning.
 - **Portfolio CMS:** projects, services, skills, skill categories, and experience are database-managed with dynamic API/static export support, baseline import, dashboard metrics, and MediaPicker project covers.
 - **Media Library:** authenticated image upload and management (JPEG/PNG/WebP), optimized WebP variants, metadata, search/pagination, reusable picker, Tiptap/featured image integration, and safe deletion protection. Public media is served only through the controlled variant route; static exports copy only published referenced variants.
 - **Blog:** complete blog CMS behind the admin area (articles, categories, tags, Tiptap editing, draft/published/archived workflow). The public blog reads from the PHP API in Docker/API mode or from the exported static JSON in GitHub Pages/static mode. Only published articles are public; previews are authenticated and noindex. No placeholder articles or invented content are published.
@@ -940,7 +1002,7 @@ Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `
 
 The following are intentionally not implemented in this milestone:
 
-- Profile/settings CMS, password change, additional administrators
+- Additional administrators, roles, self-service password reset, and account recovery
 - Video, audio, PDF, and SVG media management, cloud storage/CDN providers, and external file managers
 - Multi-role admin permissions, scheduled publishing, email notifications, analytics, and payments for the blog
 - Multi-role permissions, additional administrators UI, and self-service password reset

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { BrandMark } from '@/components/ui/BrandMark'
-import { siteConfig } from '@/data/site'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import { cn } from '@/lib/cn'
 
 export function BrandLogo({
@@ -10,14 +10,23 @@ export function BrandLogo({
   inverted?: boolean
   onNavigate?: () => void
 }) {
+  const { identity, profile } = usePortfolioContent()
   return (
     <Link
       to="/"
       onClick={onNavigate}
-      aria-label={`${siteConfig.name} — Home`}
+      aria-label={`${identity.websiteName} — Home`}
       className="group inline-flex min-w-0 items-center gap-2.5 sm:gap-3"
     >
-      <BrandMark inverted={inverted} className="h-9 w-9 sm:h-10 sm:w-10" />
+      {identity.logoUrl ? (
+        <img
+          src={identity.logoUrl}
+          alt=""
+          className="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10"
+        />
+      ) : (
+        <BrandMark inverted={inverted} className="h-9 w-9 sm:h-10 sm:w-10" />
+      )}
       <span className="flex min-w-0 flex-col leading-none">
         <span
           className={cn(
@@ -25,8 +34,7 @@ export function BrandLogo({
             inverted ? 'text-cream' : 'text-ink',
           )}
         >
-          <span className="sm:hidden">M. Mesgarzadeh</span>
-          <span className="hidden sm:inline">{siteConfig.name}</span>
+          {identity.websiteName}
         </span>
         <span
           className={cn(
@@ -34,7 +42,7 @@ export function BrandLogo({
             inverted ? 'text-cream/55' : 'text-muted',
           )}
         >
-          {siteConfig.role}
+          {profile.professionalTitle}
         </span>
       </span>
     </Link>

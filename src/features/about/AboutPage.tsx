@@ -6,13 +6,18 @@ import { Container } from '@/components/ui/Container'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionLabel } from '@/components/ui/SectionLabel'
-import { principles, profile } from '@/data/profile'
-import { siteConfig } from '@/data/site'
+import { principles } from '@/data/profile'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import { usePageMeta } from '@/lib/seo'
 
 const focusAreas = ['HTML5', 'CSS3', 'JavaScript', 'TypeScript', 'React', 'Tailwind CSS']
 
 export function AboutPage() {
+  const { profile, socialLinks } = usePortfolioContent()
+  const primaryEmail = profile.publicEmail
+  const github = socialLinks.find((link) => link.platform === 'github')?.url
+  const linkedin = socialLinks.find((link) => link.platform === 'linkedin')?.url
+
   usePageMeta({
     title: 'About',
     description:
@@ -43,8 +48,8 @@ export function AboutPage() {
                 Interfaces that feel <em className="font-light italic text-accent">considered.</em>
               </h2>
               <div className="mt-6 space-y-4 text-base leading-relaxed text-ink-soft">
-                <p>{profile.bio}</p>
-                <p>{profile.priorities}</p>
+                <p>{profile.shortBio}</p>
+                {profile.biography ? <p>{profile.biography}</p> : null}
                 <p>
                   My selected work spans e-commerce interfaces, a full-stack search engine, project
                   management dashboards, and business websites. Each project is a chance to keep the
@@ -52,25 +57,29 @@ export function AboutPage() {
                 </p>
               </div>
               <div className="mt-8 flex flex-wrap gap-3">
-                <ButtonLink
-                  href={siteConfig.resume}
-                  icon={Download}
-                  iconPosition="left"
-                  externalHint="opens in a new tab"
-                >
-                  Download resume
-                </ButtonLink>
+                {profile.resumeUrl ? (
+                  <ButtonLink
+                    href={profile.resumeUrl}
+                    icon={Download}
+                    iconPosition="left"
+                    externalHint="opens in a new tab"
+                  >
+                    Download resume
+                  </ButtonLink>
+                ) : null}
                 <ButtonLink to="/projects" variant="outline" icon={ArrowRight}>
                   View projects
                 </ButtonLink>
-                <ButtonLink
-                  href={`mailto:${siteConfig.email}`}
-                  variant="outline"
-                  icon={Mail}
-                  iconPosition="left"
-                >
-                  Email me
-                </ButtonLink>
+                {primaryEmail ? (
+                  <ButtonLink
+                    href={`mailto:${primaryEmail}`}
+                    variant="outline"
+                    icon={Mail}
+                    iconPosition="left"
+                  >
+                    Email me
+                  </ButtonLink>
+                ) : null}
               </div>
             </div>
 
@@ -79,15 +88,17 @@ export function AboutPage() {
                 <div className="relative mr-3 mb-3 max-w-[400px]">
                   <div aria-hidden className="absolute -bottom-3 -right-3 h-full w-full bg-gold" />
                   <div className="relative overflow-hidden border border-ink/70 bg-surface">
-                    <img
-                      src={profile.workspaceImage}
-                      alt={profile.workspaceAlt}
-                      width={400}
-                      height={266}
-                      loading="eager"
-                      decoding="async"
-                      className="h-auto w-full"
-                    />
+                    {profile.avatarUrl ? (
+                      <img
+                        src={profile.avatarUrl}
+                        alt={`${profile.fullName} — workspace`}
+                        width={400}
+                        height={266}
+                        loading="eager"
+                        decoding="async"
+                        className="h-auto w-full object-cover"
+                      />
+                    ) : null}
                   </div>
                 </div>
                 <figcaption className="mt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.13em] text-muted">
@@ -100,13 +111,13 @@ export function AboutPage() {
                   <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
                     Role
                   </dt>
-                  <dd className="text-sm font-semibold text-ink">{profile.role}</dd>
+                  <dd className="text-sm font-semibold text-ink">{profile.professionalTitle}</dd>
                 </div>
                 <div className="grid grid-cols-[7rem_1fr] gap-4 py-3.5">
                   <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
                     Location
                   </dt>
-                  <dd className="text-sm font-semibold text-ink">{siteConfig.location}</dd>
+                  <dd className="text-sm font-semibold text-ink">{profile.location || '—'}</dd>
                 </div>
                 <div className="grid grid-cols-[7rem_1fr] gap-4 py-3.5">
                   <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
@@ -121,22 +132,26 @@ export function AboutPage() {
                     Elsewhere
                   </dt>
                   <dd className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
-                    <a
-                      href={siteConfig.github}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
-                    >
-                      GitHub<span className="sr-only"> (opens in a new tab)</span>
-                    </a>
-                    <a
-                      href={siteConfig.linkedin}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
-                    >
-                      LinkedIn<span className="sr-only"> (opens in a new tab)</span>
-                    </a>
+                    {github ? (
+                      <a
+                        href={github}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
+                      >
+                        GitHub<span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    ) : null}
+                    {linkedin ? (
+                      <a
+                        href={linkedin}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
+                      >
+                        LinkedIn<span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    ) : null}
                   </dd>
                 </div>
               </dl>

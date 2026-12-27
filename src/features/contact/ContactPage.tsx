@@ -13,7 +13,9 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { Container } from '@/components/ui/Container'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { siteConfig } from '@/data/site'
+import { services as fallbackServices } from '@/data/services'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
+import type { Service } from '@/types/content'
 import {
   ContactApiError,
   getContactMode,
@@ -26,7 +28,6 @@ import {
   buildMailtoUrl,
   contactFieldOrder,
   contactLimits,
-  contactServiceOptions,
   createEmptyContactForm,
   toContactFormErrors,
   validateContactForm,
@@ -35,49 +36,55 @@ import {
   type ContactFormValues,
 } from './contactValidation'
 
-const contactLinks: {
-  label: string
-  value: string
-  href: string
-  icon: LucideIcon
-  external?: boolean
-}[] = [
-  {
-    label: 'Email',
-    value: siteConfig.email,
-    href: `mailto:${siteConfig.email}`,
-    icon: Mail,
-  },
-  {
-    label: 'Alternate email',
-    value: siteConfig.alternateEmail,
-    href: `mailto:${siteConfig.alternateEmail}`,
-    icon: Mail,
-  },
-  {
-    label: 'LinkedIn',
-    value: 'in/mohammad-mesgarzadeh-a5422837a',
-    href: siteConfig.linkedin,
-    icon: Linkedin,
-    external: true,
-  },
-  {
-    label: 'GitHub',
-    value: 'github.com/mohammad-mesgarzadeh',
-    href: siteConfig.github,
-    icon: Github,
-    external: true,
-  },
-  {
-    label: 'Resume',
-    value: 'Download PDF resume',
-    href: siteConfig.resume,
-    icon: Download,
-    external: true,
-  },
-]
+const socialIcons: Record<string, LucideIcon> = {
+  github: Github,
+  linkedin: Linkedin,
+  email: Mail,
+}
 
 export function ContactPage() {
+  const { services, loading, error, reload, provided, profile, identity, socialLinks } =
+    usePortfolioContent()
+  const serviceList = provided ? services : fallbackServices
+  const isLoadingServices = provided && loading
+  const serviceError = provided ? error : null
+  const contactEmail = identity.publicContactEmail ?? profile.publicEmail
+  const contactLinks: {
+    label: string
+    value: string
+    href: string
+    icon: LucideIcon
+    external?: boolean
+  }[] = []
+  if (contactEmail) {
+    contactLinks.push({
+      label: 'Email',
+      value: contactEmail,
+      href: `mailto:${contactEmail}`,
+      icon: Mail,
+    })
+  }
+  for (const link of socialLinks) {
+    if (link.platform === 'email') continue
+    const Icon = socialIcons[link.platform] ?? ExternalLink
+    contactLinks.push({
+      label: link.label,
+      value: link.url.replace(/^https?:\/\//, ''),
+      href: link.url,
+      icon: Icon,
+      external: link.url.startsWith('http'),
+    })
+  }
+  if (profile.resumeUrl) {
+    contactLinks.push({
+      label: 'Resume',
+      value: 'Download PDF resume',
+      href: profile.resumeUrl,
+      icon: Download,
+      external: true,
+    })
+  }
+
   usePageMeta({
     title: 'Contact',
     description:
@@ -148,12 +155,55 @@ export function ContactPage() {
 
               <p className="mt-6 inline-flex items-center gap-2 text-sm text-muted">
                 <MapPin aria-hidden className="size-4" />
-                Based in {siteConfig.location}
+                Based in {profile.location || '—'}
               </p>
             </div>
 
             <div className="min-w-0 lg:col-span-7">
-              <ContactForm />
+              {isLoadingServices ? (
+                <div aria-busy="true" className="border border-line bg-surface p-6 sm:p-8">
+                  <span className="sr-only">Loading contact form…</span>
+                  <div className="h-4 w-32 animate-pulse rounded bg-paper-deep" />
+                  <div className="mt-4 h-8 w-2/3 animate-pulse rounded bg-paper-deep" />
+                  <div className="mt-8 space-y-4">
+                    <div className="h-11 animate-pulse rounded bg-paper-deep" />
+                    <div className="h-11 animate-pulse rounded bg-paper-deep" />
+                    <div className="h-28 animate-pulse rounded bg-paper-deep" />
+                  </div>
+                </div>
+              ) : serviceError ? (
+                <div role="alert" className="border border-line bg-surface p-6 sm:p-8">
+                  <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
+                    Contact form unavailable
+                  </p>
+                  <h2 className="mt-3 font-display text-2xl font-semibold text-ink">
+                    We could not load the service list.
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">{serviceError}</p>
+                  <button
+                    type="button"
+                    onClick={reload}
+                    className="mt-5 inline-flex items-center rounded-[var(--radius)] border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink"
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : serviceList.length === 0 ? (
+                <div role="alert" className="border border-line bg-surface p-6 sm:p-8">
+                  <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
+                    Contact form unavailable
+                  </p>
+                  <h2 className="mt-3 font-display text-2xl font-semibold text-ink">
+                    No active services are available.
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                    The inquiry form cannot accept a valid service selection right now. Please email{' '}
+                    {contactEmail ?? 'the site owner'} directly instead.
+                  </p>
+                </div>
+              ) : (
+                <ContactForm serviceList={serviceList} contactEmail={contactEmail} />
+              )}
             </div>
           </div>
         </Container>
@@ -188,7 +238,18 @@ function focusFirstError(errors: ContactFormErrors) {
   }
 }
 
-function ContactForm() {
+function ContactForm({
+  serviceList,
+  contactEmail,
+}: {
+  serviceList: Service[]
+  contactEmail: string | null
+}) {
+  const contactServiceOptions = serviceList.map((service) => ({
+    value: service.id,
+    label: service.title,
+  }))
+  const allowedServices = serviceList.map((service) => service.id)
   const contactMode: ContactMode = getContactMode()
   const [form, setForm] = useState<ContactFormValues>(createEmptyContactForm)
   const [errors, setErrors] = useState<ContactFormErrors>({})
@@ -220,7 +281,7 @@ function ContactForm() {
       return
     }
 
-    const nextErrors = validateContactForm(form)
+    const nextErrors = validateContactForm(form, allowedServices)
     setErrors(nextErrors)
 
     if (Object.keys(nextErrors).length > 0) {
@@ -230,14 +291,14 @@ function ContactForm() {
     }
 
     if (contactMode === 'mailto') {
-      const mailto = buildMailtoUrl(form)
+      const mailto = buildMailtoUrl(form, serviceList, contactEmail ?? '')
       const link = document.createElement('a')
       link.href = mailto
       link.rel = 'noopener'
       link.click()
       setFeedback({
         kind: 'info',
-        message: `Your email app should open with the message prepared. If nothing happens, email me directly at ${siteConfig.email}.`,
+        message: `Your email app should open with the message prepared. If nothing happens${contactEmail ? ` email me directly at ${contactEmail}` : ''}.`,
       })
       return
     }
@@ -464,15 +525,17 @@ function ContactForm() {
               </>
             )}
           </button>
-          <p className="text-xs leading-relaxed text-muted">
-            Or email directly:{' '}
-            <a
-              href={`mailto:${siteConfig.email}`}
-              className="font-semibold text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
-            >
-              {siteConfig.email}
-            </a>
-          </p>
+          {contactEmail ? (
+            <p className="text-xs leading-relaxed text-muted">
+              Or email directly:{' '}
+              <a
+                href={`mailto:${contactEmail}`}
+                className="font-semibold text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
+              >
+                {contactEmail}
+              </a>
+            </p>
+          ) : null}
         </div>
 
         <p role="status" aria-live="polite" className="min-h-5 text-sm leading-relaxed text-accent">

@@ -52,7 +52,7 @@ final class AdminAuthService
             $this->repository->updatePasswordHash((int) $admin['id'], password_hash($password, PASSWORD_DEFAULT), $now);
         }
         $this->repository->updateLastLogin((int) $admin['id'], $now);
-        $this->session->establish((int) $admin['id'], time());
+        $this->session->establish((int) $admin['id'], time(), (int) ($admin['auth_version'] ?? 1));
 
         $this->logger?->info('admin_login_succeeded', [
             'requestId' => $requestId,
@@ -97,9 +97,60 @@ final class AdminAuthService
             return null;
         }
 
+        $sessionVersion = $this->session->adminAuthVersion();
+        $currentVersion = (int) ($admin['auth_version'] ?? 1);
+        if ($sessionVersion === null || $sessionVersion !== $currentVersion) {
+            $this->session->clearAuthentication();
+            return null;
+        }
+
         $this->session->touch($now);
 
         return $this->publicAdmin($admin);
+    }
+
+    /**
+     * @return array{message: string, csrfToken: string}
+     */
+    public function changePassword(int $adminId, string $currentPassword, string $newPassword, string $confirmPassword, string $requestId): array
+    {
+        $admin = $this->repository->findById($adminId);
+        if ($admin === null || (int) $admin['is_active'] !== 1) {
+            throw new HttpException(401, 'unauthenticated', 'Authentication is required.');
+        }
+        $errors = [];
+        if ($currentPassword === '' || !password_verify($currentPassword, (string) $admin['password_hash'])) {
+            $errors['currentPassword'] = 'The current password is incorrect.';
+        }
+        if (strlen($newPassword) < 12) {
+            $errors['newPassword'] = 'New password must be at least 12 characters long.';
+        } elseif (strlen($newPassword) > 128) {
+            $errors['newPassword'] = 'New password must be 128 characters or fewer.';
+        } elseif (password_verify($newPassword, (string) $admin['password_hash'])) {
+            $errors['newPassword'] = 'New password must be different from the current password.';
+        }
+        if ($confirmPassword !== $newPassword) {
+            $errors['confirmPassword'] = 'Password confirmation does not match.';
+        }
+        if ($errors !== []) {
+            throw new \App\Core\Exceptions\ValidationException($errors);
+        }
+        $now = gmdate('Y-m-d H:i:s');
+        $newVersion = $this->repository->updatePasswordAndBumpVersion($adminId, password_hash($newPassword, PASSWORD_DEFAULT), $now);
+        $this->session->syncAuthVersion($newVersion);
+        $this->logger?->info('admin_password_changed', ['requestId' => $requestId, 'adminId' => $adminId]);
+        return ['message' => 'Password updated. Other sessions have been signed out.', 'csrfToken' => $this->session->csrfToken()];
+    }
+
+    /**
+     * @return array{message: string, csrfToken: string}
+     */
+    public function revokeOtherSessions(int $adminId, string $requestId): array
+    {
+        $newVersion = $this->repository->bumpAuthVersion($adminId);
+        $this->session->syncAuthVersion($newVersion);
+        $this->logger?->info('admin_sessions_revoked', ['requestId' => $requestId, 'adminId' => $adminId]);
+        return ['message' => 'All other sessions have been signed out.', 'csrfToken' => $this->session->csrfToken()];
     }
 
     public function logout(): void

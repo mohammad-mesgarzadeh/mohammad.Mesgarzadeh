@@ -16,6 +16,10 @@ import { AdminServicesPage } from './portfolio/pages/AdminServicesPage'
 import { AdminSkillCategoriesPage } from './portfolio/pages/AdminSkillCategoriesPage'
 import { AdminSkillFormPage } from './portfolio/pages/AdminSkillFormPage'
 import { AdminSkillsPage } from './portfolio/pages/AdminSkillsPage'
+import { AdminAccountPage } from './site/pages/AdminAccountPage'
+import { AdminProfilePage } from './site/pages/AdminProfilePage'
+import { AdminSeoPage } from './site/pages/AdminSeoPage'
+import { AdminSettingsPage } from './site/pages/AdminSettingsPage'
 import { AdminPostsPage } from './blog/pages/AdminPostsPage'
 import { AdminTagsPage } from './blog/pages/AdminTagsPage'
 import { DashboardPage } from './dashboard/pages/DashboardPage'
@@ -54,6 +58,10 @@ export function AdminRoutes() {
           <Route path="experience" element={<AdminExperiencePage />} />
           <Route path="experience/create" element={<AdminExperienceFormPage />} />
           <Route path="experience/:id/edit" element={<AdminExperienceFormPage />} />
+          <Route path="profile" element={<AdminProfilePage />} />
+          <Route path="settings" element={<AdminSettingsPage />} />
+          <Route path="settings/seo" element={<AdminSeoPage />} />
+          <Route path="account" element={<AdminAccountPage />} />
           <Route path="*" element={<AdminNotFoundPage />} />
         </Route>
       </Routes>

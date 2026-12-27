@@ -12,6 +12,8 @@ final class StaticContentExporter
         private readonly PostService $posts,
         private readonly ?StaticMediaExporter $mediaExporter = null,
         private readonly ?PortfolioService $portfolio = null,
+        private readonly ?ProfileService $profile = null,
+        private readonly ?SettingsService $settings = null,
     ) {
     }
 
@@ -54,7 +56,7 @@ final class StaticContentExporter
         $this->writeJson($path, $this->exportPortfolio($mediaDirectory));
     }
 
-    public function writeCombined(string $blogPath, string $portfolioPath, ?string $mediaDirectory = null): void
+    public function writeCombined(string $blogPath, string $portfolioPath, ?string $mediaDirectory = null, ?string $sitePath = null): void
     {
         if ($this->portfolio === null) {
             $this->writeToFile($blogPath, $mediaDirectory);
@@ -65,11 +67,115 @@ final class StaticContentExporter
         $tokens = [];
         $blog = $this->buildBlogData($tokens);
         $portfolio = $this->buildPortfolioData($tokens);
+        $site = null;
+        if ($sitePath !== null && $this->profile !== null && $this->settings !== null) {
+            $site = $this->buildSiteData($tokens);
+        }
         $media = $this->mediaExporter !== null ? $this->mediaExporter->export($tokens, $mediaDirectory) : [];
         $blog['media'] = $media;
         $portfolio['media'] = $media;
         $this->writeJson($blogPath, $blog);
         $this->writeJson($portfolioPath, $portfolio);
+        if ($site !== null && $sitePath !== null) {
+            $site['media'] = $media;
+            $this->writeJson($sitePath, $site);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function exportSite(): array
+    {
+        if ($this->profile === null || $this->settings === null) {
+            throw new RuntimeException('Site settings exporter is not configured.');
+        }
+        $tokens = [];
+        return $this->buildSiteData($tokens);
+    }
+
+    public function writeSiteMeta(string $publicDir): void
+    {
+        if ($this->portfolio === null || $this->settings === null) {
+            throw new RuntimeException('Site settings exporter is not configured.');
+        }
+        $publicDir = rtrim($publicDir, '/\\');
+        if (!is_dir($publicDir) && !@mkdir($publicDir, 0775, true) && !is_dir($publicDir)) {
+            throw new RuntimeException('Unable to create the public directory for sitemap metadata.');
+        }
+        $settings = $this->settings->publicSettings();
+        $seo = $settings['seo'];
+        $origin = rtrim((string) $seo['canonicalOrigin'], '/');
+        $urls = [];
+        foreach (['', 'about', 'services', 'projects', 'blog', 'contact'] as $path) {
+            $urls[] = $path === '' ? $origin . '/' : $origin . '/' . $path;
+        }
+        foreach ($this->portfolio->publicProjects() as $project) {
+            $urls[] = $origin . '/projects/' . rawurlencode((string) $project['slug']);
+        }
+        foreach ($this->posts->exportPublished() as $post) {
+            $urls[] = $origin . '/blog/' . rawurlencode((string) $post['slug']);
+        }
+        $urls = array_values(array_unique($urls));
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        foreach ($urls as $url) {
+            $xml .= '  <url>' . "\n" . '    <loc>' . htmlspecialchars($url, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</loc>' . "\n" . '    <changefreq>monthly</changefreq>' . "\n" . '  </url>' . "\n";
+        }
+        $xml .= '</urlset>' . "\n";
+        $robots = !empty($seo['indexable'])
+            ? "User-agent: *\nAllow: /\n\nSitemap: " . $origin . "/sitemap.xml\n"
+            : "User-agent: *\nDisallow: /\n";
+        $this->writeTextAtomic($publicDir . '/sitemap.xml', $xml);
+        $this->writeTextAtomic($publicDir . '/robots.txt', $robots);
+    }
+
+    /**
+     * @param list<string> $tokens
+     * @return array<string, mixed>
+     */
+    private function buildSiteData(array &$tokens): array
+    {
+        if ($this->profile === null || $this->settings === null) {
+            throw new RuntimeException('Site settings exporter is not configured.');
+        }
+        $profile = $this->profile->publicProfile();
+        $profile['avatarUrl'] = $this->rewriteMediaUrl((string) ($profile['avatarUrl'] ?? ''), $tokens);
+        $settings = $this->settings->publicSettings();
+        $identity = $settings['identity'];
+        $identity['logoUrl'] = $identity['logoUrl'] !== null ? $this->rewriteMediaUrl((string) $identity['logoUrl'], $tokens) : null;
+        $identity['faviconUrl'] = $identity['faviconUrl'] !== null ? $this->rewriteMediaUrl((string) $identity['faviconUrl'], $tokens) : null;
+        $seo = $settings['seo'];
+        $seo['ogImageUrl'] = $seo['ogImageUrl'] !== null ? $this->rewriteMediaUrl((string) $seo['ogImageUrl'], $tokens) : null;
+        return [
+            'schemaVersion' => 1,
+            'generatedAt' => gmdate('c'),
+            'profile' => $profile,
+            'identity' => $identity,
+            'seo' => $seo,
+            'socialLinks' => $settings['socialLinks'],
+        ];
+    }
+
+    private function writeTextAtomic(string $path, string $content): void
+    {
+        $temporary = tempnam(dirname($path), '.meta-export-');
+        if ($temporary === false) {
+            throw new RuntimeException('Unable to create a temporary metadata file.');
+        }
+        try {
+            if (file_put_contents($temporary, $content, LOCK_EX) === false) {
+                throw new RuntimeException('Unable to write generated metadata.');
+            }
+            @chmod($temporary, 0644);
+            if (!rename($temporary, $path)) {
+                throw new RuntimeException('Unable to move generated metadata into place.');
+            }
+        } catch (\Throwable $exception) {
+            if (is_file($temporary)) {
+                @unlink($temporary);
+            }
+            throw $exception;
+        }
     }
 
     /**

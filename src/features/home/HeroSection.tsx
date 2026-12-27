@@ -3,8 +3,6 @@ import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, ArrowUpRight, Github, Linkedin, Mail } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
-import { profile } from '@/data/profile'
-import { siteConfig } from '@/data/site'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 
 const disciplineItems = [
@@ -17,8 +15,11 @@ const disciplineItems = [
 
 export function HeroSection() {
   const reduceMotion = useReducedMotion()
-  const { projects, loading: projectsLoading } = usePortfolioContent()
+  const { projects, loading: projectsLoading, profile, socialLinks } = usePortfolioContent()
   const heroProject = projects.find((project) => project.slug === 'taskflow') ?? projects[0]
+  const github = socialLinks.find((link) => link.platform === 'github')?.url
+  const linkedin = socialLinks.find((link) => link.platform === 'linkedin')?.url
+  const emailLink = socialLinks.find((link) => link.platform === 'email')?.url
 
   const fadeUp = (delay: number) =>
     reduceMotion
@@ -51,10 +52,10 @@ export function HeroSection() {
               >
                 <span className="inline-flex items-center gap-2 text-ink">
                   <span aria-hidden className="h-2 w-2 rounded-full bg-accent-bright" />
-                  Frontend Developer
+                  {profile.professionalTitle}
                 </span>
                 <span aria-hidden>/</span>
-                <span>{siteConfig.location}</span>
+                <span>{profile.location || '—'}</span>
                 <span aria-hidden>/</span>
                 <span>Portfolio</span>
               </motion.p>
@@ -70,8 +71,7 @@ export function HeroSection() {
                 {...fadeUp(0.16)}
                 className="mt-7 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg"
               >
-                I&apos;m Mohammad Mesgarzadeh, a Frontend Developer crafting fast, pixel-perfect,
-                accessible web experiences with React, TypeScript, and modern CSS.
+                {profile.shortBio}
               </motion.p>
 
               <motion.div {...fadeUp(0.24)} className="mt-8 flex flex-wrap items-center gap-3">
@@ -87,35 +87,41 @@ export function HeroSection() {
                 {...fadeUp(0.32)}
                 className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-5"
               >
-                <a
-                  href={siteConfig.github}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-ink transition-colors hover:text-accent"
-                >
-                  <Github aria-hidden className="size-4" strokeWidth={1.9} />
-                  GitHub
-                  <ArrowUpRight aria-hidden className="size-3.5" />
-                  <span className="sr-only">(opens in a new tab)</span>
-                </a>
-                <a
-                  href={siteConfig.linkedin}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-ink transition-colors hover:text-accent"
-                >
-                  <Linkedin aria-hidden className="size-4" strokeWidth={1.9} />
-                  LinkedIn
-                  <ArrowUpRight aria-hidden className="size-3.5" />
-                  <span className="sr-only">(opens in a new tab)</span>
-                </a>
-                <a
-                  href={`mailto:${siteConfig.email}`}
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-ink transition-colors hover:text-accent"
-                >
-                  <Mail aria-hidden className="size-4" strokeWidth={1.9} />
-                  Email
-                </a>
+                {github ? (
+                  <a
+                    href={github}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-ink transition-colors hover:text-accent"
+                  >
+                    <Github aria-hidden className="size-4" strokeWidth={1.9} />
+                    GitHub
+                    <ArrowUpRight aria-hidden className="size-3.5" />
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                ) : null}
+                {linkedin ? (
+                  <a
+                    href={linkedin}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-ink transition-colors hover:text-accent"
+                  >
+                    <Linkedin aria-hidden className="size-4" strokeWidth={1.9} />
+                    LinkedIn
+                    <ArrowUpRight aria-hidden className="size-3.5" />
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                ) : null}
+                {emailLink ? (
+                  <a
+                    href={emailLink}
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-ink transition-colors hover:text-accent"
+                  >
+                    <Mail aria-hidden className="size-4" strokeWidth={1.9} />
+                    Email
+                  </a>
+                ) : null}
               </motion.div>
             </div>
 
@@ -173,8 +179,8 @@ export function HeroSection() {
                         className="absolute -bottom-1.5 -right-1.5 h-full w-full bg-gold"
                       />
                       <img
-                        src={profile.workspaceImage}
-                        alt={profile.workspaceAlt}
+                        src={profile.avatarUrl ?? undefined}
+                        alt={`${profile.fullName} — workspace`}
                         width={400}
                         height={266}
                         loading="lazy"
@@ -183,7 +189,7 @@ export function HeroSection() {
                       />
                     </div>
                     <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.13em] text-muted">
-                      Based in {siteConfig.location}
+                      Based in {profile.location || '—'}
                       <br />
                       <span className="text-ink">Building clear, reliable interfaces.</span>
                     </p>

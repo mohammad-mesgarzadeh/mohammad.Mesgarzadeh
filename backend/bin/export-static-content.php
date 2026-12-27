@@ -11,13 +11,20 @@ use App\Repositories\MediaRepository;
 use App\Repositories\PostRepository;
 use App\Repositories\ProjectRepository;
 use App\Repositories\ServiceRepository;
+use App\Repositories\SiteProfileRepository;
+use App\Repositories\SiteSettingsRepository;
 use App\Repositories\SkillRepository;
 use App\Repositories\TagRepository;
 use App\Services\MediaStorage;
 use App\Services\PortfolioService;
 use App\Services\PostService;
+use App\Services\ProfileService;
+use App\Services\SettingsService;
 use App\Services\StaticContentExporter;
 use App\Services\StaticMediaExporter;
+use App\Validators\ProfileValidator;
+use App\Validators\SettingsValidator;
+use App\Validators\SocialLinksValidator;
 use App\Support\Env;
 use App\Validators\EditorContentValidator;
 use App\Validators\PostValidator;
@@ -63,9 +70,14 @@ try {
         new ExperienceRepository($pdo),
     );
     $mediaExporter = new StaticMediaExporter(new MediaRepository($pdo), new MediaStorage($config));
-    $exporter = new StaticContentExporter($service, $mediaExporter, $portfolio);
+    $profileRepository = new SiteProfileRepository($pdo);
+    $settingsRepository = new SiteSettingsRepository($pdo);
+    $mediaRepository = new MediaRepository($pdo);
+    $profileService = new ProfileService($profileRepository, $settingsRepository, $mediaRepository, new ProfileValidator(new SocialLinksValidator()));
+    $settingsService = new SettingsService($settingsRepository, $profileRepository, $mediaRepository, new SettingsValidator(new SocialLinksValidator()));
+    $exporter = new StaticContentExporter($service, $mediaExporter, $portfolio, $profileService, $settingsService);
     $mediaDirectory = null;
-    $options = getopt('', ['output::', 'media-dir::', 'portfolio-output::']);
+    $options = getopt('', ['output::', 'media-dir::', 'portfolio-output::', 'site-output::', 'public-dir::']);
     if (is_array($options) && isset($options['media-dir']) && is_string($options['media-dir']) && trim($options['media-dir']) !== '') {
         $mediaDirectory = trim($options['media-dir']);
     }
@@ -73,10 +85,19 @@ try {
     if (is_array($options) && isset($options['portfolio-output']) && is_string($options['portfolio-output']) && trim($options['portfolio-output']) !== '') {
         $portfolioOutput = trim($options['portfolio-output']);
     }
-    $exporter->writeCombined($output, $portfolioOutput, $mediaDirectory);
+    $siteOutput = dirname($output) . '/site.json';
+    if (is_array($options) && isset($options['site-output']) && is_string($options['site-output']) && trim($options['site-output']) !== '') {
+        $siteOutput = trim($options['site-output']);
+    }
+    $exporter->writeCombined($output, $portfolioOutput, $mediaDirectory, $siteOutput);
+    $publicDir = dirname($backendRoot) . '/public';
+    if (is_array($options) && isset($options['public-dir']) && is_string($options['public-dir']) && trim($options['public-dir']) !== '') {
+        $publicDir = trim($options['public-dir']);
+    }
+    $exporter->writeSiteMeta($publicDir);
 
     $postsCount = count($service->exportPublished());
-    echo "Exported {$postsCount} published article(s) to {$output} and portfolio content to {$portfolioOutput}.\n";
+    echo "Exported {$postsCount} published article(s) to {$output}, portfolio content to {$portfolioOutput}, and site settings to {$siteOutput}.\n";
 } catch (Throwable $exception) {
     fwrite(STDERR, 'Static export failed: ' . $exception->getMessage() . PHP_EOL);
     exit(1);

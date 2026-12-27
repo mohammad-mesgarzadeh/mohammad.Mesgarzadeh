@@ -8,6 +8,15 @@ import {
   type ReactNode,
 } from 'react'
 import { loadPortfolioSnapshot, type PortfolioSnapshot } from './contentSource'
+import {
+  defaultSiteSnapshot,
+  loadSiteSnapshot,
+  type PublicIdentity,
+  type PublicProfile,
+  type PublicSeo,
+  type PublicSiteSnapshot,
+  type PublicSocialLink,
+} from './siteContentSource'
 
 const EMPTY_SNAPSHOT: PortfolioSnapshot = {
   projects: [],
@@ -18,21 +27,27 @@ const EMPTY_SNAPSHOT: PortfolioSnapshot = {
   experiences: [],
 }
 
-interface PortfolioContextValue extends PortfolioSnapshot {
+interface PortfolioContextValue extends PortfolioSnapshot, PublicSiteSnapshot {
   loading: boolean
   error: string | null
   reload: () => void
+  provided?: boolean
 }
+
+export type { PublicIdentity, PublicProfile, PublicSeo, PublicSocialLink }
 
 const PortfolioContext = createContext<PortfolioContextValue>({
   ...EMPTY_SNAPSHOT,
+  ...defaultSiteSnapshot(),
   loading: false,
   error: null,
   reload: () => undefined,
+  provided: false,
 })
 
 export function PortfolioContentProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<PortfolioSnapshot>(EMPTY_SNAPSHOT)
+  const [site, setSite] = useState<PublicSiteSnapshot>(defaultSiteSnapshot)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -41,10 +56,11 @@ export function PortfolioContentProvider({ children }: { children: ReactNode }) 
     let cancelled = false
     setLoading(true)
     setError(null)
-    loadPortfolioSnapshot()
-      .then((result) => {
+    Promise.all([loadPortfolioSnapshot(), loadSiteSnapshot()])
+      .then(([result, siteResult]) => {
         if (!cancelled) {
           setSnapshot(result)
+          setSite(siteResult)
         }
       })
       .catch((caught) => {
@@ -64,10 +80,24 @@ export function PortfolioContentProvider({ children }: { children: ReactNode }) 
     }
   }, [reloadKey])
 
+  useEffect(() => {
+    const href = site.identity.faviconUrl
+    if (!href || typeof document === 'undefined') {
+      return
+    }
+    let link = document.head.querySelector<HTMLLinkElement>('link[rel~="icon"]')
+    if (!link) {
+      link = document.createElement('link')
+      link.rel = 'icon'
+      document.head.appendChild(link)
+    }
+    link.setAttribute('href', href)
+  }, [site.identity.faviconUrl])
+
   const reload = useCallback(() => setReloadKey((value) => value + 1), [])
   const value = useMemo(
-    () => ({ ...snapshot, loading, error, reload }),
-    [snapshot, loading, error, reload],
+    () => ({ ...snapshot, ...site, loading, error, reload, provided: true }),
+    [snapshot, site, loading, error, reload],
   )
 
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>

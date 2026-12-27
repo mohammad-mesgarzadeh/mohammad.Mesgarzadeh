@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { siteConfig } from '@/data/site'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 
 export interface PageMeta {
   title?: string
@@ -9,9 +10,10 @@ export interface PageMeta {
   noindex?: boolean
 }
 
-export function absoluteUrl(path: string): string {
+export function absoluteUrl(path: string, origin: string = siteConfig.url): string {
+  const base = origin.replace(/\/+$/, '')
   const cleanPath = path.replace(/^\/+|\/+$/g, '')
-  return cleanPath ? `${siteConfig.url}/${cleanPath}` : `${siteConfig.url}/`
+  return cleanPath ? `${base}/${cleanPath}` : `${base}/`
 }
 
 function upsertMeta(attribute: 'name' | 'property', key: string, content: string) {
@@ -41,26 +43,52 @@ export function usePageMeta({
   type = 'website',
   noindex = false,
 }: PageMeta) {
+  const { identity, seo } = usePortfolioContent()
+  const siteName = identity.websiteName || siteConfig.name
+  const defaultTitle = seo.defaultTitle || siteConfig.title
+  const defaultDescription = seo.defaultDescription || siteConfig.description
+  const origin = seo.canonicalOrigin || siteConfig.url
+  const ogImage = seo.ogImageUrl || `${origin}/og-cover.png`
+  const twitterCard = seo.twitterCard || 'summary_large_image'
+  const indexable = seo.indexable !== false
+
   useEffect(() => {
-    const fullTitle = title ? `${title} — ${siteConfig.name}` : siteConfig.title
-    const url = absoluteUrl(path)
-    const image = `${siteConfig.url}/og-cover.png`
+    const fullTitle = title ? `${title} — ${siteName}` : defaultTitle
+    const metaDescription = description || defaultDescription
+    const url = absoluteUrl(path, origin)
+    const image = /^https?:\/\//i.test(ogImage)
+      ? ogImage
+      : `${origin.replace(/\/+$/, '')}${ogImage.startsWith('/') ? '' : '/'}${ogImage}`
 
     document.title = fullTitle
-    upsertMeta('name', 'description', description)
-    upsertMeta('name', 'robots', noindex ? 'noindex, follow' : 'index, follow')
+    upsertMeta('name', 'description', metaDescription)
+    upsertMeta('name', 'robots', noindex || !indexable ? 'noindex, follow' : 'index, follow')
     upsertCanonical(url)
 
     upsertMeta('property', 'og:type', type)
-    upsertMeta('property', 'og:site_name', siteConfig.name)
+    upsertMeta('property', 'og:site_name', seo.ogSiteName || siteName)
     upsertMeta('property', 'og:title', fullTitle)
-    upsertMeta('property', 'og:description', description)
+    upsertMeta('property', 'og:description', metaDescription)
     upsertMeta('property', 'og:url', url)
     upsertMeta('property', 'og:image', image)
 
-    upsertMeta('name', 'twitter:card', 'summary_large_image')
+    upsertMeta('name', 'twitter:card', twitterCard)
     upsertMeta('name', 'twitter:title', fullTitle)
-    upsertMeta('name', 'twitter:description', description)
+    upsertMeta('name', 'twitter:description', metaDescription)
     upsertMeta('name', 'twitter:image', image)
-  }, [title, description, path, type, noindex])
+  }, [
+    title,
+    description,
+    path,
+    type,
+    noindex,
+    siteName,
+    defaultTitle,
+    defaultDescription,
+    origin,
+    ogImage,
+    twitterCard,
+    indexable,
+    seo.ogSiteName,
+  ])
 }

@@ -78,20 +78,36 @@ final class SessionManager
         return hash_equals($expected, $token);
     }
 
-    public function establish(int $adminId, int $now): void
+    public function establish(int $adminId, int $now, int $authVersion = 1): void
     {
         $this->start();
         session_regenerate_id(true);
         $_SESSION['admin_id'] = $adminId;
         $_SESSION['admin_started_at'] = $now;
         $_SESSION['admin_last_activity'] = $now;
+        $_SESSION['admin_auth_version'] = $authVersion;
         $this->rotateCsrfToken();
     }
 
     public function clearAuthentication(): void
     {
         $this->start();
-        unset($_SESSION['admin_id'], $_SESSION['admin_started_at'], $_SESSION['admin_last_activity']);
+        unset($_SESSION['admin_id'], $_SESSION['admin_started_at'], $_SESSION['admin_last_activity'], $_SESSION['admin_auth_version']);
+    }
+
+    public function adminAuthVersion(): ?int
+    {
+        $this->start();
+        $value = $_SESSION['admin_auth_version'] ?? null;
+        return is_int($value) && $value > 0 ? $value : null;
+    }
+
+    public function syncAuthVersion(int $version): void
+    {
+        $this->start();
+        $_SESSION['admin_auth_version'] = $version;
+        session_regenerate_id(true);
+        $this->rotateCsrfToken();
     }
 
     public function destroy(): void

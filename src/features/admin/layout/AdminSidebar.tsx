@@ -7,11 +7,15 @@ import {
   FolderOpen,
   Image as ImageIcon,
   Inbox,
+  KeyRound,
   LayoutDashboard,
   Layers,
   LogOut,
+  Search,
+  Settings,
   ShieldCheck,
   Tags,
+  UserRound,
 } from 'lucide-react'
 import { useAdminAuth } from '@/features/admin/auth/hooks/useAdminAuth'
 import { cn } from '@/lib/cn'
@@ -28,6 +32,10 @@ const NAV_ITEMS = [
   { to: '/admin/services', label: 'Services', icon: Layers, end: false },
   { to: '/admin/skills', label: 'Skills', icon: Award, end: false },
   { to: '/admin/experience', label: 'Experience', icon: Briefcase, end: false },
+  { to: '/admin/profile', label: 'Profile', icon: UserRound, end: false },
+  { to: '/admin/settings', label: 'Website Settings', icon: Settings, end: false },
+  { to: '/admin/settings/seo', label: 'SEO', icon: Search, end: false },
+  { to: '/admin/account', label: 'Account', icon: KeyRound, end: false },
 ]
 
 export function AdminSidebar({

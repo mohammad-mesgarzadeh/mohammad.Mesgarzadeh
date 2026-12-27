@@ -133,12 +133,19 @@ export function buildContactPayload(values: ContactFormValues): ContactInquiryPa
   }
 }
 
-export function getContactServiceTitle(serviceId: string): string {
-  return services.find((service) => service.id === serviceId)?.title ?? 'General inquiry'
+export function getContactServiceTitle(
+  serviceId: string,
+  serviceList: { id: string; title: string }[] = services,
+): string {
+  return serviceList.find((service) => service.id === serviceId)?.title ?? 'General inquiry'
 }
 
-export function buildMailtoUrl(values: ContactFormValues): string {
-  const serviceTitle = getContactServiceTitle(values.service.trim())
+export function buildMailtoUrl(
+  values: ContactFormValues,
+  serviceList: { id: string; title: string }[] = services,
+  email: string = siteConfig.email,
+): string {
+  const serviceTitle = getContactServiceTitle(values.service.trim(), serviceList)
   const budget = values.budget.trim()
   const body = [
     'Hi Mohammad,',
@@ -152,5 +159,5 @@ export function buildMailtoUrl(values: ContactFormValues): string {
     values.email.trim(),
   ].join('\n')
 
-  return `mailto:${siteConfig.email}?subject=${encodeURIComponent(values.subject.trim())}&body=${encodeURIComponent(body)}`
+  return `mailto:${email || siteConfig.email}?subject=${encodeURIComponent(values.subject.trim())}&body=${encodeURIComponent(body)}`
 }

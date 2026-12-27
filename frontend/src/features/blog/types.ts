@@ -83,6 +83,7 @@ export interface BlogPostResponse {
 }
 
 export interface BlogPostsQuery {
+  locale?: 'en' | 'fa'
   page?: number
   perPage?: number
   search?: string

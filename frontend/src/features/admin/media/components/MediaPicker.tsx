@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import * as Dialog from '@radix-ui/react-dialog'
 import {
   Check,
@@ -39,6 +40,7 @@ export function MediaPicker({
   onSelect: (media: MediaItem) => void
   title?: string
 }) {
+  const { t } = useTranslation('admin')
   const [items, setItems] = useState<MediaItem[]>([])
   const [totalPages, setTotalPages] = useState(1)
   const [page, setPage] = useState(1)
@@ -397,11 +399,11 @@ export function MediaPicker({
                     disabled={page <= 1}
                     className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-line px-3 py-1.5 text-xs font-semibold text-ink disabled:opacity-50"
                   >
-                    <ChevronLeft aria-hidden className="size-3.5" />
-                    Previous
+                    <ChevronLeft aria-hidden className="size-3.5 flip-rtl" />
+                    {t('pagination.previous')}
                   </button>
                   <span className="text-xs text-muted">
-                    Page {page} of {totalPages}
+                    {t('pagination.pageOf', { page, total: totalPages })}
                   </span>
                   <button
                     type="button"
@@ -409,8 +411,8 @@ export function MediaPicker({
                     disabled={page >= totalPages}
                     className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-line px-3 py-1.5 text-xs font-semibold text-ink disabled:opacity-50"
                   >
-                    Next
-                    <ChevronRight aria-hidden className="size-3.5" />
+                    {t('pagination.next')}
+                    <ChevronRight aria-hidden className="size-3.5 flip-rtl" />
                   </button>
                 </nav>
               ) : null}

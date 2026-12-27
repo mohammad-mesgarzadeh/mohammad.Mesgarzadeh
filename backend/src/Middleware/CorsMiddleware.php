@@ -53,9 +53,9 @@ final class CorsMiddleware
             'Access-Control-Allow-Origin' => $normalized,
             'Access-Control-Allow-Credentials' => 'true',
             'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-            'Access-Control-Allow-Headers' => 'Content-Type, Accept, X-CSRF-Token',
+            'Access-Control-Allow-Headers' => 'Content-Type, Accept, X-CSRF-Token, X-Locale',
             'Access-Control-Max-Age' => '600',
-            'Vary' => 'Origin',
+            'Vary' => 'Origin, X-Locale',
         ]);
     }
 

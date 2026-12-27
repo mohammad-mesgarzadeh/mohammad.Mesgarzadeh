@@ -2,7 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -87,18 +87,23 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const routeLocale = localeFromPathname(location.pathname)
   const locale: Locale = admin ? adminLocale : routeLocale
 
-  useEffect(() => {
-    applyDocumentLocale(locale)
-    if (i18n.language !== locale) {
-      void i18n.changeLanguage(locale)
+  const syncLocale = useCallback((next: Locale) => {
+    applyDocumentLocale(next)
+    if (i18n.language !== next) {
+      void i18n.changeLanguage(next)
     }
-  }, [locale])
+  }, [])
+
+  useLayoutEffect(() => {
+    syncLocale(locale)
+  }, [locale, syncLocale])
 
   const setLocale = useCallback(
     (next: Locale) => {
       if (next === locale) {
         return
       }
+      syncLocale(next)
       if (admin) {
         writeStoredLocale(ADMIN_LOCALE_STORAGE_KEY, next)
         setAdminLocale(next)
@@ -111,7 +116,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         { replace: false },
       )
     },
-    [admin, locale, location.hash, location.pathname, location.search, navigate],
+    [admin, locale, location.hash, location.pathname, location.search, navigate, syncLocale],
   )
 
   const value = useMemo<LocaleContextValue>(

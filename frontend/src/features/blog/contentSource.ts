@@ -1,6 +1,7 @@
 import staticContentRaw from '@/data/generated/blog.json'
 import staticContentFaRaw from '@/data/generated/blog.fa.json'
 import i18n from '@/i18n'
+import type { Locale } from '@/i18n/config'
 import { registerPostSlugTranslations } from '@/i18n/slugTranslations'
 import type {
   BlogCategory,
@@ -46,17 +47,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-async function apiGet<T>(path: string): Promise<T> {
+async function apiGet<T>(path: string, locale: Locale, signal?: AbortSignal): Promise<T> {
   const baseUrl = getBlogApiBaseUrl()
   let response: Response
-  const localeSuffix = currentLocale() === 'fa' ? `${path.includes('?') ? '&' : '?'}locale=fa` : ''
+  const localeSuffix = locale === 'fa' ? `${path.includes('?') ? '&' : '?'}locale=fa` : ''
   try {
     response = await fetch(`${baseUrl}${path}${localeSuffix}`, {
-      headers: { Accept: 'application/json', 'X-Locale': currentLocale() },
+      headers: { Accept: 'application/json', 'X-Locale': locale },
       credentials: 'omit',
+      signal,
     })
-  } catch {
-    throw new Error(i18n.t('errors:blogUnreachable'))
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error
+    }
+    throw new Error(i18n.t('errors:blogUnreachable', { lng: locale }))
   }
 
   let payload: unknown = null
@@ -68,12 +73,16 @@ async function apiGet<T>(path: string): Promise<T> {
 
   if (!response.ok) {
     if (isRecord(payload) && isRecord(payload.error) && typeof payload.error.message === 'string') {
-      throw new Error(payload.error.message)
+      const error = new Error(payload.error.message) as Error & { code?: string }
+      if (typeof payload.error.code === 'string') {
+        error.code = payload.error.code
+      }
+      throw error
     }
-    throw new Error(i18n.t('errors:blogUnexpected'))
+    throw new Error(i18n.t('errors:blogUnexpected', { lng: locale }))
   }
   if (!isRecord(payload) || payload.success !== true || !('data' in payload)) {
-    throw new Error(i18n.t('errors:blogUnexpected'))
+    throw new Error(i18n.t('errors:blogUnexpected', { lng: locale }))
   }
   return payload.data as T
 }
@@ -82,8 +91,8 @@ function currentLocale(): 'en' | 'fa' {
   return i18n.language === 'fa' ? 'fa' : 'en'
 }
 
-function currentStaticContent(): StaticBlogContent {
-  const raw = (currentLocale() === 'fa'
+function currentStaticContent(locale: Locale = currentLocale()): StaticBlogContent {
+  const raw = (locale === 'fa'
     ? staticContentFaRaw
     : staticContentRaw) as unknown as Partial<StaticBlogContent>
   return {
@@ -240,26 +249,32 @@ function staticTags(content: StaticBlogContent): BlogTag[] {
   }))
 }
 
-function staticBlogPostsPage(query: BlogPostsQuery): BlogPostsPage {
-  const content = currentStaticContent()
-  registerStaticSlugs(content)
+function staticBlogPostsPage(
+  query: BlogPostsQuery,
+  locale: Locale = currentLocale(),
+): BlogPostsPage {
+  const content = currentStaticContent(locale)
+  registerStaticSlugs(content, locale)
   const posts = filterStaticPosts(content, query).map(toSummary)
   return paginate(posts, query.page ?? 1, query.perPage ?? 9)
 }
 
-function registerStaticSlugs(content: StaticBlogContent): void {
+function registerStaticSlugs(content: StaticBlogContent, locale: Locale): void {
   registerPostSlugTranslations(
     content.posts.map((post) => ({
       slug: post.slug,
       sourceSlug: post.sourceSlug,
-      locale: currentLocale(),
+      locale,
     })),
   )
 }
 
-function staticBlogPostResponse(slug: string): BlogPostResponse | null {
-  const content = currentStaticContent()
-  registerStaticSlugs(content)
+function staticBlogPostResponse(
+  slug: string,
+  locale: Locale = currentLocale(),
+): BlogPostResponse | null {
+  const content = currentStaticContent(locale)
+  registerStaticSlugs(content, locale)
   const post = content.posts.find((entry) => entry.slug === slug || entry.sourceSlug === slug)
   if (!post) {
     return null
@@ -267,7 +282,12 @@ function staticBlogPostResponse(slug: string): BlogPostResponse | null {
   return { post, related: relatedStaticPosts(content, post) }
 }
 
-export async function getBlogPosts(query: BlogPostsQuery = {}): Promise<BlogPostsPage> {
+export async function getBlogPosts(
+  query: BlogPostsQuery = {},
+  localeArg?: Locale,
+  signal?: AbortSignal,
+): Promise<BlogPostsPage> {
+  const locale: Locale = localeArg ?? query.locale ?? currentLocale()
   if (getBlogMode() === 'api') {
     const params = new URLSearchParams()
     if (query.page !== undefined) {
@@ -289,38 +309,52 @@ export async function getBlogPosts(query: BlogPostsQuery = {}): Promise<BlogPost
       params.set('sort', query.sort)
     }
     const suffix = params.toString()
-    return apiGet<BlogPostsPage>(`/api/posts${suffix ? `?${suffix}` : ''}`)
+    return apiGet<BlogPostsPage>(`/api/posts${suffix ? `?${suffix}` : ''}`, locale, signal)
   }
 
-  return staticBlogPostsPage(query)
+  return staticBlogPostsPage(query, locale)
 }
 
-export async function getBlogPost(slug: string): Promise<BlogPostResponse> {
+export async function getBlogPost(
+  slug: string,
+  locale: Locale = currentLocale(),
+  signal?: AbortSignal,
+): Promise<BlogPostResponse> {
   if (getBlogMode() === 'api') {
-    return apiGet<BlogPostResponse>(`/api/posts/${encodeURIComponent(slug)}`)
+    return apiGet<BlogPostResponse>(`/api/posts/${encodeURIComponent(slug)}`, locale, signal)
   }
 
-  const response = staticBlogPostResponse(slug)
+  const response = staticBlogPostResponse(slug, locale)
   if (!response) {
-    throw new Error(i18n.t('errors:articleNotFound'))
+    const error = new Error(i18n.t('errors:articleNotFound', { lng: locale })) as Error & {
+      code?: string
+    }
+    error.code = 'not_found'
+    throw error
   }
   return response
 }
 
-export async function getBlogCategories(): Promise<BlogCategory[]> {
+export async function getBlogCategories(
+  locale: Locale = currentLocale(),
+  signal?: AbortSignal,
+): Promise<BlogCategory[]> {
   if (getBlogMode() === 'api') {
-    const data = await apiGet<{ categories: BlogCategory[] }>('/api/categories')
+    const data = await apiGet<{ categories: BlogCategory[] }>('/api/categories', locale, signal)
     return data.categories
   }
-  return staticCategories(currentStaticContent())
+  return staticCategories(currentStaticContent(locale))
 }
 
-export async function getBlogTags(): Promise<BlogTag[]> {
+export async function getBlogTags(
+  locale: Locale = currentLocale(),
+  signal?: AbortSignal,
+): Promise<BlogTag[]> {
   if (getBlogMode() === 'api') {
-    const data = await apiGet<{ tags: BlogTag[] }>('/api/tags')
+    const data = await apiGet<{ tags: BlogTag[] }>('/api/tags', locale, signal)
     return data.tags
   }
-  return staticTags(currentStaticContent())
+  return staticTags(currentStaticContent(locale))
 }
 
 // Synchronous helpers for static mode. The loader argument is compared against
@@ -329,37 +363,43 @@ export async function getBlogTags(): Promise<BlogTag[]> {
 export function getInitialBlogPosts(
   query: BlogPostsQuery = {},
   loader: typeof getBlogPosts = getBlogPosts,
+  locale: Locale = currentLocale(),
 ): BlogPostsPage | null {
   if (getBlogMode() === 'api' || loader !== getBlogPosts) {
     return null
   }
-  return staticBlogPostsPage(query)
+  return staticBlogPostsPage(query, locale)
 }
 
 export function getInitialBlogPost(
   slug: string,
   loader: typeof getBlogPost = getBlogPost,
+  locale: Locale = currentLocale(),
 ): BlogPostResponse | null {
   if (getBlogMode() === 'api' || loader !== getBlogPost) {
     return null
   }
-  return staticBlogPostResponse(slug)
+  return staticBlogPostResponse(slug, locale)
 }
 
 export function getInitialBlogCategories(
   loader: typeof getBlogCategories = getBlogCategories,
+  locale: Locale = currentLocale(),
 ): BlogCategory[] | null {
   if (getBlogMode() === 'api' || loader !== getBlogCategories) {
     return null
   }
-  return staticCategories(currentStaticContent())
+  return staticCategories(currentStaticContent(locale))
 }
 
-export function getInitialBlogTags(loader: typeof getBlogTags = getBlogTags): BlogTag[] | null {
+export function getInitialBlogTags(
+  loader: typeof getBlogTags = getBlogTags,
+  locale: Locale = currentLocale(),
+): BlogTag[] | null {
   if (getBlogMode() === 'api' || loader !== getBlogTags) {
     return null
   }
-  return staticTags(currentStaticContent())
+  return staticTags(currentStaticContent(locale))
 }
 
 export function estimateReadingMinutes(content: BlogContent | undefined): number {

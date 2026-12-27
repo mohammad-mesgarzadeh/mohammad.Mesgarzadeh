@@ -4,6 +4,7 @@ import i18n from '@/i18n'
 import { profile as fallbackProfile, principles } from '@/data/profile'
 import { siteConfig } from '@/data/site'
 import { getBlogApiBaseUrl, getBlogMode } from '@/features/blog/contentSource'
+import type { Locale } from '@/i18n/config'
 
 export interface PublicSocialLink {
   platform: string
@@ -139,12 +140,13 @@ function normalizeLinks(value: unknown): PublicSocialLink[] {
     }))
 }
 
-async function apiGetPublic<T>(path: string): Promise<T> {
+async function apiGetPublic<T>(path: string, locale: Locale, signal?: AbortSignal): Promise<T> {
   const baseUrl = getBlogApiBaseUrl()
-  const localeSuffix = currentLocale() === 'fa' ? `${path.includes('?') ? '&' : '?'}locale=fa` : ''
+  const localeSuffix = locale === 'fa' ? `${path.includes('?') ? '&' : '?'}locale=fa` : ''
   const response = await fetch(`${baseUrl}${path}${localeSuffix}`, {
-    headers: { Accept: 'application/json', 'X-Locale': currentLocale() },
+    headers: { Accept: 'application/json', 'X-Locale': locale },
     credentials: 'omit',
+    signal,
   })
   let payload: unknown = null
   try {
@@ -153,7 +155,7 @@ async function apiGetPublic<T>(path: string): Promise<T> {
     payload = null
   }
   if (!response.ok || typeof payload !== 'object' || payload === null || !('data' in payload)) {
-    throw new Error(i18n.t('errors:settingsLoad'))
+    throw new Error(i18n.t('errors:settingsLoad', { lng: locale }))
   }
   return (payload as { data: T }).data
 }
@@ -176,10 +178,11 @@ function normalizeProfile(
   } as PublicProfile
 }
 
-function buildStaticSiteSnapshot(defaults: PublicSiteSnapshot): PublicSiteSnapshot {
-  const staticContent = (currentLocale() === 'fa'
-    ? siteContentFaRaw
-    : siteContentRaw) as unknown as {
+function buildStaticSiteSnapshot(
+  defaults: PublicSiteSnapshot,
+  locale: Locale = currentLocale(),
+): PublicSiteSnapshot {
+  const staticContent = (locale === 'fa' ? siteContentFaRaw : siteContentRaw) as unknown as {
     profile?: Partial<PublicProfile>
     identity?: Partial<PublicIdentity>
     seo?: Partial<PublicSeo>
@@ -223,23 +226,28 @@ function buildStaticSiteSnapshot(defaults: PublicSiteSnapshot): PublicSiteSnapsh
  * Synchronous initial state for static builds so prerendered content hydrates
  * without a loading skeleton flash. API mode resolves asynchronously.
  */
-export function getInitialSiteSnapshot(): PublicSiteSnapshot | null {
+export function getInitialSiteSnapshot(
+  locale: Locale = currentLocale(),
+): PublicSiteSnapshot | null {
   if (getBlogMode() === 'api') {
     return null
   }
-  return buildStaticSiteSnapshot(defaultSiteSnapshot())
+  return buildStaticSiteSnapshot(defaultSiteSnapshot(), locale)
 }
 
-export async function loadSiteSnapshot(): Promise<PublicSiteSnapshot> {
+export async function loadSiteSnapshot(
+  locale: Locale = currentLocale(),
+  signal?: AbortSignal,
+): Promise<PublicSiteSnapshot> {
   const defaults = defaultSiteSnapshot()
   if (getBlogMode() === 'api') {
     const [profileData, settingsData] = await Promise.all([
-      apiGetPublic<{ profile: Partial<PublicProfile> }>('/api/profile/public'),
+      apiGetPublic<{ profile: Partial<PublicProfile> }>('/api/profile/public', locale, signal),
       apiGetPublic<{
         identity: Partial<PublicIdentity>
         seo: Partial<PublicSeo>
         socialLinks: unknown
-      }>('/api/settings/public'),
+      }>('/api/settings/public', locale, signal),
     ])
     const socialLinks = normalizeLinks(settingsData.socialLinks)
     const profile = normalizeProfile(profileData.profile, socialLinks)
@@ -275,5 +283,5 @@ export async function loadSiteSnapshot(): Promise<PublicSiteSnapshot> {
     }
   }
 
-  return buildStaticSiteSnapshot(defaults)
+  return buildStaticSiteSnapshot(defaults, locale)
 }

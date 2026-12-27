@@ -158,6 +158,14 @@ export default {
     distributionEmpty:
       'No inquiries yet. The status breakdown appears as soon as a contact request is received.',
   },
+  pagination: {
+    noInquiries: 'No inquiries',
+    showing: 'Showing {{start}}–{{end}} of {{total}}',
+    rowsPerPage: 'Rows per page',
+    previous: 'Previous',
+    next: 'Next',
+    pageOf: 'Page {{page}} of {{total}}',
+  },
   statuses: {
     new: 'New',
     read: 'Read',

@@ -1,4 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { useLocale } from '@/i18n/LocaleProvider'
 import type { PaginationMeta } from '@/features/admin/api/types'
 import { cn } from '@/lib/cn'
 
@@ -13,6 +15,8 @@ export function MessagesPagination({
   onPageChange: (page: number) => void
   onPerPageChange: (perPage: number) => void
 }) {
+  const { t } = useTranslation('admin')
+  const { formatNumber } = useLocale()
   const { page, perPage, total, totalPages, hasNextPage, hasPreviousPage } = pagination
   const start = total === 0 ? 0 : (page - 1) * perPage + 1
   const end = Math.min(total, page * perPage)
@@ -23,12 +27,18 @@ export function MessagesPagination({
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <p className="text-sm text-muted" aria-live="polite">
-        {total === 0 ? 'No inquiries' : `Showing ${start}–${end} of ${total}`}
+        {total === 0
+          ? t('pagination.noInquiries')
+          : t('pagination.showing', {
+              start: formatNumber(start),
+              end: formatNumber(end),
+              total: formatNumber(total),
+            })}
       </p>
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-xs text-muted">
-          Rows per page
+          {t('pagination.rowsPerPage')}
           <select
             value={perPage}
             onChange={(event) => onPerPageChange(Number(event.target.value))}
@@ -49,11 +59,14 @@ export function MessagesPagination({
             disabled={!hasPreviousPage}
             className={navButton}
           >
-            <ChevronLeft aria-hidden className="size-4" />
-            Previous
+            <ChevronLeft aria-hidden className="size-4 flip-rtl" />
+            {t('pagination.previous')}
           </button>
           <span className="px-1 font-mono text-[11px] text-muted">
-            Page {page} of {totalPages}
+            {t('pagination.pageOf', {
+              page: formatNumber(page),
+              total: formatNumber(totalPages),
+            })}
           </span>
           <button
             type="button"
@@ -61,8 +74,8 @@ export function MessagesPagination({
             disabled={!hasNextPage}
             className={cn(navButton)}
           >
-            Next
-            <ChevronRight aria-hidden className="size-4" />
+            {t('pagination.next')}
+            <ChevronRight aria-hidden className="size-4 flip-rtl" />
           </button>
         </nav>
       </div>

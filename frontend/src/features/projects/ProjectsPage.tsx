@@ -15,7 +15,7 @@ export function ProjectsPage() {
   const [activeFilter, setActiveFilter] = useState<string>('all')
   const { projects, projectCategories, loading, error, reload } = usePortfolioContent()
   const { t } = useTranslation(['projects', 'common'])
-  const { to } = useLocale()
+  const { to, formatNumber } = useLocale()
 
   usePageMeta({
     title: t('metaTitle'),
@@ -85,7 +85,7 @@ export function ProjectsPage() {
                       <span
                         className={cn('text-[10px]', isActive ? 'text-paper/60' : 'text-muted')}
                       >
-                        {countFor(option.id)}
+                        {formatNumber(countFor(option.id))}
                       </span>
                     </button>
                   )
@@ -98,7 +98,10 @@ export function ProjectsPage() {
                 aria-live="polite"
                 className="font-mono text-[10.5px] uppercase tracking-[0.13em] text-muted"
               >
-                {t('showing', { visible: visibleProjects.length, total: projects.length })}
+                {t('showing', {
+                  visible: formatNumber(visibleProjects.length),
+                  total: formatNumber(projects.length),
+                })}
               </p>
             ) : null}
           </div>

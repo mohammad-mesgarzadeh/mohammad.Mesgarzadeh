@@ -12,6 +12,7 @@ import * as portfolioContentSource from './contentSource'
 import type { PortfolioSnapshot } from './contentSource'
 import * as siteContentSourceModule from './siteContentSource'
 import { useLocale } from '@/i18n/LocaleProvider'
+import type { Locale } from '@/i18n/config'
 import type {
   PublicIdentity,
   PublicProfile,
@@ -34,7 +35,7 @@ interface StaticInitialState {
   site: PublicSiteSnapshot
 }
 
-function getStaticInitialState(): StaticInitialState | null {
+function getStaticInitialState(locale: Locale): StaticInitialState | null {
   if (
     !Object.prototype.hasOwnProperty.call(portfolioContentSource, 'getInitialPortfolioSnapshot') ||
     !Object.prototype.hasOwnProperty.call(siteContentSourceModule, 'getInitialSiteSnapshot')
@@ -49,8 +50,8 @@ function getStaticInitialState(): StaticInitialState | null {
   ) {
     return null
   }
-  const snapshot = getInitialPortfolioSnapshot()
-  const site = getInitialSiteSnapshot()
+  const snapshot = getInitialPortfolioSnapshot(locale)
+  const site = getInitialSiteSnapshot(locale)
   if (!snapshot || !site) {
     return null
   }
@@ -77,8 +78,8 @@ const PortfolioContext = createContext<PortfolioContextValue>({
 
 export function PortfolioContentProvider({ children }: { children: ReactNode }) {
   const { locale } = useLocale()
-  const initialLocaleRef = useRef(locale)
-  const [initialStatic] = useState(getStaticInitialState)
+  const [initialStatic] = useState<StaticInitialState | null>(() => getStaticInitialState(locale))
+  const loadedLocaleRef = useRef<Locale | null>(initialStatic ? locale : null)
   const [snapshot, setSnapshot] = useState<PortfolioSnapshot>(
     () => initialStatic?.snapshot ?? EMPTY_SNAPSHOT,
   )
@@ -90,39 +91,42 @@ export function PortfolioContentProvider({ children }: { children: ReactNode }) 
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    if (initialStatic && reloadKey === 0 && locale === initialLocaleRef.current) {
+    if (loadedLocaleRef.current === locale && reloadKey === 0) {
       return
     }
 
     let cancelled = false
+    const controller = new AbortController()
     setLoading(true)
     setError(null)
     Promise.all([
-      portfolioContentSource.loadPortfolioSnapshot(),
-      siteContentSourceModule.loadSiteSnapshot(),
+      portfolioContentSource.loadPortfolioSnapshot(locale, controller.signal),
+      siteContentSourceModule.loadSiteSnapshot(locale, controller.signal),
     ])
       .then(([result, siteResult]) => {
-        if (!cancelled) {
+        if (!cancelled && !controller.signal.aborted) {
+          loadedLocaleRef.current = locale
           setSnapshot(result)
           setSite(siteResult)
         }
       })
       .catch((caught) => {
-        if (!cancelled) {
+        if (!cancelled && !controller.signal.aborted) {
           setError(
             caught instanceof Error ? caught.message : 'We could not load portfolio content.',
           )
         }
       })
       .finally(() => {
-        if (!cancelled) {
+        if (!cancelled && !controller.signal.aborted) {
           setLoading(false)
         }
       })
     return () => {
       cancelled = true
+      controller.abort()
     }
-  }, [initialStatic, reloadKey, locale])
+  }, [reloadKey, locale])
 
   useEffect(() => {
     const href = site.identity.faviconUrl

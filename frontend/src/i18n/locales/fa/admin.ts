@@ -157,6 +157,14 @@ export default {
     distributionEmpty:
       'هنوز پرسشی وجود ندارد. تفکیک وضعیت به‌محض دریافت اولین درخواست تماس نمایش داده می‌شود.',
   },
+  pagination: {
+    noInquiries: 'پیامی وجود ندارد',
+    showing: 'نمایش {{start}} تا {{end}} از {{total}}',
+    rowsPerPage: 'ردیف در هر صفحه',
+    previous: 'قبلی',
+    next: 'بعدی',
+    pageOf: 'صفحه {{page}} از {{total}}',
+  },
   statuses: {
     new: 'جدید',
     read: 'خوانده‌شده',

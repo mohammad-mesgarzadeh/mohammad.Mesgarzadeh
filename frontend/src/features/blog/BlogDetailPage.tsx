@@ -37,7 +37,7 @@ export function BlogDetailPage() {
   const [initial] = useState<BlogPostResponse | null>(() => {
     const getInitialPost = blogContentSource.getInitialBlogPost
     return typeof getInitialPost === 'function'
-      ? getInitialPost(slug, blogContentSource.getBlogPost)
+      ? getInitialPost(slug, blogContentSource.getBlogPost, locale)
       : null
   })
   const [data, setData] = useState<BlogPostResponse | null>(initial)
@@ -45,43 +45,55 @@ export function BlogDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
   const requestSeq = useMemo(() => ({ current: 0 }), [])
-  const loadedSlug = useRef<string | null>(initial ? slug : null)
+  const activeController = useRef<AbortController | null>(null)
+  const loadedKey = useRef<string | null>(initial ? `${locale}|${slug}` : null)
   const { seo, profile, identity } = usePortfolioContent()
   const origin = seo.canonicalOrigin
 
   const load = useCallback(async () => {
     const seq = ++requestSeq.current
-    loadedSlug.current = slug
+    activeController.current?.abort()
+    const controller = new AbortController()
+    activeController.current = controller
+    loadedKey.current = `${locale}|${slug}`
     setLoading(true)
     setError(null)
     setNotFound(false)
     try {
-      const result = await blogContentSource.getBlogPost(slug)
-      if (seq === requestSeq.current) {
+      const result = await blogContentSource.getBlogPost(slug, locale, controller.signal)
+      if (seq === requestSeq.current && !controller.signal.aborted) {
         setData(result)
       }
     } catch (caught) {
-      if (seq === requestSeq.current) {
+      if (seq === requestSeq.current && !controller.signal.aborted) {
         const message = caught instanceof Error ? caught.message : t('common:loadingPage')
-        if (/not found/i.test(message)) {
+        const code = (caught as { code?: string } | null)?.code
+        if (code === 'not_found' || /not found/i.test(message)) {
           setNotFound(true)
+          setData(null)
         } else {
           setError(message)
         }
       }
     } finally {
-      if (seq === requestSeq.current) {
+      if (seq === requestSeq.current && !controller.signal.aborted) {
         setLoading(false)
       }
     }
-  }, [slug, requestSeq, t])
+  }, [slug, requestSeq, t, locale])
 
   useEffect(() => {
-    if (loadedSlug.current === slug) {
+    if (loadedKey.current === `${locale}|${slug}`) {
       return
     }
     void load()
-  }, [load, slug])
+  }, [load, slug, locale])
+
+  useEffect(() => {
+    return () => {
+      activeController.current?.abort()
+    }
+  }, [])
 
   const post = data?.post ?? null
   const headings = useMemo(() => collectHeadings(post?.content), [post])

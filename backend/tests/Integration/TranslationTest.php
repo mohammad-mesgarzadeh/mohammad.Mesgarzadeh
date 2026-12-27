@@ -178,4 +178,25 @@ final class TranslationTest extends TestCase
         $payload['_headers'] = array_change_key_case($response->headers(), CASE_LOWER);
         return $payload;
     }
+    public function testCorsPreflightAllowsLocaleHeaderAndMaintainsVaryDimensions(): void
+    {
+        $pdo = TestDatabase::pdo();
+        $app = TestDatabase::app($pdo);
+
+        $preflight = $app->handle(Request::create('OPTIONS', '/api/projects', [
+            'Origin' => 'http://localhost:5173',
+            'Access-Control-Request-Method' => 'GET',
+            'Access-Control-Request-Headers' => 'x-locale',
+        ]));
+        $this->assertSame(204, $preflight->status());
+        $this->assertSame('http://localhost:5173', $preflight->header('Access-Control-Allow-Origin'));
+        $this->assertStringContainsString('X-Locale', (string) $preflight->header('Access-Control-Allow-Headers'));
+        $this->assertStringContainsString('Origin', (string) $preflight->header('Vary'));
+        $this->assertStringContainsString('X-Locale', (string) $preflight->header('Vary'));
+
+        $blocked = $app->handle(Request::create('GET', '/api/projects', [
+            'Origin' => 'http://evil.example.test',
+        ]));
+        $this->assertSame(403, $blocked->status());
+    }
 }

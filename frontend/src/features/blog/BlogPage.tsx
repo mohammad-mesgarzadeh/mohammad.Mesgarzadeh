@@ -27,7 +27,7 @@ function BlogSkeleton({ label }: { label: string }) {
 
 export function BlogPage() {
   const { t } = useTranslation(['blog', 'common'])
-  const { to } = useLocale()
+  const { to, locale, formatNumber } = useLocale()
   const SORT_OPTIONS: { value: string; label: string }[] = [
     { value: 'latest', label: t('newest') },
     { value: 'oldest', label: t('oldest') },
@@ -75,17 +75,20 @@ export function BlogPage() {
                 sort: sort as 'latest' | 'oldest' | 'updated',
               },
               blogContentSource.getBlogPosts,
+              locale,
             )
           : null,
       categories:
         typeof getInitialCategories === 'function'
-          ? getInitialCategories(blogContentSource.getBlogCategories)
+          ? getInitialCategories(blogContentSource.getBlogCategories, locale)
           : null,
       tags:
-        typeof getInitialTags === 'function' ? getInitialTags(blogContentSource.getBlogTags) : null,
+        typeof getInitialTags === 'function'
+          ? getInitialTags(blogContentSource.getBlogTags, locale)
+          : null,
     }
   })
-  const queryKey = `${page}|${q}|${category}|${tag}|${sort}`
+  const queryKey = `${locale}|${page}|${q}|${category}|${tag}|${sort}`
 
   const [data, setData] = useState<BlogPostsPage | null>(initial.posts)
   const [loading, setLoading] = useState(initial.posts === null)
@@ -94,11 +97,15 @@ export function BlogPage() {
   const [categories, setCategories] = useState<BlogCategory[]>(() => initial.categories ?? [])
   const [tags, setTags] = useState<BlogTag[]>(() => initial.tags ?? [])
   const requestSeq = useRef(0)
+  const activeController = useRef<AbortController | null>(null)
   const lastLoadedQuery = useRef<string | null>(initial.posts === null ? null : queryKey)
 
   const load = useCallback(
     async (mode: 'initial' | 'refresh') => {
       const seq = ++requestSeq.current
+      activeController.current?.abort()
+      const controller = new AbortController()
+      activeController.current = controller
       lastLoadedQuery.current = queryKey
       if (mode === 'initial') {
         setLoading(true)
@@ -114,22 +121,23 @@ export function BlogPage() {
           category: category !== '' ? category : undefined,
           tag: tag !== '' ? tag : undefined,
           sort: sort as 'latest' | 'oldest' | 'updated',
+          locale,
         })
-        if (seq === requestSeq.current) {
+        if (seq === requestSeq.current && !controller.signal.aborted) {
           setData(result)
         }
       } catch (caught) {
-        if (seq === requestSeq.current) {
+        if (seq === requestSeq.current && !controller.signal.aborted) {
           setError(caught instanceof Error ? caught.message : t('loadError'))
         }
       } finally {
-        if (seq === requestSeq.current) {
+        if (seq === requestSeq.current && !controller.signal.aborted) {
           setLoading(false)
           setRefreshing(false)
         }
       }
     },
-    [page, q, category, tag, sort, queryKey, t],
+    [page, q, category, tag, sort, queryKey, t, locale],
   )
 
   useEffect(() => {
@@ -139,28 +147,42 @@ export function BlogPage() {
     void load('initial')
   }, [load, queryKey])
 
+  const categoriesLocaleRef = useRef(locale)
+  const categoriesController = useRef<AbortController | null>(null)
   useEffect(() => {
-    if (initial.categories !== null && initial.tags !== null) {
+    if (
+      categoriesLocaleRef.current === locale &&
+      initial.categories !== null &&
+      initial.tags !== null
+    ) {
       return
     }
     let cancelled = false
-    Promise.all([blogContentSource.getBlogCategories(), blogContentSource.getBlogTags()])
+    categoriesController.current?.abort()
+    const controller = new AbortController()
+    categoriesController.current = controller
+    Promise.all([
+      blogContentSource.getBlogCategories(locale, controller.signal),
+      blogContentSource.getBlogTags(locale, controller.signal),
+    ])
       .then(([categoryList, tagList]) => {
-        if (!cancelled) {
+        if (!cancelled && !controller.signal.aborted) {
+          categoriesLocaleRef.current = locale
           setCategories(categoryList)
           setTags(tagList)
         }
       })
       .catch(() => {
-        if (!cancelled) {
+        if (!cancelled && !controller.signal.aborted) {
           setCategories([])
           setTags([])
         }
       })
     return () => {
       cancelled = true
+      controller.abort()
     }
-  }, [initial.categories, initial.tags])
+  }, [initial.categories, initial.tags, locale])
 
   const updateParams = (updates: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams)
@@ -296,7 +318,11 @@ export function BlogPage() {
 
             {hasFilters ? (
               <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted">
-                <span>{pagination ? t('found', { count: pagination.total }) : t('filtering')}</span>
+                <span>
+                  {pagination
+                    ? t('found', { total: formatNumber(pagination.total) })
+                    : t('filtering')}
+                </span>
                 <button
                   type="button"
                   onClick={() => {
@@ -393,7 +419,10 @@ export function BlogPage() {
                       {t('previous')}
                     </button>
                     <p className="text-sm text-muted">
-                      {t('pageOf', { page: pagination.page, total: pagination.totalPages })}
+                      {t('pageOf', {
+                        page: formatNumber(pagination.page),
+                        total: formatNumber(pagination.totalPages),
+                      })}
                     </p>
                     <button
                       type="button"

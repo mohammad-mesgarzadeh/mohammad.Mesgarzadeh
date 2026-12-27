@@ -4,6 +4,7 @@ import i18n from '@/i18n'
 import { registerProjectSlugTranslations } from '@/i18n/slugTranslations'
 import { getBlogApiBaseUrl, getBlogMode } from '@/features/blog/contentSource'
 import type { Experience, Project, ProjectCategory, Service, SkillGroup } from '@/types/content'
+import type { Locale } from '@/i18n/config'
 
 export interface PortfolioSkillCategory {
   id: string
@@ -158,18 +159,21 @@ function normalizeExperience(raw: ApiExperience): Experience {
   }
 }
 
-async function apiGet<T>(path: string): Promise<T> {
+async function apiGet<T>(path: string, locale: Locale, signal?: AbortSignal): Promise<T> {
   const baseUrl = getBlogApiBaseUrl()
   let response: Response
   try {
-    const localeSuffix =
-      currentLocale() === 'fa' ? `${path.includes('?') ? '&' : '?'}locale=fa` : ''
+    const localeSuffix = locale === 'fa' ? `${path.includes('?') ? '&' : '?'}locale=fa` : ''
     response = await fetch(`${baseUrl}${path}${localeSuffix}`, {
-      headers: { Accept: 'application/json', 'X-Locale': currentLocale() },
+      headers: { Accept: 'application/json', 'X-Locale': locale },
       credentials: 'omit',
+      signal,
     })
-  } catch {
-    throw new Error(i18n.t('errors:portfolioUnreachable'))
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error
+    }
+    throw new Error(i18n.t('errors:portfolioUnreachable', { lng: locale }))
   }
   let payload: unknown = null
   try {
@@ -184,18 +188,16 @@ async function apiGet<T>(path: string): Promise<T> {
         throw new Error(error.message)
       }
     }
-    throw new Error(i18n.t('errors:portfolioUnexpected'))
+    throw new Error(i18n.t('errors:portfolioUnexpected', { lng: locale }))
   }
   if (typeof payload !== 'object' || payload === null || !('data' in payload)) {
-    throw new Error(i18n.t('errors:portfolioUnexpected'))
+    throw new Error(i18n.t('errors:portfolioUnexpected', { lng: locale }))
   }
   return (payload as { data: T }).data
 }
 
-function buildStaticPortfolioSnapshot(): PortfolioSnapshot {
-  const staticContent = (currentLocale() === 'fa'
-    ? staticContentFaRaw
-    : staticContentRaw) as unknown as {
+function buildStaticPortfolioSnapshot(locale: Locale = currentLocale()): PortfolioSnapshot {
+  const staticContent = (locale === 'fa' ? staticContentFaRaw : staticContentRaw) as unknown as {
     projects?: ApiProject[]
     projectCategories?: { id: string; label: string; shortLabel: string }[]
     services?: ApiService[]
@@ -208,7 +210,7 @@ function buildStaticPortfolioSnapshot(): PortfolioSnapshot {
     projects.map((project) => ({
       slug: project.slug,
       sourceSlug: project.sourceSlug,
-      locale: currentLocale(),
+      locale,
     })),
   )
   return {
@@ -229,28 +231,41 @@ function buildStaticPortfolioSnapshot(): PortfolioSnapshot {
  * Synchronous initial state for static builds so prerendered content hydrates
  * without a loading skeleton flash. API mode resolves asynchronously.
  */
-export function getInitialPortfolioSnapshot(): PortfolioSnapshot | null {
+export function getInitialPortfolioSnapshot(
+  locale: Locale = currentLocale(),
+): PortfolioSnapshot | null {
   if (getBlogMode() === 'api') {
     return null
   }
-  return buildStaticPortfolioSnapshot()
+  return buildStaticPortfolioSnapshot(locale)
 }
 
-export async function loadPortfolioSnapshot(): Promise<PortfolioSnapshot> {
+export async function loadPortfolioSnapshot(
+  locale: Locale = currentLocale(),
+  signal?: AbortSignal,
+): Promise<PortfolioSnapshot> {
   if (getBlogMode() === 'api') {
     const [projectsData, servicesData, skillsData, categoriesData, experiencesData] =
       await Promise.all([
         apiGet<{
           projects: ApiProject[]
           categories: { id: string; label: string; shortLabel: string }[]
-        }>('/api/projects'),
-        apiGet<{ services: ApiService[] }>('/api/services'),
-        apiGet<{ groups: ApiSkillGroup[]; skills: unknown[] }>('/api/skills'),
-        apiGet<{ categories: PortfolioSkillCategory[] }>('/api/skill-categories'),
-        apiGet<{ experiences: ApiExperience[] }>('/api/experiences'),
+        }>('/api/projects', locale, signal),
+        apiGet<{ services: ApiService[] }>('/api/services', locale, signal),
+        apiGet<{ groups: ApiSkillGroup[]; skills: unknown[] }>('/api/skills', locale, signal),
+        apiGet<{ categories: PortfolioSkillCategory[] }>('/api/skill-categories', locale, signal),
+        apiGet<{ experiences: ApiExperience[] }>('/api/experiences', locale, signal),
       ])
+    const projects = projectsData.projects.map(normalizeProject)
+    registerProjectSlugTranslations(
+      projects.map((project) => ({
+        slug: project.slug,
+        sourceSlug: project.sourceSlug,
+        locale,
+      })),
+    )
     return {
-      projects: projectsData.projects.map(normalizeProject),
+      projects,
       projectCategories: projectsData.categories.map((category) => ({
         id: category.id as ProjectCategory['id'],
         label: category.label,
@@ -263,5 +278,5 @@ export async function loadPortfolioSnapshot(): Promise<PortfolioSnapshot> {
     }
   }
 
-  return buildStaticPortfolioSnapshot()
+  return buildStaticPortfolioSnapshot(locale)
 }

@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend quality and builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm test
+      - name: Static pages build, prerender, and verification
+        run: |
+          npm run build
+          npm run prerender -- --base=/mohammad.Mesgarzadeh/
+          npm run verify:static -- --base=/mohammad.Mesgarzadeh/
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Root build with prerender and verification
+        run: |
+          npm run build:root
+          npm run prerender -- --base=/
+          npm run verify:static -- --base=/
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Production dependency audit
+        run: npm audit --omit=dev
+
+  backend:
+    name: Backend quality, SQLite tests, MySQL integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: ci_portfolio
+          MYSQL_USER: ci_user
+          MYSQL_PASSWORD: ci_password
+          MYSQL_ROOT_PASSWORD: ci_root_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_root_password --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: ci_portfolio
+      DB_USERNAME: ci_user
+      DB_PASSWORD: ci_password
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: gd, exif, fileinfo, pdo_mysql, pdo_sqlite, mbstring, dom, xml, xmlwriter, sqlite3
+          coverage: none
+          tools: composer:v2
+      - name: Install PHP dependencies
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist --no-scripts --no-progress
+      - name: PHP syntax check
+        working-directory: backend
+        run: find src bin tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Composer validation and audit
+        working-directory: backend
+        run: |
+          composer validate --no-check-publish
+          composer audit --locked
+      - name: PHPUnit (SQLite test database)
+        working-directory: backend
+        run: php vendor/bin/phpunit --no-coverage
+      - name: MySQL 8 migrations and CLI integration
+        working-directory: backend
+        run: |
+          php bin/migrate.php
+          php bin/migrate.php
+          php bin/import-baseline-content.php
+          php bin/import-baseline-content.php
+          php bin/export-static-content.php --output=/tmp/ci/blog.json --public-dir=/tmp/ci-public
+      - name: Docker Compose configuration validation
+        run: docker compose config -q

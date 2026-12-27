@@ -958,6 +958,85 @@ Legacy files from the earlier Figma export/shadcn scaffold remain under `src/app
 
 Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `src/assets/`. When adding projects, provide verified descriptions, public links, dimensions, alt text, and a category. When adding a service ID, update both `src/data/services.ts` and the backend allowlist in `backend/config/contact.php`.
 
+## Production Readiness (Phase 9)
+
+### Static release pipeline and prerendering
+
+The GitHub Pages build now supports genuine route-specific HTML prerendering without adding a framework:
+
+```bash
+# 1. With Docker/MySQL running: export current published public content
+docker compose exec -T backend php bin/export-static-content.php
+
+# 2. Production pages build + prerender + verification
+npm run build:static
+# equivalently:
+# npm run build && npm run prerender -- --base=/mohammad.Mesgarzadeh/ && npm run verify:static -- --base=/mohammad.Mesgarzadeh/
+
+# 3. Root/custom-domain build + prerender + verification
+npm run build:static:root
+```
+
+- `scripts/prerender.mjs` serves production `dist/` locally, renders each public route in headless Chromium, and writes route-specific HTML under `dist/{route}/index.html` (including published `/projects/{slug}` and `/blog/{slug}` routes).
+- It reads exported `portfolio.json` and `blog.json` to select published routes only; drafts, archived content, admin routes, and private data are never prerendered.
+- `CHROME_PATH` can point to a Chrome/Chromium binary; the script also checks common names and Playwright's cache. CI uses Google Chrome on the runner.
+- `scripts/verify-static-output.mjs` validates prerendered HTML, unique titles/descriptions/canonicals, indexable robots, H1/content, JSON-LD parsing, referenced assets, sitemap inclusion, robots, and absence of localhost/private values.
+- Existing BrowserRouter routing, `public/404.html`, and base-path handling stay intact. Database-backed export remains an explicit separate step before Vite builds.
+
+### SEO and structured data
+
+Route inventory: `/`, `/about`, `/services`, `/projects`, published `/projects/{slug}`, `/blog`, published `/blog/{slug}`, and `/contact` are prerendered and indexable unless the global SEO setting disables indexing. Admin routes are always noindex and never in the sitemap; missing/unpublished article or project routes render the existing not-found UI with noindex.
+
+- `usePageMeta` applies managed global SEO defaults while preserving per-page title/description overrides, canonical origin/base handling, Open Graph, and Twitter metadata.
+- Structured data is serialized safely (closing script sequences escaped) and includes Person/WebSite (homepage), ProfilePage (About), CreativeWork + BreadcrumbList (projects), and BlogPosting + BreadcrumbList (articles), using only verified data.
+- Sitemap generation includes fixed public routes, published projects, and published blog posts; admin/API/draft/archived routes are excluded and no invented lastmod dates are added. Robots follows the configured indexability setting; the admin SEO screen requires explicit confirmation before saving noindex.
+
+### Security audit and dependency review
+
+- Backend Apache/PHP emits security headers: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and CSP `default-src 'none'; frame-ancestors 'none'`. Static shared hosting headers are provided in `public/.htaccess`; GitHub Pages controls its own response headers.
+- Authentication/session/CSRF/auth-version/rate-limit/upload/reference-protection controls from Phases 4–8 were audited and preserved. No unsafe HTML rendering, arbitrary CSS/JS settings, SVG uploads, or path traversal were introduced.
+- `npm audit --omit=dev`: 0 production vulnerabilities. Full `npm audit` reports one high-severity advisory cluster in transitive dev build tooling `tar@7.5.24` (```tailwindcss/vite -> @tailwindcss/oxide`). No patched 7.x release exists; it is build-only, not shipped to browsers, and `npm audit fix` did not resolve it within the compatible range, so no forced major upgrade was applied.
+- `composer audit --locked`: no advisories.
+
+### Performance and accessibility notes
+
+- Admin routes are lazy-loaded with `React.lazy`/Suspense so Tiptap and CMS code are not in the public initial bundle. Production output currently emits roughly a 657 kB main entry (about 200 kB gzip) and a separate roughly 823 kB admin chunk (about 228 kB gzip) loaded only under `/admin`.
+- Existing WebP project/media variants, self-hosted fonts, image dimensions/aspect ratios, lazy loading, reduced-motion support, skip links, semantic landmarks, and accessible dialogs/forms remain in place.
+- Automated axe-core/Lighthouse tooling was not available in the existing dependency set, so a full automated accessibility score was not produced. Headless browser QA verified route rendering, metadata, base paths, and absence of private data; a manual/automated axe pass should be completed on a real browser before a high-stakes release.
+
+### Docker, Apache, and shared hosting
+
+A clean backend image was rebuilt from the repository Dockerfile and verified with PHP 8.3, Apache, PDO MySQL, GD/WebP, EXIF, fileinfo, Composer dependencies, production PHP settings (`display_errors=0`, upload limits, memory limit), and a recreated container retaining the existing MySQL data volume.
+
+Production Apache configuration: document root is `backend/public`; source/storage originals stay outside the web root; directory listing is disabled; Apache handles rewrite/headers; backend PHP settings disable error display and expose no PHP version. Shared hosting static headers/caching/404 fallback are in `public/.htaccess`.
+
+**Option A — same origin:** serve Vite `dist/` at the public root and host the PHP API in an API subdirectory/subdomain with its document root at `backend/public`. Configure exact CORS origins, HTTPS, `VITE_API_BASE_URL`, and `SESSION_COOKIE_SECURE=true`.
+
+**Option B — separate frontend and API origins:** serve frontend and API on separate HTTPS hosts. Add the exact frontend origin to `CORS_ALLOWED_ORIGINS`, configure cross-site cookie behavior (SameSite=None + Secure if needed), keep CSRF/session flows intact, and point `VITE_API_BASE_URL` at the API origin. Verify cookies on the actual hosting platform.
+
+Shared hosting requirements: Composer install (`composer install --no-dev --optimize-autoloader`), MySQL 8 database, `php bin/migrate.php` and baseline import, writable `backend/storage` outside the public web root, environment variables configured outside the repository, and PHP 8.3 with GD WebP/EXIF/fileinfo/PDO MySQL. GitHub Pages cannot run PHP/MySQL.
+
+### Backup and restore
+
+Backup scripts live in `scripts/` and use an external `BACKUP_DIR` (default `~/.local/share/mm-portfolio-backups`), never the Git repository:
+
+```bash
+BACKUP_DIR=/path/outside/repo scripts/backup-all.sh
+BACKUP_DIR=/path/outside/repo scripts/verify-backup.sh
+scripts/restore-database.sh <db-dump.sql.gz> <target_db>
+scripts/restore-media.sh <media-archive.tar.gz> <target_dir>
+```
+
+- Database dumps use `mysqldump --single-transaction --quick --set-gtid-purged=OFF`, gzip compression, SHA-256 sidecars, and manifest files. Media archives contain only `backend/storage/media`; no `.env` or secrets are included.
+- Live database restore is refused unless `ALLOW_LIVE_RESTORE=1` is explicitly set. Restoration was verified against a temporary database and temporary media directory with matching table counts and media content checks; only temporary targets were removed.
+- Optional cleanup happens only when `BACKUP_RETENTION_DAYS` is explicitly set.
+
+### CI and release checklist
+
+`.github/workflows/ci.yml` runs frontend lint/typecheck/format/tests/builds/prerender/static verification/production audit; backend PHP lint, Composer validate/audit, PHPUnit; MySQL 8 service migrations run twice, baseline import idempotency, and static export CLI; and `docker compose config`. No workflow deploys.
+
+Before release: run all regression checks; export fresh public data; verify JSON/media/sitemap/robots; run `build:static` or `build:static:root` and `verify:static`; inspect metadata/JSON-LD and private-data absence; create and verify an external backup; confirm Docker health (and clean rebuild when infrastructure changes). Deployment remains a human-approved external step.
+
 ## Current behaviour and limitations
 
 - **Contact:** dual mode. Default `mailto` validates and opens a prepared email draft with no server dependency. API mode stores validated inquiries in MySQL through `POST /api/contact` and reports success only after the API confirms it. There is no email notification, SMTP delivery, or automatic reply.

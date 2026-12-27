@@ -5,7 +5,7 @@ RUN apt-get update \
         libpng-dev libjpeg62-turbo-dev libwebp-dev \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" gd exif fileinfo pdo_mysql mbstring pdo_sqlite dom xml xmlwriter \
-    && printf 'upload_max_filesize=6M\npost_max_size=55M\nmemory_limit=256M\n' > /usr/local/etc/php/conf.d/zz-media.ini \
+    && printf 'upload_max_filesize=6M\npost_max_size=55M\nmemory_limit=256M\ndisplay_errors=0\nlog_errors=1\nexpose_php=Off\n' > /usr/local/etc/php/conf.d/zz-media.ini \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 

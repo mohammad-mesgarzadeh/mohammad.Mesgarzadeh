@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowRight, CalendarDays, Clock, RefreshCw } from 'lucide-re
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { absoluteUrl, usePageMeta } from '@/lib/seo'
+import { useStructuredData } from '@/lib/structuredData'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import { cn } from '@/lib/cn'
 import { BlogCard } from './components/BlogCard'
 import { ShareLinks } from './components/ShareLinks'
@@ -33,6 +35,8 @@ export function BlogDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
   const requestSeq = useMemo(() => ({ current: 0 }), [])
+  const { seo, profile, identity } = usePortfolioContent()
+  const origin = seo.canonicalOrigin
 
   const load = useCallback(async () => {
     const seq = ++requestSeq.current
@@ -81,28 +85,46 @@ export function BlogDetailPage() {
     noindex: notFound,
   })
 
-  useEffect(() => {
-    if (!post) {
-      return
-    }
-    const script = document.createElement('script')
-    script.id = 'article-json-ld'
-    script.type = 'application/ld+json'
-    script.textContent = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'BlogPosting',
-      headline: post.title,
-      description: metaDescription,
-      datePublished: post.publishedAt,
-      dateModified: post.updatedAt,
-      author: { '@type': 'Person', name: 'Mohammad Mesgarzadeh' },
-      mainEntityOfPage: absoluteUrl(`/blog/${post.slug}`),
-    })
-    document.head.appendChild(script)
-    return () => {
-      script.remove()
-    }
-  }, [post, metaDescription])
+  useStructuredData(
+    'article-json-ld',
+    post
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: post.title,
+          description: metaDescription,
+          datePublished: post.publishedAt,
+          dateModified: post.updatedAt,
+          image: post.coverImageUrl
+            ? /^https?:\/\//i.test(post.coverImageUrl)
+              ? post.coverImageUrl
+              : absoluteUrl(post.coverImageUrl, origin)
+            : undefined,
+          author: { '@type': 'Person', name: profile.fullName || 'Mohammad Mesgarzadeh' },
+          publisher: { '@type': 'Organization', name: identity.websiteName },
+          mainEntityOfPage: absoluteUrl(`/blog/${post.slug}`, origin),
+        }
+      : null,
+  )
+  useStructuredData(
+    'article-breadcrumb-json-ld',
+    post
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: absoluteUrl('/', origin) },
+            { '@type': 'ListItem', position: 2, name: 'Blog', item: absoluteUrl('/blog', origin) },
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: post.title,
+              item: absoluteUrl(`/blog/${post.slug}`, origin),
+            },
+          ],
+        }
+      : null,
+  )
 
   return (
     <>

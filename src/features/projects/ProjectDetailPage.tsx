@@ -7,7 +7,8 @@ import { Container } from '@/components/ui/Container'
 import { TechTag } from '@/components/ui/TechTag'
 import { projectAccents } from '@/data/projects'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
-import { usePageMeta } from '@/lib/seo'
+import { absoluteUrl, usePageMeta } from '@/lib/seo'
+import { useStructuredData } from '@/lib/structuredData'
 import type { Project, ProjectCategory } from '@/types/content'
 
 function categoryLabel(project: Project, categories: ProjectCategory[]): string {
@@ -24,6 +25,39 @@ function ProjectDetailContent({
   categories: ProjectCategory[]
 }) {
   const accent = projectAccents[project.accent] ?? projectAccents.terracotta
+  const { seo, profile, identity } = usePortfolioContent()
+  const origin = seo.canonicalOrigin
+  const projectUrl = absoluteUrl(`/projects/${project.slug}`, origin)
+
+  useStructuredData('project-json-ld', {
+    '@context': 'https://schema.org',
+    '@type': 'CreativeWork',
+    name: project.title,
+    description: project.description,
+    url: projectUrl,
+    image: project.image
+      ? /^https?:\/\//i.test(project.image)
+        ? project.image
+        : absoluteUrl(project.image, origin)
+      : undefined,
+    sameAs: project.link,
+    keywords: project.technologies,
+    creator: { '@type': 'Person', name: profile.fullName || identity.websiteName },
+  })
+  useStructuredData('project-breadcrumb-json-ld', {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: absoluteUrl('/', origin) },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Projects',
+        item: absoluteUrl('/projects', origin),
+      },
+      { '@type': 'ListItem', position: 3, name: project.title, item: projectUrl },
+    ],
+  })
 
   return (
     <>

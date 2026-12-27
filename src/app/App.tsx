@@ -1,9 +1,12 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Outlet, Route, Routes } from 'react-router'
 import { ThemeProvider } from '@/app/providers'
 import { ScrollToTop } from '@/app/ScrollToTop'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
-import { AdminRoutes } from '@/features/admin/AdminRoutes'
+const AdminRoutes = lazy(() =>
+  import('@/features/admin/AdminRoutes').then((module) => ({ default: module.AdminRoutes })),
+)
 import { AboutPage } from '@/features/about/AboutPage'
 import { BlogDetailPage } from '@/features/blog/BlogDetailPage'
 import { BlogPage } from '@/features/blog/BlogPage'
@@ -61,7 +64,23 @@ export default function App() {
       <BrowserRouter basename={getRouterBasename()}>
         <ScrollToTop />
         <Routes>
-          <Route path="/admin/*" element={<AdminRoutes />} />
+          <Route
+            path="/admin/*"
+            element={
+              <Suspense
+                fallback={
+                  <div
+                    role="status"
+                    className="grid min-h-screen place-items-center bg-paper text-sm text-muted"
+                  >
+                    Loading administration…
+                  </div>
+                }
+              >
+                <AdminRoutes />
+              </Suspense>
+            }
+          />
           <Route element={<PublicLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />

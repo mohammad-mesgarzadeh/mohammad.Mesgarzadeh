@@ -8,15 +8,34 @@ import { Reveal } from '@/components/ui/Reveal'
 import { SectionLabel } from '@/components/ui/SectionLabel'
 import { principles } from '@/data/profile'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
-import { usePageMeta } from '@/lib/seo'
+import { absoluteUrl, usePageMeta } from '@/lib/seo'
+import { useStructuredData } from '@/lib/structuredData'
 
 const focusAreas = ['HTML5', 'CSS3', 'JavaScript', 'TypeScript', 'React', 'Tailwind CSS']
 
 export function AboutPage() {
-  const { profile, socialLinks } = usePortfolioContent()
+  const { profile, socialLinks, seo, identity } = usePortfolioContent()
   const primaryEmail = profile.publicEmail
   const github = socialLinks.find((link) => link.platform === 'github')?.url
   const linkedin = socialLinks.find((link) => link.platform === 'linkedin')?.url
+
+  useStructuredData('profile-page-json-ld', {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    url: absoluteUrl('/about', seo.canonicalOrigin),
+    mainEntity: {
+      '@type': 'Person',
+      name: profile.fullName,
+      jobTitle: profile.professionalTitle,
+      description: profile.shortBio,
+      email: profile.publicEmail ?? undefined,
+      image: profile.avatarUrl ?? undefined,
+      sameAs: socialLinks.filter((link) => link.url.startsWith('http')).map((link) => link.url),
+      worksFor: identity.websiteName
+        ? { '@type': 'Organization', name: identity.websiteName }
+        : undefined,
+    },
+  })
 
   usePageMeta({
     title: 'About',

@@ -355,7 +355,7 @@ export function AdminSeoPage() {
           </p>
           <div className="mt-4 rounded-lg border border-line bg-paper p-4">
             <p className="break-all text-xs text-ink-soft">{searchUrl}</p>
-            <p className="mt-1 line-clamp-2 text-lg font-medium text-[#1a0dab]">
+            <p className="mt-1 line-clamp-2 text-lg font-medium text-accent">
               {defaultTitle || 'Default page title'}
             </p>
             <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-ink-soft">

@@ -512,6 +512,8 @@ export function ArticleEditor({
     content,
     editorProps: {
       attributes: {
+        role: 'textbox',
+        'aria-multiline': 'true',
         'aria-label': 'Article content',
         class: 'focus:outline-none',
       },

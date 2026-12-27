@@ -15,7 +15,6 @@ export function BrandLogo({
     <Link
       to="/"
       onClick={onNavigate}
-      aria-label={`${identity.websiteName} — Home`}
       className="group inline-flex min-w-0 items-center gap-2.5 sm:gap-3"
     >
       {identity.logoUrl ? (
@@ -44,6 +43,7 @@ export function BrandLogo({
         >
           {profile.professionalTitle}
         </span>
+        <span className="sr-only">Home</span>
       </span>
     </Link>
   )

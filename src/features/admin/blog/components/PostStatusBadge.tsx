@@ -9,7 +9,7 @@ const LABELS: Record<PostStatus, string> = {
 
 const CLASSES: Record<PostStatus, string> = {
   draft: 'border-line bg-paper-deep text-ink-soft',
-  published: 'border-forest/25 bg-forest/10 text-forest',
+  published: 'border-forest bg-forest text-forest-ink',
   archived: 'border-line bg-paper text-muted',
 }
 

@@ -19,11 +19,25 @@ function pageTitleFor(pathname: string): string {
   if (pathname === '/admin/messages') {
     return 'Contact Messages'
   }
-  const detailMatch = /^\/admin\/messages\/[^/]+$/.exec(pathname)
-  if (detailMatch) {
+  if (/^\/admin\/messages\/[^/]+$/.test(pathname)) {
     return 'Message details'
   }
-  return 'Not found'
+  const titles: [RegExp, string][] = [
+    [/^\/admin\/posts(\/.*)?$/, 'Articles'],
+    [/^\/admin\/categories$/, 'Categories'],
+    [/^\/admin\/tags$/, 'Tags'],
+    [/^\/admin\/media(\/.*)?$/, 'Media Library'],
+    [/^\/admin\/projects(\/.*)?$/, 'Projects'],
+    [/^\/admin\/services(\/.*)?$/, 'Services'],
+    [/^\/admin\/skills(\/.*)?$/, 'Skills'],
+    [/^\/admin\/skill-categories$/, 'Skill categories'],
+    [/^\/admin\/experience(\/.*)?$/, 'Experience'],
+    [/^\/admin\/profile$/, 'Profile'],
+    [/^\/admin\/settings$/, 'Website Settings'],
+    [/^\/admin\/settings\/seo$/, 'SEO'],
+    [/^\/admin\/account$/, 'Account'],
+  ]
+  return titles.find(([pattern]) => pattern.test(pathname))?.[1] ?? 'Not found'
 }
 
 export function AdminHeader({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
@@ -77,7 +91,6 @@ export function AdminHeader({ onOpenMobileNav }: { onOpenMobileNav: () => void }
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                aria-label="Administrator account menu"
                 className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-line bg-surface px-2 py-1.5 text-left transition-colors hover:border-ink"
               >
                 <span className="grid size-7 place-items-center rounded-full bg-night font-mono text-[10px] font-semibold uppercase text-cream">

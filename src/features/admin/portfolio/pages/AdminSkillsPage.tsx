@@ -288,7 +288,7 @@ export function AdminSkillsPage() {
                           className={cn(
                             'inline-flex border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em]',
                             skill.isActive
-                              ? 'border-forest/25 bg-forest/10 text-forest'
+                              ? 'border-forest bg-forest text-forest-ink'
                               : 'border-line bg-paper text-muted',
                           )}
                         >

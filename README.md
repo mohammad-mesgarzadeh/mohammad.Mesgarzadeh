@@ -1037,6 +1037,35 @@ scripts/restore-media.sh <media-archive.tar.gz> <target_dir>
 
 Before release: run all regression checks; export fresh public data; verify JSON/media/sitemap/robots; run `build:static` or `build:static:root` and `verify:static`; inspect metadata/JSON-LD and private-data absence; create and verify an external backup; confirm Docker health (and clean rebuild when infrastructure changes). Deployment remains a human-approved external step.
 
+## Release Candidate Validation (Phase 10)
+
+### Accessibility audit
+
+Automated axe-core audits were run against the production static build in headless Chromium using WCAG 2.2 AA tags across public routes, project detail, not-found, light/dark themes, mobile viewports, admin login, dashboard, messages, posts/editor, media, projects, services, skills, experience, profile, settings, SEO, and account pages. The initial audit found serious issues (label/visible-name mismatches, admin contrast, and one Tiptap ARIA attribute); these were fixed. The re-run reported **0 WCAG A/AA violations** on all audited pages. Console 401s on the pre-auth login page are expected unauthenticated /api/auth/me checks. This is an automated check, not formal WCAG certification.
+
+### Performance measurements
+
+- Route-level lazy loading now splits public pages as well as the admin/Tiptap bundle.
+- Current pages build: main entry approximately **420 kB raw / 133 kB gzip** (down from ~657 kB / 200 kB), admin chunk ~823 kB raw / 228 kB gzip loaded only under /admin, blog detail/shared highlighting chunk ~166 kB, CSS ~146 kB.
+- Lighthouse against the static production build:
+  - Homepage mobile: performance 59, accessibility 100, best-practices 100, SEO 100; FCP 0.9s, LCP 3.4s, CLS 0.007.
+  - Homepage desktop: performance 79, accessibility 100, best-practices 100, SEO 100; FCP 0.4s, LCP 0.7s, CLS 0, TBT 460ms.
+  - Project detail mobile: performance 51, accessibility 100, best-practices 100, SEO 100; FCP 1.2s, LCP 2.9s, CLS 0.695, TBT 910ms.
+- Mobile performance/CLS targets are not fully met on heavier pages; further animation/layout-shift optimization remains a recommended next step.
+
+### Dependency and security validation
+
+- Investigated tar7.5.24 via npm ls tar: it remains a dependency of tailwindcss/vite -> tailwindcss/oxide with no patched compatible 7.x version; it is build-only and not present in browser bundles. Production npm audit --omit=dev remains **0 vulnerabilities**; Composer audit reports **0 advisories**.
+- Added a local HTTPS reverse-proxy staging simulation (self-signed certificate outside the repo) and verified health, login, session persistence, logout, CSRF rotation, and same-origin proxy behavior. This is local simulation, not browser-trusted public HTTPS.
+- Security regression checks against Docker verified unauthenticated admin rejection, CSRF missing/invalid rejection, CORS allow/deny and preflight behavior, session ID rotation on login, no-store admin responses, SQL-injection probe handling, invalid service rejection, media traversal rejection, SVG upload rejection, export privacy, and single non-duplicated security headers (32/32 checks).
+- Production security headers: X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, and CSP default-src 'none'; frame-ancestors 'none'.
+
+### Backup, CI, and release engineering
+
+- Isolated backup/restore drill rerun: database and media backups passed checksums; restore to a temporary DB matched counts (8 projects, 3 services, 12 skills, 0 experiences, 22 contact messages, 1 administrator, 7 migrations); media file hash verified; live-database restore was refused without explicit opt-in; temporary targets were removed.
+- CI workflow remains non-deploying and least-privilege (contents: read); it runs frontend checks/builds/prerender/static verification, backend lint/Composer/PHPUnit, MySQL 8 service migration/import/export, and Docker Compose validation.
+- scripts/release-check.sh is the safe local release-candidate gate. See RELEASE_CHECKLIST.md and DEPLOYMENT_RUNBOOK.md for release, hosting, rollback, and smoke-test procedures.
+
 ## Current behaviour and limitations
 
 - **Contact:** dual mode. Default `mailto` validates and opens a prepared email draft with no server dependency. API mode stores validated inquiries in MySQL through `POST /api/contact` and reports success only after the API confirms it. There is no email notification, SMTP delivery, or automatic reply.

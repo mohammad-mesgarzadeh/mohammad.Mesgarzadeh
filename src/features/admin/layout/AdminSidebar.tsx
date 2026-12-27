@@ -63,7 +63,6 @@ export function AdminSidebar({
         <Link
           to="/admin/dashboard"
           onClick={onNavigate}
-          aria-label="Admin dashboard home"
           className="flex items-center gap-3 rounded-[var(--radius)] px-2 py-1.5"
         >
           <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius)] bg-accent text-accent-ink">
@@ -80,7 +79,7 @@ export function AdminSidebar({
         </Link>
 
         <nav aria-label="Admin navigation" className="mt-8">
-          <p className="px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-cream/40">
+          <p className="px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-cream/70">
             Workspace
           </p>
           <ul className="mt-2 space-y-1">
@@ -109,7 +108,7 @@ export function AdminSidebar({
             })}
           </ul>
 
-          <p className="mt-8 px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-cream/40">
+          <p className="mt-8 px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-cream/70">
             Session
           </p>
           <button

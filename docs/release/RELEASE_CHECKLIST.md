@@ -12,8 +12,8 @@ Use this checklist before promoting a build outside Capy. Never deploy or push f
 ## Database verification
 
 - [ ] Target MySQL 8 is reachable and credentials are configured outside the repo.
-- [ ] Run `php bin/migrate.php` and confirm idempotency (second run applies 0).
-- [ ] Confirm baseline portfolio content exists (or import once with `php bin/import-baseline-content.php`).
+- [ ] From `backend/`, run `php bin/migrate.php` and confirm idempotency (second run applies 0).
+- [ ] Confirm baseline portfolio content exists (or import once from `backend/` with `php bin/import-baseline-content.php`).
 - [ ] Verify administrators and contact history are intact.
 - [ ] Never run destructive database commands against live data.
 
@@ -26,8 +26,8 @@ Use this checklist before promoting a build outside Capy. Never deploy or push f
 
 ## Static export
 
-- [ ] Run `docker compose exec -T backend php bin/export-static-content.php` (or the shared-host PHP equivalent).
-- [ ] Confirm `blog.json`, `portfolio.json`, `site.json`, media, `sitemap.xml`, and `robots.txt` are fresh.
+- [ ] Run `docker compose exec -T backend php bin/export-static-content.php` (or the shared-host PHP equivalent from `backend/`).
+- [ ] Confirm `frontend/src/data/generated/blog.json`, `frontend/src/data/generated/portfolio.json`, `frontend/src/data/generated/site.json`, `frontend/src/data/generated/media/`, `frontend/public/sitemap.xml`, and `frontend/public/robots.txt` are fresh.
 - [ ] Confirm no drafts, archived entries, admin email, password hashes, session data, or filesystem paths are present.
 
 ## SEO checks

@@ -3,10 +3,6 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
-# Compose requires admin provisioning variables; use inert placeholders only for
-# config/interpolation checks when the caller has not provided them.
-export ADMIN_EMAIL="${ADMIN_EMAIL:-release-check@example.test}"
-export ADMIN_PASSWORD="${ADMIN_PASSWORD:-release-check-placeholder}"
 
 log() { printf '\n[release] %s\n' "$*"; }
 fail() { printf '\n[release] FAILED: %s\n' "$*" >&2; exit 1; }

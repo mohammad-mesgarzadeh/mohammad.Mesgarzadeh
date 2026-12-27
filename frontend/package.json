@@ -117,10 +117,5 @@
     "vite": "6.4.6",
     "vitest": "^4.1.12"
   },
-  "pnpm": {
-    "overrides": {
-      "vite": "6.4.6"
-    }
-  },
   "description": "Personal website and portfolio of Mohammad Mesgarzadeh, Frontend Developer."
 }

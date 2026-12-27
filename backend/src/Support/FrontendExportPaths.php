@@ -38,7 +38,7 @@ final class FrontendExportPaths
             throw new RuntimeException('Frontend root is invalid.');
         }
         $normalized = $path;
-        if (!str_starts_with($normalized, '/') && preg_match('/^[A-Za-z]:[\\\/]/', $normalized) !== 1) {
+        if (!str_starts_with($normalized, '/') && preg_match('#^[A-Za-z]:[\\\\/]#', $normalized) !== 1) {
             $normalized = $root . '/' . ltrim($normalized, '/\\');
         }
         $parent = realpath(dirname($normalized));
@@ -46,7 +46,7 @@ final class FrontendExportPaths
             throw new RuntimeException('Export destination directory does not exist.');
         }
         $absolute = rtrim($parent, '/\\') . DIRECTORY_SEPARATOR . basename($normalized);
-        if ($absolute !== $root && !str_starts_with($absolute, $root . DIRECTORY_SEPARATOR)) {
+        if (!str_starts_with($absolute, $root . DIRECTORY_SEPARATOR)) {
             throw new RuntimeException('Export destination must stay inside the frontend directory.');
         }
         return $absolute;

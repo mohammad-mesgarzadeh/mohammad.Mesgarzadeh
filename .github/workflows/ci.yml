@@ -106,6 +106,3 @@ jobs:
           php bin/export-static-content.php
       - name: Docker Compose configuration validation
         run: docker compose config -q
-        env:
-          ADMIN_EMAIL: ci-placeholder@example.test
-          ADMIN_PASSWORD: ci-placeholder-password

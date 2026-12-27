@@ -29,7 +29,7 @@ services:
       - ./frontend/.prettierignore:/app/.prettierignore
 
     ports:
-      - "4000:5173"
+      - "5173:5173"
 
     depends_on:
       backend:
@@ -40,13 +40,16 @@ services:
       context: ./backend
 
     environment:
-      # Administrator provisioning
+      # Administrator provisioning (optional; used by bin/seed-admin.php)
       ADMIN_NAME: "${ADMIN_NAME:-Mohammad Mesgarzadeh}"
-      ADMIN_EMAIL: "${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}"
-      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}"
+      ADMIN_EMAIL: "${ADMIN_EMAIL:-}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
 
       # CORS
-      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:4000,http://127.0.0.1:4000}"
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}"
+
+      # Static exporter root (bound from ./frontend below)
+      FRONTEND_ROOT: /var/www/frontend
 
       # Database
       DB_HOST: mysql

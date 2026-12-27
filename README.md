@@ -53,7 +53,6 @@ mohammad.Mesgarzadeh/
 │   ├── backup/               backup, verify, restore database/media
 │   └── release-check.sh      local release-candidate gate
 ├── docs/
-│   ├── architecture/
 │   ├── deployment/DEPLOYMENT_RUNBOOK.md
 │   ├── release/RELEASE_CHECKLIST.md
 │   └── guidelines/Guidelines.md
@@ -207,33 +206,35 @@ The backend is a small modular PHP 8.3+ API without a large framework. It uses P
 
 ```text
 backend/
-  frontend/public/
+  public/
     index.php              Front controller / bootstrap
     .htaccess              Apache rewrite to index.php, directory listing off
   config/
     contact.php            Allowed service IDs (kept in sync with frontend/src/data/services.ts)
-  frontend/src/
+  src/
     Core/                  Config, Database, Request, Response, Router, Application, SessionManager, exceptions
-    Controllers/           ContactController, HealthController, AuthController,
-                           AdminDashboardController, AdminMessageController
+    Controllers/           Contact, health, auth, admin, blog, media, and portfolio controllers
     Middleware/            CorsMiddleware, RateLimitMiddleware, AdminAuthMiddleware, CsrfMiddleware
-    Services/              ContactService, RateLimiter, AdminAuthService, result objects
-    Repositories/          ContactRepository, AdminRepository (prepared PDO queries)
-    Validators/            ContactValidator, MessageQueryValidator
-    Support/               Env, ApiResponse, Logger
+    Services/              Contact, rate limiting, auth, CMS content, media, and static export services
+    Repositories/          Prepared PDO repositories for content, admin, media, and contact data
+    Validators/            Request, content, profile, settings, and editor validators
+    Support/               Env, ApiResponse, Logger, exporter path guard
   database/
     migrations/            Ordered SQL migration files
+    seed/                  Baseline portfolio content manifest
   bin/
     migrate.php            Applies pending migrations and records them
     seed-admin.php         Idempotent first-administrator provisioning CLI
+    import-baseline-content.php  One-time baseline content import CLI
+    export-static-content.php    Static blog/portfolio/site/media/sitemap/robots exporter
     healthcheck.php        CLI health probe used by Docker
   tests/                   PHPUnit unit and integration tests
-  storage/logs/            Runtime log directory (ignored except .gitkeep)
+  storage/                 Runtime logs and private media storage (ignored except .gitkeep)
 ```
 
 Request flow for `POST /api/contact`:
 
-1. Apache rewrites the request to `frontend/public/index.php`; the front controller hides PHP errors and loads Composer.
+1. Apache rewrites the request to `backend/public/index.php`; the front controller hides PHP errors and loads Composer.
 2. `Application` assigns a request ID, enforces the body-size limit, and validates the optional `Origin` against CORS settings.
 3. The router matches the method and path and returns JSON errors for unknown routes or wrong methods.
 4. Rate limiting consumes an attempt in the database-backed bucket for the client IP and `contact` scope.
@@ -617,7 +618,8 @@ docker compose exec -T backend php bin/export-static-content.php
 
 # The backend service mounts ./frontend/src/data/generated at /var/www/frontend/src/data/generated,
 # so the export is written directly to frontend/src/data/generated/blog.json on the host.
-# A custom destination can be passed with --output=/path/file.json.
+# Custom destinations (--output, --portfolio-output, --site-output, --media-dir, --public-dir)
+# must resolve inside the frontend root (FRONTEND_ROOT; /var/www/frontend in Docker).
 
 npm --prefix frontend run build        # builds for /mohammad.Mesgarzadeh/
 # or npm --prefix frontend run build:root  for a root/custom-domain deployment
@@ -653,7 +655,7 @@ The reusable `ArticleEditor` component is built with Tiptap (StarterKit, Underli
 | ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------ |
 | `VITE_BLOG_MODE`         | derived                                              | Explicitly `static` or `api`; otherwise derived from API settings. |
 | `VITE_API_BASE_URL`      | empty                                                | API origin for dynamic mode, for example `http://localhost:8080`.  |
-| `BLOG_EXPORT_PATH`       | `frontend/src/data/generated/blog.json` relative to repo root | Backend CLI default output path (overridable with `--output`).     |
+| `BLOG_EXPORT_PATH`       | `<frontend root>/src/data/generated/blog.json` | Relative values resolve inside `FRONTEND_ROOT`; overridable with `--output` (must stay inside the frontend root). |
 | `MAX_POST_REQUEST_BYTES` | `262144`                                             | Larger request limit for `/api/admin/posts` JSON documents only.   |
 
 `MAX_REQUEST_BYTES` still applies to all other endpoints. `MAX_POST_REQUEST_BYTES` must be greater than or equal to it.
@@ -976,19 +978,23 @@ frontend/src/
     layout/            Header, mobile dialog menu, theme toggle, footer
     projects/          Project cards and visual frame
     ui/                Shared presentation primitives
-  data/                Editable site, profile, project, service, skill data and generated/blog.json static export
+  data/                Editable site, profile, project, service, skill data and generated static JSON
   features/            Page sections grouped by route (home, projects, about, blog, admin/blog, ...)
   lib/                 API client, cn helper, theme context, SEO metadata hook
   styles/              Design tokens, base styles, fonts, Tailwind entry
   types/               Content model types
-frontend/public/                Static metadata, favicon, OG cover, sitemap, 404 fallback
-tests/                 Frontend Vitest tests and shared test setup
+frontend/public/       Static metadata, favicon, OG cover, sitemap, robots, media, 404 fallback
+frontend/scripts/      Prerender and static output verification scripts
+frontend/tests/        Frontend Vitest tests and shared test setup
+frontend/legacy-assets/ Preserved legacy assets/theme (unused by the active app)
+frontend/Dockerfile    Frontend development container
 backend/               PHP REST API, migrations, tests, Dockerfile
-docker/                Frontend development Dockerfile
+scripts/               Backup/restore scripts and release-check.sh
+docs/                  Deployment runbook, release checklist, guidelines
 docker-compose.yml     Frontend, backend, MySQL, phpMyAdmin development stack
 ```
 
-Legacy files from the earlier Figma export/shadcn scaffold remain under `frontend/src/app/components/ui`, `frontend/src/app/components/figma`, and root `assets/` for reference. The current app does not import them; they are left untouched and excluded from lint/format where noted in the config files.
+Legacy files from the earlier Figma export/shadcn scaffold remain under `frontend/src/app/components/ui`, `frontend/src/app/components/figma`, and `frontend/legacy-assets/` for reference. The current app does not import them; they are left untouched and excluded from lint/format where noted in the config files.
 
 ## Editing content
 

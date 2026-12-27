@@ -28,16 +28,16 @@ This runbook describes local/reproducible deployment preparation. It contains no
    npm --prefix frontend run verify:static -- --base=/mohammad.Mesgarzadeh/
    ```
 
-4. Review `dist/` for route-specific HTML, metadata, JSON-LD, sitemap, robots, media assets, and no private content.
-5. Publish the reviewed `dist/` output through the approved GitHub Pages workflow/process. Do not push from an unreviewed automation.
+4. Review `frontend/dist/` for route-specific HTML, metadata, JSON-LD, sitemap, robots, media assets, and no private content.
+5. Publish the reviewed `frontend/dist/` output through the approved GitHub Pages workflow/process. Do not push from an unreviewed automation.
 6. Smoke test the deployed base path; note that GitHub Pages cannot execute PHP/MySQL.
 
 ## B. Shared hosting with PHP/MySQL
 
-1. Build static frontend: `npm --prefix frontend run build:root` (or set `VITE_BASE_PATH` to the hosting path) and confirm `verify:static` passes.
-2. Upload `dist/` to the public web root or a subdirectory matching `VITE_BASE_PATH`.
+1. Build static frontend: `npm --prefix frontend run build:root`, `npm --prefix frontend run prerender -- --base=/`, and `npm --prefix frontend run verify:static -- --base=/` (or set `VITE_BASE_PATH` to the hosting path and use the matching base in prerender/verify).
+2. Upload `frontend/dist/` to the public web root or a subdirectory matching `VITE_BASE_PATH`.
 3. Upload the `backend/` application with its document root pointing to `backend/public` (do not expose `src`, `storage`, `vendor`, or `.env`).
-4. On the host, run:
+4. On the host, from the uploaded `backend/` directory, run:
 
    ```bash
    composer install --no-dev --optimize-autoloader

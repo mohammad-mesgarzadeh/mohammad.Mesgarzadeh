@@ -21,41 +21,91 @@ The GitHub Pages deployment remains a static Vite build and uses the safe `mailt
 - ESLint 9 (flat config) + Prettier + Vitest/Testing Library
 - PHPUnit 11
 
-`npm` is the authoritative frontend package manager (`package-lock.json`). Composer is the backend package manager (`backend/composer.lock`). Legacy `pnpm` configuration files are left in place but are not the current install path. Do not add a second frontend lockfile.
+`npm` is the authoritative frontend package manager (`frontend/package-lock.json`). Composer is the backend package manager (`backend/composer.lock`). The obsolete `pnpm-workspace.yaml` is preserved at `legacy/package-manager/pnpm-workspace.yaml` and is not an active workspace file. Do not add a second frontend lockfile.
+
+## Monorepo structure
+
+```text
+mohammad.Mesgarzadeh/
+├── frontend/                 React/Vite application (independent npm package)
+│   ├── src/                  app, components, data, features, lib, styles, types
+│   ├── public/               static public assets, generated media, robots/sitemap
+│   ├── tests/                frontend Vitest tests and setup
+│   ├── scripts/              prerender + static output verification
+│   ├── legacy-assets/        preserved legacy assets/theme (unused by active app)
+│   ├── Dockerfile            frontend development container
+│   ├── index.html
+│   ├── package.json / package-lock.json
+│   ├── vite.config.ts / tsconfig.json / vitest.config.ts
+│   ├── eslint.config.js / postcss.config.mjs
+│   └── .prettierrc / .prettierignore / .dockerignore
+├── backend/                  independent PHP 8.3/MySQL REST API and CMS
+│   ├── src/                  Controllers, Core, Middleware, Repositories, Services, Support, Validators
+│   ├── public/               Apache document root / API front controller
+│   ├── bin/                  migrations, baseline import, static export
+│   ├── database/             migrations and baseline seed
+│   ├── storage/              private logs/media storage
+│   ├── tests/                PHPUnit tests
+│   ├── composer.json / composer.lock
+│   ├── Dockerfile / .dockerignore / phpunit.xml
+│   └── .env.example
+├── scripts/
+│   ├── backup/               backup, verify, restore database/media
+│   └── release-check.sh      local release-candidate gate
+├── docs/
+│   ├── architecture/
+│   ├── deployment/DEPLOYMENT_RUNBOOK.md
+│   ├── release/RELEASE_CHECKLIST.md
+│   └── guidelines/Guidelines.md
+├── .github/workflows/ci.yml
+├── docker-compose.yml
+├── .env.example / .gitignore / .dockerignore
+├── README.md / LICENSE / ATTRIBUTIONS.md
+└── legacy/package-manager/pnpm-workspace.yaml
+```
+
+Frontend and backend are independent applications connected at runtime through the REST API (plus the PHP media delivery route). The static exporter is the only build-time bridge: it reads MySQL content and writes generated JSON/media into `frontend/src/data/generated` and `frontend/public`, which the frontend then builds/prerenders without PHP at runtime.
 
 ## Getting started (frontend)
 
 ```bash
-npm install
-npm run dev
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+PowerShell:
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run dev
 ```
 
 Open the URL printed by Vite. In development the site is served from `/`.
 
 ```bash
-npm run build     # GitHub Pages build, base: /mohammad.Mesgarzadeh/
-npm run preview   # preview the GitHub Pages build
-npm run build:root # root-domain / custom-domain build, base: /
+npm --prefix frontend run build     # GitHub Pages build, base: /mohammad.Mesgarzadeh/
+npm --prefix frontend run preview   # preview the GitHub Pages build
+npm --prefix frontend run build:root # root-domain / custom-domain build, base: /
 ```
 
 ### Scripts
 
 | Script                 | Purpose                                                |
 | ---------------------- | ------------------------------------------------------ |
-| `npm run dev`          | Start Vite development server                          |
-| `npm run build`        | Production build for `/mohammad.Mesgarzadeh/`          |
-| `npm run build:root`   | Production build for `/` (local root or custom domain) |
-| `npm run preview`      | Preview the built GitHub Pages output locally          |
-| `npm run typecheck`    | Run `tsc --noEmit`                                     |
-| `npm run lint`         | Run ESLint across the project                          |
-| `npm run format`       | Format with Prettier                                   |
-| `npm run format:check` | Verify formatting without writing files                |
-| `npm test`             | Run the frontend Vitest suite once                     |
-| `npm run test:watch`   | Run Vitest in watch mode                               |
+| `npm --prefix frontend run dev`          | Start Vite development server                          |
+| `npm --prefix frontend run build`        | Production build for `/mohammad.Mesgarzadeh/`          |
+| `npm --prefix frontend run build:root`   | Production build for `/` (local root or custom domain) |
+| `npm --prefix frontend run preview`      | Preview the built GitHub Pages output locally          |
+| `npm --prefix frontend run typecheck`    | Run `tsc --noEmit`                                     |
+| `npm --prefix frontend run lint`         | Run ESLint across the project                          |
+| `npm --prefix frontend run format`       | Format with Prettier                                   |
+| `npm --prefix frontend run format:check` | Verify formatting without writing files                |
+| `npm --prefix frontend test`             | Run the frontend Vitest suite once                     |
+| `npm --prefix frontend run test:watch`   | Run Vitest in watch mode                               |
 
 ## Contact modes
 
-The contact form supports two modes selected at frontend build/dev time. Common validation, payload formatting, and `mailto:` composition live in `src/features/contact/contactValidation.ts`; all HTTP calls live in the typed client `src/lib/contactApi.ts`.
+The contact form supports two modes selected at frontend build/dev time. Common validation, payload formatting, and `mailto:` composition live in `frontend/src/features/contact/contactValidation.ts`; all HTTP calls live in the typed client `frontend/src/lib/contactApi.ts`.
 
 | Mode     | Selected when                                          | Behaviour                                                                                                                                                                  |
 | -------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -70,7 +120,7 @@ Frontend contact environment variables:
 | `VITE_API_BASE_URL`   | empty    | API origin, for example `http://localhost:8080`; trailing slashes are removed. |
 | `VITE_API_TIMEOUT_MS` | `10000`  | Client timeout, clamped between `1000` and `60000` ms.                         |
 
-These are public build-time values. **Never put secrets, database credentials, or backend-only settings in `VITE_` variables.** `vite.config.ts` loads only `VITE_`-prefixed values, and Docker Compose passes database credentials only to the backend and MySQL services, never to the frontend.
+These are public build-time values. **Never put secrets, database credentials, or backend-only settings in `VITE_` variables.** `frontend/vite.config.ts` loads only `VITE_`-prefixed values, and Docker Compose passes database credentials only to the backend and MySQL services, never to the frontend.
 
 API-mode behaviour:
 
@@ -89,12 +139,12 @@ For local API development without Docker:
 # including http://localhost:5173 (see backend/.env.example)
 
 # terminal 2: frontend in API mode
-VITE_CONTACT_MODE=api VITE_API_BASE_URL=http://localhost:8080 npm run dev
+VITE_CONTACT_MODE=api VITE_API_BASE_URL=http://localhost:8080 npm --prefix frontend run dev
 ```
 
 Restart the Vite dev server after changing contact environment variables. Restart is also required if you place `VITE_` variables in a local `.env` file.
 
-For a static GitHub Pages build, leave `VITE_CONTACT_MODE` unset so the site stays in `mailto` mode. An API-backed build can be produced with leading `VITE_` environment variables at build time, for example `VITE_CONTACT_MODE=api VITE_API_BASE_URL=https://api.example.com npm run build:root`, but GitHub Pages itself cannot execute PHP or MySQL.
+For a static GitHub Pages build, leave `VITE_CONTACT_MODE` unset so the site stays in `mailto` mode. An API-backed build can be produced with leading `VITE_` environment variables at build time, for example `VITE_CONTACT_MODE=api VITE_API_BASE_URL=https://api.example.com npm --prefix frontend run build:root`, but GitHub Pages itself cannot execute PHP or MySQL.
 
 ## Docker development stack
 
@@ -119,7 +169,7 @@ What happens on startup:
 
 - `mysql` initializes or reuses the persistent `mysql_data` volume and waits for its health check.
 - `backend` runs `php bin/migrate.php` and then starts Apache. Migrations are non-destructive and idempotent.
-- `frontend` runs `npm ci` during its image build and starts Vite with `VITE_CONTACT_MODE=api` and `VITE_API_BASE_URL=${DOCKER_API_BASE_URL:-http://localhost:8080}`.
+- `frontend` runs `npm ci` during its frontend-context image build and starts Vite with `VITE_CONTACT_MODE=api` and `VITE_API_BASE_URL=${DOCKER_API_BASE_URL:-http://localhost:8080}`.
 - Source folders are bind-mounted for live editing. Host `node_modules` and `backend/vendor` are not mounted or overwritten.
 - Generated dependency folders and logs remain outside Git.
 
@@ -157,12 +207,12 @@ The backend is a small modular PHP 8.3+ API without a large framework. It uses P
 
 ```text
 backend/
-  public/
+  frontend/public/
     index.php              Front controller / bootstrap
     .htaccess              Apache rewrite to index.php, directory listing off
   config/
-    contact.php            Allowed service IDs (kept in sync with src/data/services.ts)
-  src/
+    contact.php            Allowed service IDs (kept in sync with frontend/src/data/services.ts)
+  frontend/src/
     Core/                  Config, Database, Request, Response, Router, Application, SessionManager, exceptions
     Controllers/           ContactController, HealthController, AuthController,
                            AdminDashboardController, AdminMessageController
@@ -183,7 +233,7 @@ backend/
 
 Request flow for `POST /api/contact`:
 
-1. Apache rewrites the request to `public/index.php`; the front controller hides PHP errors and loads Composer.
+1. Apache rewrites the request to `frontend/public/index.php`; the front controller hides PHP errors and loads Composer.
 2. `Application` assigns a request ID, enforces the body-size limit, and validates the optional `Origin` against CORS settings.
 3. The router matches the method and path and returns JSON errors for unknown routes or wrong methods.
 4. Rate limiting consumes an attempt in the database-backed bucket for the client IP and `contact` scope.
@@ -369,7 +419,7 @@ Requests with an `Origin` header must match an entry in `CORS_ALLOWED_ORIGINS` (
 
 ## Database
 
-Migrations live in `backend/database/migrations/` and are applied in filename order. `bin/migrate.php` creates `schema_migrations` if needed, skips already-recorded files, and runs each SQL file once. Migrations use `CREATE TABLE IF NOT EXISTS` and never drop or recreate existing tables or data. Migration `004_create_blog_tables.sql` adds `categories`, `tags`, `posts`, and `post_tags` as InnoDB/utf8mb4 tables with slug uniqueness and foreign keys. Migration `005_create_media_table.sql` adds the `media` metadata table with unique public/storage tokens, MIME and timestamp indexes, and JSON variant metadata; binaries remain outside MySQL. Migration `006_create_portfolio_tables.sql` adds `project_categories`, `projects`, `services`, `skill_categories`, `skills`, `experiences`, and `content_imports` (InnoDB/utf8mb4, unique slugs/IDs, foreign keys). Migration `007_profile_settings_account.sql` adds `site_profile`, `site_settings`, and `administrators.auth_version` for profile/settings management and session versioning. Articles are never permanently deleted; archiving retains them, deleting a category in use is refused with `409`, and deleting a tag only detaches it from articles.
+Migrations live in `backend/database/migrations/` and are applied in filename order. `bin/migrate.php` creates `schema_migrations` if needed, skips already-recorded files, and runs each SQL file once. Migrations use `CREATE TABLE IF NOT EXISTS` and never drop or recreate existing tables or data. Migration `004_create_blog_tables.sql` adds `categories`, `tags`, `posts`, and `post_tags` as InnoDB/utf8mb4 tables with slug uniqueness and foreign keys. Migration `005_create_media_table.sql` adds the `media` metadata table with unique frontend/public/storage tokens, MIME and timestamp indexes, and JSON variant metadata; binaries remain outside MySQL. Migration `006_create_portfolio_tables.sql` adds `project_categories`, `projects`, `services`, `skill_categories`, `skills`, `experiences`, and `content_imports` (InnoDB/utf8mb4, unique slugs/IDs, foreign keys). Migration `007_profile_settings_account.sql` adds `site_profile`, `site_settings`, and `administrators.auth_version` for profile/settings management and session versioning. Articles are never permanently deleted; archiving retains them, deleting a category in use is refused with `409`, and deleting a tag only detaches it from articles.
 
 Run migrations locally from `backend/`:
 
@@ -435,12 +485,12 @@ Tracks applied migration filenames and UTC application timestamps.
 Frontend:
 
 ```bash
-npm test
-npm run lint
-npm run typecheck
-npm run format:check
-npm run build
-npm run build:root
+npm --prefix frontend test
+npm --prefix frontend run lint
+npm --prefix frontend run typecheck
+npm --prefix frontend run format:check
+npm --prefix frontend run build
+npm --prefix frontend run build:root
 ```
 
 The Vitest + jsdom/Testing Library suite covers default `mailto` mode, mailto draft honesty, form validation, API payloads, confirmed success/error states, server field errors, preserved values, and duplicate-submit prevention, plus admin API-client behavior, login and error states, protected routing, session expiry, logout, dashboard loading/empty/error states, message list search/filter/pagination, message detail actions, and static-mode unavailability. Vitest runs files sequentially so the jsdom suite stays deterministic on slower machines.
@@ -466,9 +516,9 @@ Phase 3 reviewed the Phase 0–2 repository and added targeted hardening plus ru
 | PHP syntax                  | `php -l` on all 36 backend PHP files                                             | Passed                                                                                                                                                                       |
 | Backend test suite          | `php vendor/bin/phpunit` with SQLite                                             | 31 tests, 158 assertions passed                                                                                                                                              |
 | Composer                    | `composer validate --strict`, `composer audit --locked`, optimized autoload dump | Passed; no advisories                                                                                                                                                        |
-| Frontend static checks      | `npm run lint`, `npm run typecheck`, `npm run format:check`                      | Passed                                                                                                                                                                       |
-| Frontend unit tests         | `npm test`                                                                       | 21 tests passed                                                                                                                                                              |
-| Frontend builds             | `npm run build` (Pages base) and `npm run build:root` (root base)                | Passed; expected base paths, no default `localhost:8080` URL, `public/404.html` copied intact                                                                                |
+| Frontend static checks      | `npm --prefix frontend run lint`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run format:check`                      | Passed                                                                                                                                                                       |
+| Frontend unit tests         | `npm --prefix frontend test`                                                                       | 21 tests passed                                                                                                                                                              |
+| Frontend builds             | `npm --prefix frontend run build` (Pages base) and `npm --prefix frontend run build:root` (root base)                | Passed; expected base paths, no default `localhost:8080` URL, `frontend/public/404.html` copied intact                                                                                |
 | Frontend browser regression | Chromium against the Pages build preview                                         | Routes, project details/filters, blog empty state, contact mailto validation, mobile menu, light/dark themes, responsive overflow, keyboard skip link, and axe checks passed |
 | HTTP API smoke tests        | PHP built-in server with SQLite (not Apache/MySQL)                               | 565 checks passed: health, contact persistence, validation/400/403/404/405/413/422/429/500/503 responses, CORS, honeypot, rate-limit `Retry-After`, and log redaction        |
 | Compose configuration       | `docker compose --env-file .env.example config --quiet`                          | Valid; services, ports, healthchecks, mounts, and environment separation inspected statically                                                                                |
@@ -550,12 +600,12 @@ docker compose exec mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYS
 
 ### Content sources and modes
 
-The public blog reads content from one of two sources selected at build/dev time by `src/features/blog/contentSource.ts`:
+The public blog reads content from one of two sources selected at build/dev time by `frontend/src/features/blog/contentSource.ts`:
 
 | Mode     | Selected when                                                                                | Behaviour                                                                                                                                               |
 | -------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `api`    | `VITE_BLOG_MODE=api`, or `VITE_API_BASE_URL` is set, or `VITE_CONTACT_MODE=api` (Docker dev) | Calls the PHP/MySQL endpoints `GET /api/posts`, `/api/posts/{slug}`, `/api/categories`, `/api/tags`.                                                    |
-| `static` | Default for static/GitHub Pages builds                                                       | Imports `src/data/generated/blog.json`; performs search, filtering, sorting, pagination, and related-article matching in the browser. No PHP API calls. |
+| `static` | Default for static/GitHub Pages builds                                                       | Imports `frontend/src/data/generated/blog.json`; performs search, filtering, sorting, pagination, and related-article matching in the browser. No PHP API calls. |
 
 The static JSON file is generated from MySQL by an exporter that includes only published public fields and omits admin, contact, session, and internal columns. The repository ships an empty export so a static build always succeeds and displays an honest empty state until the first article is published.
 
@@ -565,15 +615,15 @@ The static JSON file is generated from MySQL by an exporter that includes only p
 # With the Docker stack running and at least one published article in MySQL:
 docker compose exec -T backend php bin/export-static-content.php
 
-# The backend service mounts ./src/data/generated at /var/www/src/data/generated,
-# so the export is written directly to src/data/generated/blog.json on the host.
+# The backend service mounts ./frontend/src/data/generated at /var/www/frontend/src/data/generated,
+# so the export is written directly to frontend/src/data/generated/blog.json on the host.
 # A custom destination can be passed with --output=/path/file.json.
 
-npm run build        # builds for /mohammad.Mesgarzadeh/
-# or npm run build:root  for a root/custom-domain deployment
+npm --prefix frontend run build        # builds for /mohammad.Mesgarzadeh/
+# or npm --prefix frontend run build:root  for a root/custom-domain deployment
 ```
 
-The exporter now also copies optimized media variants referenced by published articles into `src/data/generated/media/{token}/{variant}.webp` and rewrites those URLs to relative `media/...` paths in the exported JSON. The Vite build copies that generated media folder into `dist/media`, so both the `/mohammad.Mesgarzadeh/` and `/` base paths resolve images through `import.meta.env.BASE_URL`. Only published articles and their referenced media variants are exported; private originals, unused uploads, drafts, archived articles, preview URLs, contact messages, and administrators are never included. The exporter writes both directories atomically.
+The exporter now also copies optimized media variants referenced by published articles into `frontend/src/data/generated/media/{token}/{variant}.webp` and rewrites those URLs to relative `media/...` paths in the exported JSON. The Vite build copies that generated media folder into `frontend/dist/media`, so both the `/mohammad.Mesgarzadeh/` and `/` base paths resolve images through `import.meta.env.BASE_URL`. Only published articles and their referenced media variants are exported; private originals, unused uploads, drafts, archived articles, preview URLs, contact messages, and administrators are never included. The exporter writes both directories atomically.
 
 ### Public blog experience
 
@@ -603,7 +653,7 @@ The reusable `ArticleEditor` component is built with Tiptap (StarterKit, Underli
 | ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------ |
 | `VITE_BLOG_MODE`         | derived                                              | Explicitly `static` or `api`; otherwise derived from API settings. |
 | `VITE_API_BASE_URL`      | empty                                                | API origin for dynamic mode, for example `http://localhost:8080`.  |
-| `BLOG_EXPORT_PATH`       | `src/data/generated/blog.json` relative to repo root | Backend CLI default output path (overridable with `--output`).     |
+| `BLOG_EXPORT_PATH`       | `frontend/src/data/generated/blog.json` relative to repo root | Backend CLI default output path (overridable with `--output`).     |
 | `MAX_POST_REQUEST_BYTES` | `262144`                                             | Larger request limit for `/api/admin/posts` JSON documents only.   |
 
 `MAX_REQUEST_BYTES` still applies to all other endpoints. `MAX_POST_REQUEST_BYTES` must be greater than or equal to it.
@@ -639,7 +689,7 @@ The contact form now uses the CMS service list as its single source of truth in 
 The existing public layout is wrapped by the shared site/portfolio content provider:
 
 - Dynamic mode loads `GET /api/profile/public` and `GET /api/settings/public`.
-- Static mode reads exported `src/data/generated/site.json` without calling PHP.
+- Static mode reads exported `frontend/src/data/generated/site.json` without calling PHP.
 - Header branding/logo, footer description/links/social icons/copyright, hero/about content and avatar, contact details, and social links all consume the same managed values.
 - `usePageMeta` applies global SEO defaults from settings (title, description, OG image/site name, Twitter card, canonical origin, indexability) while preserving per-page overrides, article/project-specific metadata, admin noindex, and not-found noindex. Metadata is upserted without duplicate tags.
 - Favicon is updated from managed settings when loaded.
@@ -652,9 +702,9 @@ The existing public layout is wrapped by the shared site/portfolio content provi
 
 ### Static site export, sitemap, and robots
 
-The existing exporter now also writes `src/data/generated/site.json` atomically alongside `blog.json` and `portfolio.json` using the shared media pass. It contains only the safe public profile, identity, SEO defaults, and social links, with referenced media URLs rewritten to relative static paths.
+The existing exporter now also writes `frontend/src/data/generated/site.json` atomically alongside `blog.json` and `portfolio.json` using the shared media pass. It contains only the safe public profile, identity, SEO defaults, and social links, with referenced media URLs rewritten to relative static paths.
 
-The exporter also regenerates `public/sitemap.xml` and `public/robots.txt`:
+The exporter also regenerates `frontend/public/sitemap.xml` and `frontend/public/robots.txt`:
 
 - Sitemap includes fixed public routes, published projects, and published blog articles; it excludes admin, drafts, archived content, and private endpoints, and adds no invented `lastmod` dates.
 - Robots follows the `indexable` SEO setting: enabled produces `Allow: /` with the canonical sitemap URL; disabled produces `Disallow: /`. The admin UI requires explicit confirmation before saving noindex.
@@ -675,7 +725,7 @@ Phase 7 moves public projects, services, skills, and experience into MySQL while
 
 ### Initial baseline import
 
-The existing content from `src/data/projects.ts`, `services.ts`, and `skills.ts` was extracted into the versioned manifest `backend/database/seed/portfolio-baseline.json`. Existing project/skill images were copied to `public/portfolio/` and `public/skills/` so their visual content is preserved. The manifest contains 3 project categories, 8 projects, 3 services, 3 skill categories, 12 skills, and **0 experiences** (no employment history was fabricated).
+The existing content from `frontend/src/data/projects.ts`, `services.ts`, and `skills.ts` was extracted into the versioned manifest `backend/database/seed/portfolio-baseline.json`. Existing project/skill images were copied to `frontend/public/portfolio/` and `frontend/public/skills/` so their visual content is preserved. The manifest contains 3 project categories, 8 projects, 3 services, 3 skill categories, 12 skills, and **0 experiences** (no employment history was fabricated).
 
 Import command:
 
@@ -699,19 +749,19 @@ The importer runs in a transaction, inserts only missing baseline rows, sets `is
 The public layout is wrapped in `PortfolioContentProvider`:
 
 - **Dynamic API mode:** fetches `/api/projects`, `/api/services`, `/api/skills`, `/api/skill-categories`, and `/api/experiences`. Only published/active/visible records are returned.
-- **Static GitHub Pages mode:** reads exported `src/data/generated/portfolio.json` with the same normalized shape. No PHP requests are made.
+- **Static GitHub Pages mode:** reads exported `frontend/src/data/generated/portfolio.json` with the same normalized shape. No PHP requests are made.
 - Homepage featured projects, projects list/detail, services page/preview, skills section, and the About experience timeline all consume this provider. Unknown project slugs continue to render the existing NotFound page. With zero published experiences, the About page displays an honest empty state.
 
 ### Static portfolio export
 
-The existing `StaticContentExporter` and `bin/export-static-content.php` were extended to write both `src/data/generated/blog.json` and `src/data/generated/portfolio.json` using a single atomic media export pass:
+The existing `StaticContentExporter` and `bin/export-static-content.php` were extended to write both `frontend/src/data/generated/blog.json` and `frontend/src/data/generated/portfolio.json` using a single atomic media export pass:
 
 ```bash
 docker compose exec -T backend php bin/export-static-content.php
-npm run build        # or npm run build:root
+npm --prefix frontend run build        # or npm --prefix frontend run build:root
 ```
 
-The portfolio export includes only published projects, active services, active skills, and published experiences, plus schema version, generated timestamp, project/skill categories, and required media metadata. Drafts, archived entries, inactive services/skills, admin data, contact messages, and private fields are excluded. Referenced project/skill media URLs are rewritten to relative static paths and only their public variants are copied. Baseline project/skill assets are served from Vite `public/` for both `/mohammad.Mesgarzadeh/` and `/` base paths.
+The portfolio export includes only published projects, active services, active skills, and published experiences, plus schema version, generated timestamp, project/skill categories, and required media metadata. Drafts, archived entries, inactive services/skills, admin data, contact messages, and private fields are excluded. Referenced project/skill media URLs are rewritten to relative static paths and only their public variants are copied. Baseline project/skill assets are served from Vite `frontend/public/` for both `/mohammad.Mesgarzadeh/` and `/` base paths.
 
 ### Media Library integration
 
@@ -774,7 +824,7 @@ Deletion protection checks every post (published and unpublished). A referenced 
 
 ### Static GitHub Pages media
 
-The existing `StaticContentExporter` was extended rather than duplicated. On export, it rewrites referenced media URLs in cover images and Tiptap image nodes, emits a `media` metadata array in `blog.json`, and copies only the referenced public variants into the generated media directory. The Vite build copies that folder into `dist/media`; both `/mohammad.Mesgarzadeh/` and `/` base paths were verified with the built static output. No PHP API is called in static mode, and no private originals or unreferenced files are exported.
+The existing `StaticContentExporter` was extended rather than duplicated. On export, it rewrites referenced media URLs in cover images and Tiptap image nodes, emits a `media` metadata array in `blog.json`, and copies only the referenced public variants into the generated media directory. The Vite build copies that folder into `frontend/dist/media`; both `/mohammad.Mesgarzadeh/` and `/` base paths were verified with the built static output. No PHP API is called in static mode, and no private originals or unreferenced files are exported.
 
 ### Docker/PHP requirements
 
@@ -795,7 +845,7 @@ The admin area is a real PHP-session-protected interface for reviewing contact i
 ### Architecture
 
 - **Backend:** `SessionManager`, `AdminRepository`, `AdminAuthService`, `AdminAuthMiddleware`, `CsrfMiddleware`, `AuthController`, `AdminDashboardController`, `AdminMessageController`, and `MessageQueryValidator`. The existing `Router` supports path parameters and `PATCH`.
-- **Frontend:** feature modules under `src/features/admin/`:
+- **Frontend:** feature modules under `frontend/src/features/admin/`:
   - `api/` — single typed fetch client with `credentials: 'include'`, in-memory CSRF handling, and consistent error mapping.
   - `auth/` — auth context/provider, protected route guard, login page, and auth service.
   - `dashboard/` — dashboard hook, stat cards, status distribution, recent inquiries.
@@ -866,9 +916,9 @@ On GitHub Pages the API is not available, so the admin UI does not pretend to wo
 | Real MySQL 8 + HTTP admin integration | Dedicated script against the Docker API, PHP sessions, cookies, CSRF, and MySQL             | 65 checks, 0 failures                                                  |
 | Migration idempotency (MySQL 8)       | `php bin/migrate.php` twice after adding `003_create_administrators.sql`                    | First run applied 1; second applied 0; existing tables/data untouched  |
 | Admin provisioning CLI (MySQL 8)      | `bin/seed-admin.php` twice with env variables, then validation with missing env             | Created once; second run made no changes; missing env exits non-zero   |
-| Frontend unit tests                   | `npm test` (Vitest, 7 files)                                                                | 52 tests passed                                                        |
-| Frontend static checks                | `npm run lint`, `npm run typecheck`, `npm run format:check`                                 | Passed                                                                 |
-| Frontend builds                       | `npm run build` and `npm run build:root`                                                    | Passed                                                                 |
+| Frontend unit tests                   | `npm --prefix frontend test` (Vitest, 7 files)                                                                | 52 tests passed                                                        |
+| Frontend static checks                | `npm --prefix frontend run lint`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run format:check`                                 | Passed                                                                 |
+| Frontend builds                       | `npm --prefix frontend run build` and `npm --prefix frontend run build:root`                                                    | Passed                                                                 |
 | Browser QA (Chromium)                 | Login, dashboard, messages, search, filters, detail, mobile layout, dark theme, public site | Passed with zero failed checks and zero unexpected console/page errors |
 
 ### Administration troubleshooting
@@ -905,22 +955,22 @@ Because rate limiting is per `REMOTE_ADDR`, deployments behind a reverse proxy m
 
 ## Base path and GitHub Pages
 
-`vite.config.ts` resolves the base path from the Vite mode:
+`frontend/vite.config.ts` resolves the base path from the Vite mode:
 
 - `dev` / `root` → `/`
-- default production build (`npm run build`, mode `pages`) → `/mohammad.Mesgarzadeh/`
+- default production build (`npm --prefix frontend run build`, mode `pages`) → `/mohammad.Mesgarzadeh/`
 - `VITE_BASE_PATH` overrides either default at build time (see `.env.example`)
 
-Because this is a client-side SPA on GitHub Pages without per-route HTML files, `public/404.html` catches direct deep-link requests and redirects them to the site entry with the original path, query, and hash preserved. A small inline script in `index.html` restores the URL before React starts. When the base path changes, keep the base constant in `public/404.html` in sync with `vite.config.ts`.
+Because this is a client-side SPA on GitHub Pages without per-route HTML files, `frontend/public/404.html` catches direct deep-link requests and redirects them to the site entry with the original path, query, and hash preserved. A small inline script in `index.html` restores the URL before React starts. When the base path changes, keep the base constant in `frontend/public/404.html` in sync with `frontend/vite.config.ts`.
 
-This fallback works for people and preserves shareable URLs, but deep links still receive GitHub Pages' 404 HTTP status until static per-route HTML or prerendering is added in a later phase. Search engines should therefore be treated as primarily indexing the home page for now. `public/sitemap.xml`, canonical links in `index.html` / `src/lib/seo.ts`, and `public/404.html` all use `https://mohammad-mesgarzadeh.github.io/mohammad.Mesgarzadeh`; update them together if a custom domain is adopted.
+This fallback works for people and preserves shareable URLs, but deep links still receive GitHub Pages' 404 HTTP status until static per-route HTML or prerendering is added in a later phase. Search engines should therefore be treated as primarily indexing the home page for now. `frontend/public/sitemap.xml`, canonical links in `index.html` / `frontend/src/lib/seo.ts`, and `frontend/public/404.html` all use `https://mohammad-mesgarzadeh.github.io/mohammad.Mesgarzadeh`; update them together if a custom domain is adopted.
 
-`public/.nojekyll` is included so GitHub Pages serves the built assets as-is.
+`frontend/public/.nojekyll` is included so GitHub Pages serves the built assets as-is.
 
 ## Structure
 
 ```text
-src/
+frontend/src/
   app/                 App shell, routes, providers, scroll restoration
   components/
     layout/            Header, mobile dialog menu, theme toggle, footer
@@ -931,32 +981,32 @@ src/
   lib/                 API client, cn helper, theme context, SEO metadata hook
   styles/              Design tokens, base styles, fonts, Tailwind entry
   types/               Content model types
-public/                Static metadata, favicon, OG cover, sitemap, 404 fallback
+frontend/public/                Static metadata, favicon, OG cover, sitemap, 404 fallback
 tests/                 Frontend Vitest tests and shared test setup
 backend/               PHP REST API, migrations, tests, Dockerfile
 docker/                Frontend development Dockerfile
 docker-compose.yml     Frontend, backend, MySQL, phpMyAdmin development stack
 ```
 
-Legacy files from the earlier Figma export/shadcn scaffold remain under `src/app/components/ui`, `src/app/components/figma`, and root `assets/` for reference. The current app does not import them; they are left untouched and excluded from lint/format where noted in the config files.
+Legacy files from the earlier Figma export/shadcn scaffold remain under `frontend/src/app/components/ui`, `frontend/src/app/components/figma`, and root `assets/` for reference. The current app does not import them; they are left untouched and excluded from lint/format where noted in the config files.
 
 ## Editing content
 
-- **Site details, navigation, links:** `src/data/site.ts`
-- **Bio, principles, workspace image:** `src/data/profile.ts`
-- **Projects, categories, accent colours, screenshots:** `src/data/projects.ts`
-- **Services and process steps:** `src/data/services.ts` (service IDs are also listed in `backend/config/contact.php`)
-- **Skills and logos:** `src/data/skills.ts`
+- **Site details, navigation, links:** `frontend/src/data/site.ts`
+- **Bio, principles, workspace image:** `frontend/src/data/profile.ts`
+- **Projects, categories, accent colours, screenshots:** `frontend/src/data/projects.ts`
+- **Services and process steps:** `frontend/src/data/services.ts` (service IDs are also listed in `backend/config/contact.php`)
+- **Skills and logos:** `frontend/src/data/skills.ts`
 - **Default metadata and structured data:** `index.html`
-- **Per-route title/description/canonical updates:** `src/lib/seo.ts` and `usePageMeta` calls in each page
-- **Social preview image:** `public/og-cover.png` (1200 × 630 PNG)
-- **Contact form rules/copy:** `src/features/contact/contactValidation.ts`, `src/features/contact/ContactPage.tsx`, `src/lib/contactApi.ts`
+- **Per-route title/description/canonical updates:** `frontend/src/lib/seo.ts` and `usePageMeta` calls in each page
+- **Social preview image:** `frontend/public/og-cover.png` (1200 × 630 PNG)
+- **Contact form rules/copy:** `frontend/src/features/contact/contactValidation.ts`, `frontend/src/features/contact/ContactPage.tsx`, `frontend/src/lib/contactApi.ts`
 - **Contact API rules:** `backend/config/contact.php`, `backend/src/Validators/ContactValidator.php`
-- **Blog articles, categories, tags:** managed in the admin area (`/admin/posts`, `/admin/categories`, `/admin/tags`); re-export `src/data/generated/blog.json` before a static build
-- **Blog editor and validation limits:** `src/features/admin/blog/components/ArticleEditor.tsx`, `backend/src/Validators/PostValidator.php`, `backend/src/Validators/EditorContentValidator.php`
-- **Media library images/metadata:** managed at `/admin/media`; runtime files live in `backend/storage/media/` and generated static copies in `src/data/generated/media/`
+- **Blog articles, categories, tags:** managed in the admin area (`/admin/posts`, `/admin/categories`, `/admin/tags`); re-export `frontend/src/data/generated/blog.json` before a static build
+- **Blog editor and validation limits:** `frontend/src/features/admin/blog/components/ArticleEditor.tsx`, `backend/src/Validators/PostValidator.php`, `backend/src/Validators/EditorContentValidator.php`
+- **Media library images/metadata:** managed at `/admin/media`; runtime files live in `backend/storage/media/` and generated static copies in `frontend/src/data/generated/media/`
 
-Project screenshots live in `src/assets/Portfolio/` and the workspace photo in `src/assets/`. When adding projects, provide verified descriptions, public links, dimensions, alt text, and a category. When adding a service ID, update both `src/data/services.ts` and the backend allowlist in `backend/config/contact.php`.
+Project screenshots live in `frontend/src/assets/Portfolio/` and the workspace photo in `frontend/src/assets/`. When adding projects, provide verified descriptions, public links, dimensions, alt text, and a category. When adding a service ID, update both `frontend/src/data/services.ts` and the backend allowlist in `backend/config/contact.php`.
 
 ## Production Readiness (Phase 9)
 
@@ -969,19 +1019,19 @@ The GitHub Pages build now supports genuine route-specific HTML prerendering wit
 docker compose exec -T backend php bin/export-static-content.php
 
 # 2. Production pages build + prerender + verification
-npm run build:static
+npm --prefix frontend run build:static
 # equivalently:
-# npm run build && npm run prerender -- --base=/mohammad.Mesgarzadeh/ && npm run verify:static -- --base=/mohammad.Mesgarzadeh/
+# npm --prefix frontend run build && npm --prefix frontend run prerender -- --base=/mohammad.Mesgarzadeh/ && npm --prefix frontend run verify:static -- --base=/mohammad.Mesgarzadeh/
 
 # 3. Root/custom-domain build + prerender + verification
-npm run build:static:root
+npm --prefix frontend run build:static:root
 ```
 
-- `scripts/prerender.mjs` serves production `dist/` locally, renders each public route in headless Chromium, and writes route-specific HTML under `dist/{route}/index.html` (including published `/projects/{slug}` and `/blog/{slug}` routes).
+- `frontend/scripts/prerender.mjs` serves production `frontend/dist/` locally, renders each public route in headless Chromium, and writes route-specific HTML under `frontend/dist/{route}/index.html` (including published `/projects/{slug}` and `/blog/{slug}` routes).
 - It reads exported `portfolio.json` and `blog.json` to select published routes only; drafts, archived content, admin routes, and private data are never prerendered.
 - `CHROME_PATH` can point to a Chrome/Chromium binary; the script also checks common names and Playwright's cache. CI uses Google Chrome on the runner.
-- `scripts/verify-static-output.mjs` validates prerendered HTML, unique titles/descriptions/canonicals, indexable robots, H1/content, JSON-LD parsing, referenced assets, sitemap inclusion, robots, and absence of localhost/private values.
-- Existing BrowserRouter routing, `public/404.html`, and base-path handling stay intact. Database-backed export remains an explicit separate step before Vite builds.
+- `frontend/scripts/verify-static-output.mjs` validates prerendered HTML, unique titles/descriptions/canonicals, indexable robots, H1/content, JSON-LD parsing, referenced assets, sitemap inclusion, robots, and absence of localhost/private values.
+- Existing BrowserRouter routing, `frontend/public/404.html`, and base-path handling stay intact. Database-backed export remains an explicit separate step before Vite builds.
 
 ### SEO and structured data
 
@@ -993,7 +1043,7 @@ Route inventory: `/`, `/about`, `/services`, `/projects`, published `/projects/{
 
 ### Security audit and dependency review
 
-- Backend Apache/PHP emits security headers: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and CSP `default-src 'none'; frame-ancestors 'none'`. Static shared hosting headers are provided in `public/.htaccess`; GitHub Pages controls its own response headers.
+- Backend Apache/PHP emits security headers: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and CSP `default-src 'none'; frame-ancestors 'none'`. Static shared hosting headers are provided in `frontend/public/.htaccess`; GitHub Pages controls its own response headers.
 - Authentication/session/CSRF/auth-version/rate-limit/upload/reference-protection controls from Phases 4–8 were audited and preserved. No unsafe HTML rendering, arbitrary CSS/JS settings, SVG uploads, or path traversal were introduced.
 - `npm audit --omit=dev`: 0 production vulnerabilities. Full `npm audit` reports one high-severity advisory cluster in transitive dev build tooling `tar@7.5.24` (```tailwindcss/vite -> @tailwindcss/oxide`). No patched 7.x release exists; it is build-only, not shipped to browsers, and `npm audit fix` did not resolve it within the compatible range, so no forced major upgrade was applied.
 - `composer audit --locked`: no advisories.
@@ -1008,9 +1058,9 @@ Route inventory: `/`, `/about`, `/services`, `/projects`, published `/projects/{
 
 A clean backend image was rebuilt from the repository Dockerfile and verified with PHP 8.3, Apache, PDO MySQL, GD/WebP, EXIF, fileinfo, Composer dependencies, production PHP settings (`display_errors=0`, upload limits, memory limit), and a recreated container retaining the existing MySQL data volume.
 
-Production Apache configuration: document root is `backend/public`; source/storage originals stay outside the web root; directory listing is disabled; Apache handles rewrite/headers; backend PHP settings disable error display and expose no PHP version. Shared hosting static headers/caching/404 fallback are in `public/.htaccess`.
+Production Apache configuration: document root is `backend/public`; source/storage originals stay outside the web root; directory listing is disabled; Apache handles rewrite/headers; backend PHP settings disable error display and expose no PHP version. Shared hosting static headers/caching/404 fallback are in `frontend/public/.htaccess`.
 
-**Option A — same origin:** serve Vite `dist/` at the public root and host the PHP API in an API subdirectory/subdomain with its document root at `backend/public`. Configure exact CORS origins, HTTPS, `VITE_API_BASE_URL`, and `SESSION_COOKIE_SECURE=true`.
+**Option A — same origin:** serve Vite `frontend/dist/` at the public root and host the PHP API in an API subdirectory/subdomain with its document root at `backend/public`. Configure exact CORS origins, HTTPS, `VITE_API_BASE_URL`, and `SESSION_COOKIE_SECURE=true`.
 
 **Option B — separate frontend and API origins:** serve frontend and API on separate HTTPS hosts. Add the exact frontend origin to `CORS_ALLOWED_ORIGINS`, configure cross-site cookie behavior (SameSite=None + Secure if needed), keep CSRF/session flows intact, and point `VITE_API_BASE_URL` at the API origin. Verify cookies on the actual hosting platform.
 
@@ -1021,10 +1071,10 @@ Shared hosting requirements: Composer install (`composer install --no-dev --opti
 Backup scripts live in `scripts/` and use an external `BACKUP_DIR` (default `~/.local/share/mm-portfolio-backups`), never the Git repository:
 
 ```bash
-BACKUP_DIR=/path/outside/repo scripts/backup-all.sh
-BACKUP_DIR=/path/outside/repo scripts/verify-backup.sh
-scripts/restore-database.sh <db-dump.sql.gz> <target_db>
-scripts/restore-media.sh <media-archive.tar.gz> <target_dir>
+BACKUP_DIR=/path/outside/repo scripts/backup/backup-all.sh
+BACKUP_DIR=/path/outside/repo scripts/backup/verify-backup.sh
+scripts/backup/restore-database.sh <db-dump.sql.gz> <target_db>
+scripts/backup/restore-media.sh <media-archive.tar.gz> <target_dir>
 ```
 
 - Database dumps use `mysqldump --single-transaction --quick --set-gtid-purged=OFF`, gzip compression, SHA-256 sidecars, and manifest files. Media archives contain only `backend/storage/media`; no `.env` or secrets are included.
@@ -1064,7 +1114,7 @@ Automated axe-core audits were run against the production static build in headle
 
 - Isolated backup/restore drill rerun: database and media backups passed checksums; restore to a temporary DB matched counts (8 projects, 3 services, 12 skills, 0 experiences, 22 contact messages, 1 administrator, 7 migrations); media file hash verified; live-database restore was refused without explicit opt-in; temporary targets were removed.
 - CI workflow remains non-deploying and least-privilege (contents: read); it runs frontend checks/builds/prerender/static verification, backend lint/Composer/PHPUnit, MySQL 8 service migration/import/export, and Docker Compose validation.
-- scripts/release-check.sh is the safe local release-candidate gate. See RELEASE_CHECKLIST.md and DEPLOYMENT_RUNBOOK.md for release, hosting, rollback, and smoke-test procedures.
+- scripts/release-check.sh is the safe local release-candidate gate. See docs/release/RELEASE_CHECKLIST.md and docs/deployment/DEPLOYMENT_RUNBOOK.md for release, hosting, rollback, and smoke-test procedures.
 
 ## Current behaviour and limitations
 
@@ -1093,17 +1143,17 @@ Automated axe-core audits were run against the production static build in headle
 - **Docker password/login issues in phpMyAdmin:** use the `MYSQL_USER`/`MYSQL_PASSWORD` (or root) from `.env`; server is `mysql`.
 - **Lost database data after cleanup:** `docker compose down -v` removed the MySQL volume. Data is not recoverable without a database backup.
 - **Admin login or CSRF issues:** see [Administration troubleshooting](#administration-troubleshooting). Never expose `ADMIN_*` values through `VITE_*` variables or commit `.env`.
-- **Static blog shows "No published articles yet":** the static build uses `src/data/generated/blog.json`. Publish articles, run `docker compose exec -T backend php bin/export-static-content.php`, then rebuild. In Docker dev mode `VITE_BLOG_MODE`/`VITE_CONTACT_MODE=api` keeps the blog dynamic.
+- **Static blog shows "No published articles yet":** the static build uses `frontend/src/data/generated/blog.json`. Publish articles, run `docker compose exec -T backend php bin/export-static-content.php`, then rebuild. In Docker dev mode `VITE_BLOG_MODE`/`VITE_CONTACT_MODE=api` keeps the blog dynamic.
 - **Blog changes not visible after publish in static mode:** static mode never calls the API, so re-run the exporter and rebuild/redeploy. In dynamic mode, ensure the backend is reachable at `VITE_API_BASE_URL`.
 - **`413 payload_too_large` when saving long articles:** increase `MAX_POST_REQUEST_BYTES` (and make sure it is at least `MAX_REQUEST_BYTES`); content JSON is validated against server limits.
 - **`409 category_in_use` deleting a category:** reassign its articles to another category or none before deleting; archiving articles does not remove their category.
 - **Upload rejected or `413 payload_too_large`:** verify `MEDIA_MAX_FILE_BYTES`, `MEDIA_MAX_BATCH_BYTES`, PHP `upload_max_filesize`/`post_max_size`, and that the image is JPEG/PNG/WebP within the configured dimensions/pixel limits.
 - **WebP/GD processing unavailable:** rebuild the backend image so PHP GD is compiled with `--with-webp` and EXIF support; check `docker compose exec -T backend php -r 'var_dump(function_exists("imagewebp"));'`.
 - **Media image does not load in admin preview:** ensure `VITE_API_BASE_URL` points at the backend origin and that `GET /media/{token}/variant` is reachable; media URLs are stored root-relative and resolved against the API base in dynamic mode.
-- **Portfolio content missing after migration:** run `docker compose exec -T backend php bin/import-baseline-content.php`; a second run should report `skipped` by design. If images are missing, confirm `public/portfolio` and `public/skills` are present and rebuild.
-- **Static portfolio content stale:** run `docker compose exec -T backend php bin/export-static-content.php` before `npm run build`/`npm run build:root`.
+- **Portfolio content missing after migration:** run `docker compose exec -T backend php bin/import-baseline-content.php`; a second run should report `skipped` by design. If images are missing, confirm `frontend/public/portfolio` and `frontend/public/skills` are present and rebuild.
+- **Static portfolio content stale:** run `docker compose exec -T backend php bin/export-static-content.php` before `npm --prefix frontend run build`/`npm --prefix frontend run build:root`.
 - **Service cannot be deleted or its ID changed:** this is intentional; service identifiers are stable because contact inquiries reference them. Deactivate the service instead.
-- **Static blog images missing after build:** run the exporter before `npm run build`; verify `src/data/generated/media` exists and `dist/media` contains the referenced token folders, and rebuild for the selected base path.
+- **Static blog images missing after build:** run the exporter before `npm --prefix frontend run build`; verify `frontend/src/data/generated/media` exists and `frontend/dist/media` contains the referenced token folders, and rebuild for the selected base path.
 - **Formatting check fails on generated files:** ensure `node_modules`, `dist`, `backend/vendor`, logs, and `backend/composer.lock` remain ignored as configured in `.prettierignore`.
 
 ## Deferred to later phases

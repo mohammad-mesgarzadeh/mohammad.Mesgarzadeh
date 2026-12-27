@@ -1,8 +1,8 @@
 services:
   frontend:
     build:
-      context: .
-      dockerfile: docker/frontend/Dockerfile
+      context: ./frontend
+      dockerfile: Dockerfile
 
     working_dir: /app
 
@@ -14,19 +14,19 @@ services:
       VITE_BASE_PATH: /
 
     volumes:
-      - ./src:/app/src
-      - ./public:/app/public
-      - ./index.html:/app/index.html
-      - ./vite.config.ts:/app/vite.config.ts
-      - ./tsconfig.json:/app/tsconfig.json
-      - ./package.json:/app/package.json
-      - ./package-lock.json:/app/package-lock.json
-      - ./postcss.config.mjs:/app/postcss.config.mjs
-      - ./tests:/app/tests
-      - ./vitest.config.ts:/app/vitest.config.ts
-      - ./eslint.config.js:/app/eslint.config.js
-      - ./.prettierrc:/app/.prettierrc
-      - ./.prettierignore:/app/.prettierignore
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.ts:/app/vite.config.ts
+      - ./frontend/tsconfig.json:/app/tsconfig.json
+      - ./frontend/package.json:/app/package.json
+      - ./frontend/package-lock.json:/app/package-lock.json
+      - ./frontend/postcss.config.mjs:/app/postcss.config.mjs
+      - ./frontend/tests:/app/tests
+      - ./frontend/vitest.config.ts:/app/vitest.config.ts
+      - ./frontend/eslint.config.js:/app/eslint.config.js
+      - ./frontend/.prettierrc:/app/.prettierrc
+      - ./frontend/.prettierignore:/app/.prettierignore
 
     ports:
       - "4000:5173"
@@ -97,7 +97,8 @@ services:
       - ./backend/config:/var/www/backend/config
       - ./backend/database:/var/www/backend/database
       - ./backend/bin:/var/www/backend/bin
-      - ./src/data/generated:/var/www/src/data/generated
+      - ./frontend/src/data/generated:/var/www/frontend/src/data/generated
+      - ./frontend/public:/var/www/frontend/public
       - ./backend/tests:/var/www/backend/tests
       - ./backend/phpunit.xml:/var/www/backend/phpunit.xml
       - ./backend/composer.json:/var/www/backend/composer.json

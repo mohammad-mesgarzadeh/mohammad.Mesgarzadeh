@@ -7,7 +7,7 @@ if [[ $# -ne 2 ]]; then
 fi
 DUMP_FILE="$1"
 TARGET_DB="$2"
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 if [[ ! -f "$DUMP_FILE" ]]; then
   echo "Dump file not found: $DUMP_FILE" >&2

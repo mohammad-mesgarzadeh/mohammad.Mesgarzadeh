@@ -1,12 +1,15 @@
 # dependencies
 node_modules
+frontend/node_modules
 
 # production
 dist
+frontend/dist
 
 # env files
 .env
 .env.*
+**/.env.local
 
 # logs
 npm-debug.log*
@@ -22,6 +25,12 @@ yarn-error.log*
 # local env files (keep example)
 !.env.example
 
+# frontend
+frontend/.vite
+frontend/coverage
+playwright-report
+test-results
+
 # backend
 backend/vendor
 backend/.env
@@ -29,8 +38,15 @@ backend/storage/logs/*
 !backend/storage/logs/.gitkeep
 backend/storage/media/*
 !backend/storage/media/.gitkeep
-src/data/generated/media/
-src/data/generated/media.*.tmp-*
 backend/.phpunit.cache
 backend/.phpunit.result.cache
 !backend/.env.example
+
+# generated build output kept out of git
+frontend/src/data/generated/media/
+frontend/src/data/generated/media.*.tmp-*
+
+# local backups and QA artifacts (backups normally live outside repo)
+backups/
+playwright-report/
+test-results/

@@ -23,9 +23,9 @@ This runbook describes local/reproducible deployment preparation. It contains no
 3. Build and prerender for the GitHub Pages base path:
 
    ```bash
-   npm run build
-   npm run prerender -- --base=/mohammad.Mesgarzadeh/
-   npm run verify:static -- --base=/mohammad.Mesgarzadeh/
+   npm --prefix frontend run build
+   npm --prefix frontend run prerender -- --base=/mohammad.Mesgarzadeh/
+   npm --prefix frontend run verify:static -- --base=/mohammad.Mesgarzadeh/
    ```
 
 4. Review `dist/` for route-specific HTML, metadata, JSON-LD, sitemap, robots, media assets, and no private content.
@@ -34,7 +34,7 @@ This runbook describes local/reproducible deployment preparation. It contains no
 
 ## B. Shared hosting with PHP/MySQL
 
-1. Build static frontend: `npm run build:root` (or set `VITE_BASE_PATH` to the hosting path) and confirm `verify:static` passes.
+1. Build static frontend: `npm --prefix frontend run build:root` (or set `VITE_BASE_PATH` to the hosting path) and confirm `verify:static` passes.
 2. Upload `dist/` to the public web root or a subdirectory matching `VITE_BASE_PATH`.
 3. Upload the `backend/` application with its document root pointing to `backend/public` (do not expose `src`, `storage`, `vendor`, or `.env`).
 4. On the host, run:
@@ -62,8 +62,8 @@ This runbook describes local/reproducible deployment preparation. It contains no
 ## Backup and restore (any deployment)
 
 ```bash
-BACKUP_DIR=/external/path scripts/backup-all.sh
-BACKUP_DIR=/external/path scripts/verify-backup.sh
+BACKUP_DIR=/external/path scripts/backup/backup-all.sh
+BACKUP_DIR=/external/path scripts/backup/verify-backup.sh
 ```
 
 For recovery, restore to an explicit target database/media directory first; never restore over live data without a reviewed plan and pre-restore backup. The restore scripts refuse live database overwrite unless `ALLOW_LIVE_RESTORE=1` is explicitly set.

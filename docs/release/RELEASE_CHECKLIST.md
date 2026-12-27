@@ -19,8 +19,8 @@ Use this checklist before promoting a build outside Capy. Never deploy or push f
 
 ## Backup verification
 
-- [ ] Run `BACKUP_DIR=/external/path scripts/backup-all.sh`.
-- [ ] Run `BACKUP_DIR=/external/path scripts/verify-backup.sh`.
+- [ ] Run `BACKUP_DIR=/external/path scripts/backup/backup-all.sh`.
+- [ ] Run `BACKUP_DIR=/external/path scripts/backup/verify-backup.sh`.
 - [ ] Confirm manifest, SHA-256 files, and restrictive permissions.
 - [ ] Confirm environment secrets are backed up separately in a secure secret store, never in the archive.
 
@@ -32,8 +32,8 @@ Use this checklist before promoting a build outside Capy. Never deploy or push f
 
 ## SEO checks
 
-- [ ] Run `npm run build` + `npm run prerender -- --base=/mohammad.Mesgarzadeh/` + `npm run verify:static -- --base=/mohammad.Mesgarzadeh/` for GitHub Pages.
-- [ ] Run the same with `npm run build:root` and `--base=/` for root/custom domains.
+- [ ] Run `npm --prefix frontend run build` + `npm --prefix frontend run prerender -- --base=/mohammad.Mesgarzadeh/` + `npm --prefix frontend run verify:static -- --base=/mohammad.Mesgarzadeh/` for GitHub Pages.
+- [ ] Run the same with `npm --prefix frontend run build:root` and `--base=/` for root/custom domains.
 - [ ] Inspect a sample of titles, descriptions, canonical URLs, Open Graph/Twitter tags, and JSON-LD.
 - [ ] Confirm sitemap includes all published public routes and excludes admin/drafts; robots matches the indexability setting.
 

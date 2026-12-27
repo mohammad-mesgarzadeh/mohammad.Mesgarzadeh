@@ -3,6 +3,10 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
+# Compose requires admin provisioning variables; use inert placeholders only for
+# config/interpolation checks when the caller has not provided them.
+export ADMIN_EMAIL="${ADMIN_EMAIL:-release-check@example.test}"
+export ADMIN_PASSWORD="${ADMIN_PASSWORD:-release-check-placeholder}"
 
 log() { printf '\n[release] %s\n' "$*"; }
 fail() { printf '\n[release] FAILED: %s\n' "$*" >&2; exit 1; }
@@ -15,10 +19,10 @@ if [[ -n "$(git status --porcelain)" ]]; then
 fi
 
 log "Frontend static checks"
-npm run lint
-npm run typecheck
-npm run format:check
-npm test
+npm --prefix frontend run lint
+npm --prefix frontend run typecheck
+npm --prefix frontend run format:check
+npm --prefix frontend test
 
 log "Backend checks (Docker)"
 if docker compose ps --status running --format '{{.Service}}' | grep -qx backend; then
@@ -41,18 +45,18 @@ else
 fi
 
 log "Pages build, prerender, and verification"
-npm run build
-npm run prerender -- --base=/mohammad.Mesgarzadeh/
-npm run verify:static -- --base=/mohammad.Mesgarzadeh/
+npm --prefix frontend run build
+npm --prefix frontend run prerender -- --base=/mohammad.Mesgarzadeh/
+npm --prefix frontend run verify:static -- --base=/mohammad.Mesgarzadeh/
 
 log "Root build, prerender, and verification"
-npm run build:root
-npm run prerender -- --base=/
-npm run verify:static -- --base=/
+npm --prefix frontend run build:root
+npm --prefix frontend run prerender -- --base=/
+npm --prefix frontend run verify:static -- --base=/
 
 log "Dependency audits"
-npm audit --omit=dev
-if ! npm audit >/dev/null 2>&1; then
+npm --prefix frontend audit --omit=dev
+if ! npm --prefix frontend audit >/dev/null 2>&1; then
   echo "NOTE: full npm audit reports the documented development-only transitive advisory; see README dependency audit section."
 fi
 

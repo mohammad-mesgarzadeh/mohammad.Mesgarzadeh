@@ -22,6 +22,7 @@ use App\Services\ProfileService;
 use App\Services\SettingsService;
 use App\Services\StaticContentExporter;
 use App\Services\StaticMediaExporter;
+use App\Support\FrontendExportPaths;
 use App\Validators\ProfileValidator;
 use App\Validators\SettingsValidator;
 use App\Validators\SocialLinksValidator;
@@ -50,12 +51,14 @@ try {
     if (is_array($options) && isset($options['output']) && is_string($options['output']) && trim($options['output']) !== '') {
         $output = trim($options['output']);
     }
+    $frontendRoot = FrontendExportPaths::frontendRoot($backendRoot);
     if ($output === null) {
         $configured = Env::get('BLOG_EXPORT_PATH');
         $output = is_string($configured) && trim($configured) !== ''
             ? trim($configured)
-            : dirname($backendRoot) . '/src/data/generated/blog.json';
+            : $frontendRoot . '/src/data/generated/blog.json';
     }
+    $output = FrontendExportPaths::ensureWithin($frontendRoot, $output);
 
     $pdo = (new Database($config))->connection();
     $posts = new PostRepository($pdo);
@@ -81,18 +84,21 @@ try {
     if (is_array($options) && isset($options['media-dir']) && is_string($options['media-dir']) && trim($options['media-dir']) !== '') {
         $mediaDirectory = trim($options['media-dir']);
     }
-    $portfolioOutput = dirname($output) . '/portfolio.json';
+    $portfolioOutput = FrontendExportPaths::ensureWithin($frontendRoot, dirname($output) . '/portfolio.json');
     if (is_array($options) && isset($options['portfolio-output']) && is_string($options['portfolio-output']) && trim($options['portfolio-output']) !== '') {
-        $portfolioOutput = trim($options['portfolio-output']);
+        $portfolioOutput = FrontendExportPaths::ensureWithin($frontendRoot, trim($options['portfolio-output']));
     }
-    $siteOutput = dirname($output) . '/site.json';
+    $siteOutput = FrontendExportPaths::ensureWithin($frontendRoot, dirname($output) . '/site.json');
     if (is_array($options) && isset($options['site-output']) && is_string($options['site-output']) && trim($options['site-output']) !== '') {
-        $siteOutput = trim($options['site-output']);
+        $siteOutput = FrontendExportPaths::ensureWithin($frontendRoot, trim($options['site-output']));
+    }
+    if ($mediaDirectory !== null) {
+        $mediaDirectory = FrontendExportPaths::ensureWithin($frontendRoot, $mediaDirectory);
     }
     $exporter->writeCombined($output, $portfolioOutput, $mediaDirectory, $siteOutput);
-    $publicDir = dirname($backendRoot) . '/public';
+    $publicDir = FrontendExportPaths::publicDir($backendRoot);
     if (is_array($options) && isset($options['public-dir']) && is_string($options['public-dir']) && trim($options['public-dir']) !== '') {
-        $publicDir = trim($options['public-dir']);
+        $publicDir = FrontendExportPaths::ensureWithin($frontendRoot, trim($options['public-dir']));
     }
     $exporter->writeSiteMeta($publicDir);
 

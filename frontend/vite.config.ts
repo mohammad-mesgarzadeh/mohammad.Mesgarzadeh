@@ -40,9 +40,16 @@ function resolveBasePath(mode: string, env: Record<string, string>): string {
 }
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), 'VITE_')
+  const parentRoot = path.resolve(__dirname, '..')
+  const envRoot =
+    fs.existsSync(path.join(parentRoot, '.env')) ||
+    fs.existsSync(path.join(parentRoot, '.env.example'))
+      ? parentRoot
+      : __dirname
+  const env = loadEnv(mode, envRoot, 'VITE_')
 
   return {
+    envDir: envRoot,
     base: resolveBasePath(mode, env),
     plugins: [react(), tailwindcss(), copyGeneratedMediaPlugin()],
     resolve: {

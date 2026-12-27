@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/.local/share/mm-portfolio-backups}"
 TIMESTAMP="${TIMESTAMP:-$(date -u +%Y%m%dT%H%M%SZ)}"
 export BACKUP_DIR TIMESTAMP
 umask 077
 mkdir -p "$BACKUP_DIR/manifests"
 
-DB_FILE="$("$ROOT_DIR/scripts/backup-database.sh")"
-MEDIA_FILE="$("$ROOT_DIR/scripts/backup-media.sh")"
+DB_FILE="$("$ROOT_DIR/scripts/backup/backup-database.sh")"
+MEDIA_FILE="$("$ROOT_DIR/scripts/backup/backup-media.sh")"
 DB_SHA="$(cd "$BACKUP_DIR/database" && sha256sum "$(basename "$DB_FILE")" | awk '{print $1}')"
 MEDIA_SHA="$(cd "$BACKUP_DIR/media" && sha256sum "$(basename "$MEDIA_FILE")" | awk '{print $1}')"
 MANIFEST="$BACKUP_DIR/manifests/manifest-$TIMESTAMP.json"

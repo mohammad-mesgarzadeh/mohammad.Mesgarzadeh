@@ -1,0 +1,15 @@
+export default {
+  portfolioLoad: 'We could not load portfolio content.',
+  portfolioUnreachable: 'We could not reach the portfolio service. Please try again.',
+  portfolioUnexpected: 'The portfolio service returned an unexpected response.',
+  settingsLoad: 'We could not load website settings.',
+  articleLoad: 'We could not load this article.',
+  articlesLoad: 'We could not load articles right now.',
+  projectNotFound: 'The requested project was not found.',
+  articleNotFound: 'The requested article was not found.',
+  generic: 'Something went wrong while processing your request. Please try again later.',
+  network: 'Network request failed. Check your connection and try again.',
+  blogUnreachable: 'We could not reach the blog service. Please try again.',
+  blogUnexpected: 'The blog service returned an unexpected response.',
+  unknown: 'An unexpected error occurred.',
+}

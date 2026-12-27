@@ -97,26 +97,42 @@ function readJson(filePath) {
 }
 
 const portfolio = readJson(path.join(root, 'src/data/generated/portfolio.json')) ?? { projects: [] }
+const portfolioFa = readJson(path.join(root, 'src/data/generated/portfolio.fa.json')) ?? {
+  projects: [],
+}
 const blog = readJson(path.join(root, 'src/data/generated/blog.json')) ?? { posts: [] }
+const blogFa = readJson(path.join(root, 'src/data/generated/blog.fa.json')) ?? { posts: [] }
 
+const slugPattern = /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u
 const routes = new Set(['', 'about', 'services', 'projects', 'blog', 'contact'])
+const faRoutes = new Set(['', 'about', 'services', 'projects', 'blog', 'contact'])
+
 for (const project of Array.isArray(portfolio.projects) ? portfolio.projects : []) {
-  if (
-    project &&
-    typeof project.slug === 'string' &&
-    /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(project.slug)
-  ) {
+  if (project && typeof project.slug === 'string' && slugPattern.test(project.slug)) {
     routes.add(`projects/${project.slug}`)
   }
 }
 for (const post of Array.isArray(blog.posts) ? blog.posts : []) {
-  if (
-    post &&
-    typeof post.slug === 'string' &&
-    /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(post.slug)
-  ) {
+  if (post && typeof post.slug === 'string' && slugPattern.test(post.slug)) {
     routes.add(`blog/${post.slug}`)
   }
+}
+// Persian detail routes are only prerendered when a published Persian
+// translation exists; fallback English content stays on the English routes.
+for (const project of Array.isArray(portfolioFa.projects) ? portfolioFa.projects : []) {
+  const hasPersian = project && project.language !== 'en' && project.translationAvailable !== false
+  if (hasPersian && typeof project.slug === 'string' && slugPattern.test(project.slug)) {
+    faRoutes.add(`projects/${project.slug}`)
+  }
+}
+for (const post of Array.isArray(blogFa.posts) ? blogFa.posts : []) {
+  const hasPersian = post && post.language !== 'en' && post.translationAvailable !== false
+  if (hasPersian && typeof post.slug === 'string' && slugPattern.test(post.slug)) {
+    faRoutes.add(`blog/${post.slug}`)
+  }
+}
+for (const route of faRoutes) {
+  routes.add(route === '' ? 'fa' : `fa/${route}`)
 }
 
 const server = http.createServer((request, response) => {
@@ -209,7 +225,12 @@ for (const route of routes) {
     failed = true
     continue
   }
-  const relative = route === '' ? 'index.html' : path.join(route, 'index.html')
+  const relative =
+    route === ''
+      ? 'index.html'
+      : route === 'fa'
+        ? path.join('fa', 'index.html')
+        : path.join(route, 'index.html')
   const outputPath = path.join(dist, relative)
   if (!path.resolve(outputPath).startsWith(dist + path.sep)) {
     console.error(`Unsafe output path for ${urlPath}`)

@@ -1,13 +1,17 @@
 import { ArrowRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { ProjectFeatureCard } from '@/components/projects/ProjectFeatureCard'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionLabel } from '@/components/ui/SectionLabel'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
+import { useLocale } from '@/i18n/LocaleProvider'
 
 export function FeaturedWork() {
   const { projects, loading, error, reload } = usePortfolioContent()
+  const { t } = useTranslation(['home', 'navigation', 'common'])
+  const { to } = useLocale()
   const featured = projects.filter((project) => project.featured)
 
   return (
@@ -15,22 +19,24 @@ export function FeaturedWork() {
       <Container>
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
-            <SectionLabel index="03">Selected work</SectionLabel>
+            <SectionLabel index="03">{t('home:workEyebrow')}</SectionLabel>
             <h2
               id="work-heading"
               className="mt-5 font-display text-4xl font-semibold leading-[0.96] tracking-[-0.03em] text-ink sm:text-5xl lg:text-6xl"
             >
-              Projects, <em className="font-light italic text-accent">built</em> and public.
+              {t('home:workTitle')}{' '}
+              <em className="font-light italic text-accent">{t('home:workTitleEmphasis')}</em>{' '}
+              {t('home:workTitleAfter')}
             </h2>
           </div>
-          <ButtonLink to="/projects" variant="outline" icon={ArrowRight}>
-            All projects ({projects.length})
+          <ButtonLink to={to('/projects')} variant="outline" icon={ArrowRight}>
+            {t('navigation:allProjects', { count: projects.length })}
           </ButtonLink>
         </div>
 
         {loading ? (
           <div aria-busy="true" className="mt-14 space-y-20 sm:mt-16 sm:space-y-24">
-            <span className="sr-only">Loading featured projects…</span>
+            <span className="sr-only">{t('home:loadingFeaturedProjects')}</span>
             {Array.from({ length: 2 }).map((_, index) => (
               <div key={index} className="h-80 animate-pulse border border-line bg-surface" />
             ))}
@@ -39,14 +45,14 @@ export function FeaturedWork() {
 
         {!loading && error ? (
           <div role="alert" className="mt-12 border border-line bg-surface p-6">
-            <p className="font-semibold text-ink">Projects are unavailable</p>
+            <p className="font-semibold text-ink">{t('home:projectsUnavailable')}</p>
             <p className="mt-1 text-sm text-ink-soft">{error}</p>
             <button
               type="button"
               onClick={reload}
               className="mt-4 rounded-[var(--radius)] border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:border-ink"
             >
-              Try again
+              {t('common:tryAgain')}
             </button>
           </div>
         ) : null}
@@ -62,9 +68,9 @@ export function FeaturedWork() {
             </div>
           ) : (
             <div className="mt-12 border border-dashed border-line-strong bg-surface p-8">
-              <p className="font-semibold text-ink">No featured projects yet.</p>
+              <p className="font-semibold text-ink">{t('home:noFeaturedProjects')}</p>
               <p className="mt-2 text-sm text-ink-soft">
-                Featured projects published from the admin will appear here.
+                {t('home:noFeaturedProjectsDescription')}
               </p>
             </div>
           )

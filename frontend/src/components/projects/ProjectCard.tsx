@@ -1,12 +1,17 @@
 import { Link } from 'react-router'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { ProjectVisual } from '@/components/projects/ProjectVisual'
 import { TechTag } from '@/components/ui/TechTag'
 import { TextLink } from '@/components/ui/TextLink'
-import { projectCategories } from '@/data/projects'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
+import { useLocale } from '@/i18n/LocaleProvider'
 import type { Project } from '@/types/content'
 
 export function ProjectCard({ project }: { project: Project }) {
+  const { t } = useTranslation(['projects', 'common'])
+  const { to } = useLocale()
+  const { projectCategories } = usePortfolioContent()
   const categoryLabel =
     projectCategories.find((item) => item.id === project.category)?.label ?? project.category
   const visibleTech = project.technologies.slice(0, 4)
@@ -16,8 +21,8 @@ export function ProjectCard({ project }: { project: Project }) {
     <article className="group flex h-full flex-col border border-line bg-surface transition-colors duration-300 hover:border-ink/45">
       <div className="p-4 pb-5 sm:p-5 sm:pb-6">
         <Link
-          to={`/projects/${project.slug}`}
-          aria-label={`View ${project.title} project details`}
+          to={to(`/projects/${project.slug}`)}
+          aria-label={t('common:viewProjectDetails', { title: project.title })}
           className="block"
         >
           <ProjectVisual
@@ -32,37 +37,44 @@ export function ProjectCard({ project }: { project: Project }) {
           {categoryLabel}
         </p>
         <h2 className="mt-2.5 font-display text-2xl font-semibold leading-[1.08] tracking-[-0.02em] text-ink">
-          <Link to={`/projects/${project.slug}`} className="transition-colors hover:text-accent">
+          <Link
+            to={to(`/projects/${project.slug}`)}
+            className="transition-colors hover:text-accent"
+          >
             {project.title}
           </Link>
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">{project.description}</p>
 
-        <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Technologies used">
+        <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={t('common:technologiesUsed')}>
           {visibleTech.map((technology) => (
-            <li key={technology}>
+            <li key={technology} dir="ltr">
               <TechTag>{technology}</TechTag>
             </li>
           ))}
           {extraTech > 0 ? (
             <li>
-              <TechTag>+{extraTech} more</TechTag>
+              <TechTag>{t('more', { count: extraTech })}</TechTag>
             </li>
           ) : null}
         </ul>
 
         <div className="mt-auto flex items-center justify-between gap-4 border-t border-line pt-5">
-          <TextLink to={`/projects/${project.slug}`} icon={ArrowRight} className="mt-0">
-            Details
+          <TextLink to={to(`/projects/${project.slug}`)} icon={ArrowRight} className="mt-0">
+            {t('details')}
           </TextLink>
           <a
             href={project.link}
             target="_blank"
             rel="noreferrer noopener"
-            aria-label={`${project.linkKind === 'source' ? 'View source code for' : 'Visit live site for'} ${project.title} (opens in a new tab)`}
+            aria-label={
+              project.linkKind === 'source'
+                ? t('viewSourceFor', { title: project.title })
+                : t('visitLiveFor', { title: project.title })
+            }
             className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius)] border border-line text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper"
           >
-            <ArrowUpRight aria-hidden className="size-4" strokeWidth={2} />
+            <ArrowUpRight aria-hidden className="size-4 flip-rtl" strokeWidth={2} />
           </a>
         </div>
       </div>

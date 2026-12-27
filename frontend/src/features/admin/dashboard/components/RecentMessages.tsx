@@ -3,15 +3,17 @@ import { ArrowUpRight, Inbox } from 'lucide-react'
 import type { MessageSummary } from '@/features/admin/api/types'
 import { AdminEmptyState } from '@/features/admin/ui/AdminStates'
 import { MessageStatusBadge } from '@/features/admin/ui/MessageStatusBadge'
+import { useTranslation } from 'react-i18next'
 import { formatDate, initialsOf } from '@/features/admin/utils/format'
 
 export function RecentMessages({ messages }: { messages: MessageSummary[] }) {
+  const { t } = useTranslation('admin')
   if (messages.length === 0) {
     return (
       <AdminEmptyState
         icon={<Inbox aria-hidden className="size-5" />}
-        title="No inquiries yet"
-        description="When a visitor sends a message through the contact form, it will appear here."
+        title={t('dashboard.noRecentInquiries')}
+        description={t('dashboard.noRecentInquiriesDesc')}
       />
     )
   }

@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowUpRight,
   Download,
@@ -23,6 +24,7 @@ import {
   type ContactMode,
 } from '@/lib/contactApi'
 import { usePageMeta } from '@/lib/seo'
+import { useLocale } from '@/i18n/LocaleProvider'
 import {
   buildContactPayload,
   buildMailtoUrl,
@@ -45,6 +47,8 @@ const socialIcons: Record<string, LucideIcon> = {
 export function ContactPage() {
   const { services, loading, error, reload, provided, profile, identity, socialLinks } =
     usePortfolioContent()
+  const { t } = useTranslation(['contact', 'common'])
+  const { to } = useLocale()
   const serviceList = provided ? services : fallbackServices
   const isLoadingServices = provided && loading
   const serviceError = provided ? error : null
@@ -58,7 +62,7 @@ export function ContactPage() {
   }[] = []
   if (contactEmail) {
     contactLinks.push({
-      label: 'Email',
+      label: t('email'),
       value: contactEmail,
       href: `mailto:${contactEmail}`,
       icon: Mail,
@@ -77,8 +81,8 @@ export function ContactPage() {
   }
   if (profile.resumeUrl) {
     contactLinks.push({
-      label: 'Resume',
-      value: 'Download PDF resume',
+      label: t('common:resume'),
+      value: t('common:downloadResume'),
       href: profile.resumeUrl,
       icon: Download,
       external: true,
@@ -86,24 +90,24 @@ export function ContactPage() {
   }
 
   usePageMeta({
-    title: 'Contact',
-    description:
-      'Get in touch with Mohammad Mesgarzadeh about frontend development projects, website work, web applications, and e-commerce interfaces.',
-    path: '/contact',
+    title: t('metaTitle'),
+    description: t('metaDescription'),
+    path: to('/contact'),
   })
 
   return (
     <>
       <PageHeader
         index="05"
-        eyebrow="Contact"
+        eyebrow={t('eyebrow')}
         title={
           <>
-            Let&apos;s talk about what you&apos;re{' '}
-            <em className="font-light italic text-accent">building.</em>
+            {t('titleBefore')}{' '}
+            <em className="font-light italic text-accent">{t('titleEmphasis')}</em>{' '}
+            {t('titleAfter')}
           </>
         }
-        description="Whether you have a clear brief or just an idea, share a little about the project and we can start the conversation."
+        description={t('description')}
       />
 
       <section className="border-b border-line py-16 sm:py-24">
@@ -111,15 +115,12 @@ export function ContactPage() {
           <div className="grid gap-12 lg:grid-cols-12 lg:gap-10">
             <div className="min-w-0 lg:col-span-5">
               <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
-                Direct contact
+                {t('directContact')}
               </p>
               <h2 className="mt-4 font-display text-3xl font-semibold leading-[1.02] tracking-[-0.025em] text-ink">
-                Prefer to reach out directly?
+                {t('directTitle')}
               </h2>
-              <p className="mt-4 text-base leading-relaxed text-ink-soft">
-                Email is the most direct way to get in touch. You can also find me on GitHub and
-                LinkedIn.
-              </p>
+              <p className="mt-4 text-base leading-relaxed text-ink-soft">{t('directDesc')}</p>
 
               <ul className="mt-8 divide-y divide-line border-y border-line">
                 {contactLinks.map(({ label, value, href, icon: Icon, external }) => (
@@ -147,7 +148,9 @@ export function ContactPage() {
                           strokeWidth={2}
                         />
                       ) : null}
-                      {external ? <span className="sr-only">(opens in a new tab)</span> : null}
+                      {external ? (
+                        <span className="sr-only">({t('common:opensInNewTab')})</span>
+                      ) : null}
                     </a>
                   </li>
                 ))}
@@ -155,14 +158,14 @@ export function ContactPage() {
 
               <p className="mt-6 inline-flex items-center gap-2 text-sm text-muted">
                 <MapPin aria-hidden className="size-4" />
-                Based in {profile.location || '—'}
+                {t('common:basedIn', { location: profile.location || '—' })}
               </p>
             </div>
 
             <div className="min-w-0 lg:col-span-7">
               {isLoadingServices ? (
                 <div aria-busy="true" className="border border-line bg-surface p-6 sm:p-8">
-                  <span className="sr-only">Loading contact form…</span>
+                  <span className="sr-only">{t('loadingForm')}</span>
                   <div className="h-4 w-32 animate-pulse rounded bg-paper-deep" />
                   <div className="mt-4 h-8 w-2/3 animate-pulse rounded bg-paper-deep" />
                   <div className="mt-8 space-y-4">
@@ -174,10 +177,10 @@ export function ContactPage() {
               ) : serviceError ? (
                 <div role="alert" className="border border-line bg-surface p-6 sm:p-8">
                   <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
-                    Contact form unavailable
+                    {t('formUnavailable')}
                   </p>
                   <h2 className="mt-3 font-display text-2xl font-semibold text-ink">
-                    We could not load the service list.
+                    {t('serviceListError')}
                   </h2>
                   <p className="mt-2 text-sm leading-relaxed text-ink-soft">{serviceError}</p>
                   <button
@@ -185,20 +188,19 @@ export function ContactPage() {
                     onClick={reload}
                     className="mt-5 inline-flex items-center rounded-[var(--radius)] border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink"
                   >
-                    Try again
+                    {t('common:tryAgain')}
                   </button>
                 </div>
               ) : serviceList.length === 0 ? (
                 <div role="alert" className="border border-line bg-surface p-6 sm:p-8">
                   <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
-                    Contact form unavailable
+                    {t('formUnavailable')}
                   </p>
                   <h2 className="mt-3 font-display text-2xl font-semibold text-ink">
-                    No active services are available.
+                    {t('noActiveServices')}
                   </h2>
                   <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-                    The inquiry form cannot accept a valid service selection right now. Please email{' '}
-                    {contactEmail ?? 'the site owner'} directly instead.
+                    {t('noServicesDesc', { email: contactEmail ?? t('contactEmailFallback') })}
                   </p>
                 </div>
               ) : (
@@ -245,6 +247,7 @@ function ContactForm({
   serviceList: Service[]
   contactEmail: string | null
 }) {
+  const { t } = useTranslation(['contact', 'common'])
   const contactServiceOptions = serviceList.map((service) => ({
     value: service.id,
     label: service.title,
@@ -298,7 +301,9 @@ function ContactForm({
       link.click()
       setFeedback({
         kind: 'info',
-        message: `Your email app should open with the message prepared. If nothing happens${contactEmail ? ` email me directly at ${contactEmail}` : ''}.`,
+        message: t('mailtoNotice', {
+          emailSuffix: contactEmail ? t('mailtoEmailSuffix', { email: contactEmail }) : '',
+        }),
       })
       return
     }
@@ -313,7 +318,7 @@ function ContactForm({
       setErrors({})
       setFeedback({
         kind: 'success',
-        message: result.message ?? 'Thanks — your inquiry has been received.',
+        message: result.message ?? t('success'),
       })
     } catch (error) {
       if (error instanceof ContactApiError) {
@@ -326,7 +331,7 @@ function ContactForm({
       } else {
         setFeedback({
           kind: 'error',
-          message: 'We could not send your inquiry. Please try again, or email directly.',
+          message: t('sendError'),
         })
       }
     } finally {
@@ -341,15 +346,13 @@ function ContactForm({
   return (
     <div className="relative border border-line bg-surface p-6 sm:p-8">
       <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
-        Project inquiry
+        {t('formEyebrow')}
       </p>
       <h2 className="mt-4 font-display text-2xl font-semibold leading-[1.05] tracking-[-0.02em] text-ink sm:text-3xl">
-        Compose a message
+        {t('formTitle')}
       </h2>
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-        {isApiMode
-          ? 'Fill in the fields below to send your inquiry. Your message is stored so Mohammad can reply by email.'
-          : 'Fill in the fields below and your email app will open with the message ready to send. Nothing is stored or sent from this page.'}
+        {isApiMode ? t('formIntroApi') : t('formIntroMailto')}
       </p>
 
       <form
@@ -359,7 +362,7 @@ function ContactForm({
         className="mt-7 space-y-5"
       >
         <div aria-hidden="true" className="sr-only">
-          <label htmlFor="website">Website</label>
+          <label htmlFor="website">{t('websiteHoneypot')}</label>
           <input
             id="website"
             name="website"
@@ -374,7 +377,7 @@ function ContactForm({
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="name" className="mb-2 block text-sm font-semibold text-ink">
-              Your name <span className="text-accent">*</span>
+              {t('name')} <span className="text-accent">*</span>
             </label>
             <input
               id="name"
@@ -394,7 +397,7 @@ function ContactForm({
 
           <div>
             <label htmlFor="email" className="mb-2 block text-sm font-semibold text-ink">
-              Email <span className="text-accent">*</span>
+              {t('email')} <span className="text-accent">*</span>
             </label>
             <input
               id="email"
@@ -416,7 +419,7 @@ function ContactForm({
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="service" className="mb-2 block text-sm font-semibold text-ink">
-              Service <span className="text-accent">*</span>
+              {t('service')} <span className="text-accent">*</span>
             </label>
             <select
               id="service"
@@ -428,7 +431,7 @@ function ContactForm({
               aria-describedby={errors.service ? 'service-error' : undefined}
               className={`${fieldBaseClasses} ${errors.service ? fieldErrorClasses : ''}`}
             >
-              <option value="">Select a service</option>
+              <option value="">{t('selectService')}</option>
               {contactServiceOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -440,7 +443,7 @@ function ContactForm({
 
           <div>
             <label htmlFor="budget" className="mb-2 block text-sm font-semibold text-ink">
-              Budget (optional)
+              {t('budget')}
             </label>
             <input
               id="budget"
@@ -452,7 +455,7 @@ function ContactForm({
               onChange={(event) => updateField('budget', event.target.value)}
               aria-invalid={Boolean(errors.budget)}
               aria-describedby={errors.budget ? 'budget-error' : undefined}
-              placeholder="Optional"
+              placeholder={t('optional')}
               className={`${fieldBaseClasses} ${errors.budget ? fieldErrorClasses : ''}`}
             />
             <FieldError id="budget-error" message={errors.budget} />
@@ -461,7 +464,7 @@ function ContactForm({
 
         <div>
           <label htmlFor="subject" className="mb-2 block text-sm font-semibold text-ink">
-            Subject <span className="text-accent">*</span>
+            {t('subject')} <span className="text-accent">*</span>
           </label>
           <input
             id="subject"
@@ -474,7 +477,7 @@ function ContactForm({
             onChange={(event) => updateField('subject', event.target.value)}
             aria-invalid={Boolean(errors.subject)}
             aria-describedby={errors.subject ? 'subject-error' : undefined}
-            placeholder="What is this about?"
+            placeholder={t('subjectPlaceholder')}
             className={`${fieldBaseClasses} ${errors.subject ? fieldErrorClasses : ''}`}
           />
           <FieldError id="subject-error" message={errors.subject} />
@@ -482,7 +485,7 @@ function ContactForm({
 
         <div>
           <label htmlFor="message" className="mb-2 block text-sm font-semibold text-ink">
-            Project details <span className="text-accent">*</span>
+            {t('projectDetails')} <span className="text-accent">*</span>
           </label>
           <textarea
             id="message"
@@ -494,7 +497,7 @@ function ContactForm({
             onChange={(event) => updateField('message', event.target.value)}
             aria-invalid={Boolean(errors.message)}
             aria-describedby={errors.message ? 'message-error' : undefined}
-            placeholder="What are you building, and what would you like help with?"
+            placeholder={t('messagePlaceholder')}
             className={`${fieldBaseClasses} resize-y ${errors.message ? fieldErrorClasses : ''}`}
           />
           <FieldError id="message-error" message={errors.message} />
@@ -510,24 +513,24 @@ function ContactForm({
               isSubmitting ? (
                 <>
                   <LoaderCircle aria-hidden className="size-4 animate-spin" strokeWidth={2} />
-                  Sending inquiry…
+                  {t('sending')}
                 </>
               ) : (
                 <>
                   <Send aria-hidden className="size-4" strokeWidth={2} />
-                  Send inquiry
+                  {t('sendInquiry')}
                 </>
               )
             ) : (
               <>
                 <ExternalLink aria-hidden className="size-4" strokeWidth={2} />
-                Open email draft
+                {t('openEmailDraft')}
               </>
             )}
           </button>
           {contactEmail ? (
             <p className="text-xs leading-relaxed text-muted">
-              Or email directly:{' '}
+              {t('orEmailDirectly')}{' '}
               <a
                 href={`mailto:${contactEmail}`}
                 className="font-semibold text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"

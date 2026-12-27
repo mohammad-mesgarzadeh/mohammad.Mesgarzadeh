@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { BrandMark } from '@/components/ui/BrandMark'
 import { AdminApiError } from '@/features/admin/api/client'
 import { usePageMeta } from '@/lib/seo'
 import { cn } from '@/lib/cn'
+import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
 import { useAdminAuth } from '../hooks/useAdminAuth'
 import {
   AdminBootstrapError,
@@ -14,11 +16,13 @@ import {
 } from '@/features/admin/ui/AdminStates'
 
 export function AdminLoginPage() {
+  const { t } = useTranslation(['admin', 'validation'])
   usePageMeta({
-    title: 'Admin sign in',
-    description: 'Sign in to the portfolio administration area.',
+    title: t('login.metaTitle'),
+    description: t('login.metaDescription'),
     path: '/admin/login',
     noindex: true,
+    hasTranslation: false,
   })
 
   const navigate = useNavigate()
@@ -42,7 +46,7 @@ export function AdminLoginPage() {
     return <AdminUnavailablePanel />
   }
   if (status === 'loading') {
-    return <AdminFullScreenLoader label="Checking your session…" />
+    return <AdminFullScreenLoader label={t('states.checkingSession')} />
   }
   if (status === 'authenticated') {
     return <Navigate to="/admin/dashboard" replace />
@@ -59,11 +63,11 @@ export function AdminLoginPage() {
 
     const trimmedEmail = email.trim()
     if (trimmedEmail === '') {
-      setFieldErrors({ email: 'Please enter your email address.' })
+      setFieldErrors({ email: t('login.emailRequired') })
       return
     }
     if (password === '') {
-      setFieldErrors({ password: 'Please enter your password.' })
+      setFieldErrors({ password: t('login.passwordRequired') })
       return
     }
 
@@ -78,14 +82,21 @@ export function AdminLoginPage() {
           const retryAfter = caught.retryAfter
           setError(
             retryAfter !== null
-              ? `Too many sign-in attempts. Please try again in ${retryAfter} seconds.`
+              ? t('validation:adminTooManyAttempts', {
+                  seconds: retryAfter,
+                  defaultValue: `Too many sign-in attempts. Please try again in ${retryAfter} seconds.`,
+                })
               : caught.message,
           )
         } else {
           setError(caught.message)
         }
       } else {
-        setError('We could not sign you in right now. Please try again.')
+        setError(
+          t('validation:adminSignInFailed', {
+            defaultValue: 'We could not sign you in right now. Please try again.',
+          }),
+        )
       }
     } finally {
       setSubmitting(false)
@@ -107,42 +118,42 @@ export function AdminLoginPage() {
           <BrandMark inverted className="size-10" />
           <div className="leading-none">
             <p className="font-display text-base font-semibold tracking-[-0.01em]">
-              M. Mesgarzadeh
+              {t('brandName')}
             </p>
             <p className="mt-1.5 font-mono text-[9.5px] font-medium uppercase tracking-[0.18em] text-cream/50">
-              Administration
+              {t('administration')}
             </p>
           </div>
         </div>
 
         <div className="relative max-w-md">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-bright">
-            Private workspace
+            {t('login.privateWorkspace')}
           </p>
           <h1 className="mt-5 font-display text-[clamp(2.6rem,4.4vw,4rem)] font-semibold leading-[0.98] tracking-[-0.04em]">
-            Manage inquiries with a calm, focused inbox.
+            {t('login.heroTitle')}
           </h1>
-          <p className="mt-5 text-base leading-relaxed text-cream/65">
-            Sign in to review contact requests, track new work, and keep the site&apos;s response
-            flow organised.
-          </p>
+          <p className="mt-5 text-base leading-relaxed text-cream/65">{t('login.heroBody')}</p>
         </div>
 
         <ul className="relative flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-cream/45">
-          <li>Session-protected</li>
-          <li>CSRF-hardened</li>
-          <li>MySQL-backed</li>
+          <li>{t('login.sessionProtected')}</li>
+          <li>{t('login.csrfHardened')}</li>
+          <li>{t('login.mysqlBacked')}</li>
         </ul>
       </section>
 
       <section className="flex items-center justify-center px-5 py-12 sm:px-8">
+        <div className="absolute end-4 top-4 lg:hidden">
+          <LanguageSwitcher />
+        </div>
         <div className="w-full max-w-md">
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition-colors hover:text-ink"
           >
             <ArrowLeft aria-hidden className="size-4" />
-            Back to website
+            {t('login.backToWebsite')}
           </Link>
 
           <div className="mt-8 flex items-center gap-3 lg:hidden">
@@ -151,18 +162,16 @@ export function AdminLoginPage() {
           </div>
 
           <h2 className="mt-7 font-display text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl lg:mt-0">
-            Sign in
+            {t('login.signIn')}
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            Use the administrator account provisioned on the server.
-          </p>
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">{t('login.subtitle')}</p>
 
           {sessionExpired ? (
             <div
               role="status"
               className="mt-6 rounded-[var(--radius)] border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-ink"
             >
-              Your session has expired. Please sign in again to continue.
+              {t('login.sessionExpired')}
             </div>
           ) : null}
 
@@ -178,7 +187,7 @@ export function AdminLoginPage() {
           <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
             <div>
               <label htmlFor="admin-email" className="text-sm font-semibold text-ink">
-                Email address
+                {t('login.email')}
               </label>
               <input
                 id="admin-email"
@@ -193,7 +202,7 @@ export function AdminLoginPage() {
                   'mt-2 h-11 w-full rounded-[var(--radius)] border bg-surface px-3.5 text-sm text-ink outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20',
                   fieldErrors.email ? 'border-destructive' : 'border-line',
                 )}
-                placeholder="admin@example.com"
+                placeholder={t('login.emailPlaceholder')}
               />
               {fieldErrors.email ? (
                 <p id="admin-email-error" className="mt-1.5 text-sm text-destructive">
@@ -204,7 +213,7 @@ export function AdminLoginPage() {
 
             <div>
               <label htmlFor="admin-password" className="text-sm font-semibold text-ink">
-                Password
+                {t('login.password')}
               </label>
               <div className="relative mt-2">
                 <input
@@ -220,12 +229,12 @@ export function AdminLoginPage() {
                     'h-11 w-full rounded-[var(--radius)] border bg-surface px-3.5 pr-12 text-sm text-ink outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20',
                     fieldErrors.password ? 'border-destructive' : 'border-line',
                   )}
-                  placeholder="Enter your password"
+                  placeholder={t('login.passwordPlaceholder')}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((current) => !current)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                   className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted transition-colors hover:text-ink"
                 >
                   {showPassword ? (
@@ -248,11 +257,11 @@ export function AdminLoginPage() {
               className={cn(PRIMARY_BUTTON, 'h-11 w-full')}
             >
               {submitting ? (
-                'Signing in…'
+                t('login.signingIn')
               ) : (
                 <>
                   <LockKeyhole aria-hidden className="size-4" />
-                  Sign in
+                  {t('login.signIn')}
                 </>
               )}
             </button>
@@ -260,7 +269,7 @@ export function AdminLoginPage() {
 
           <p className="mt-6 flex items-center gap-1.5 text-xs text-muted">
             <ShieldCheck aria-hidden className="size-3.5" />
-            Only accounts created with the server CLI can sign in. Public registration is disabled.
+            {t('login.serverNote')}
           </p>
         </div>
       </section>

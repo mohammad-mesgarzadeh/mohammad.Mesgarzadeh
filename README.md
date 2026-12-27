@@ -1181,3 +1181,80 @@ The following are intentionally not implemented in this milestone:
 - Alternate email: [mohammadmesgarzadeh8@gmail.com](mailto:mohammadmesgarzadeh8@gmail.com)
 - GitHub: [github.com/mohammad-mesgarzadeh](https://github.com/mohammad-mesgarzadeh)
 - LinkedIn: [linkedin.com/in/mohammad-mesgarzadeh-a5422837a](https://www.linkedin.com/in/mohammad-mesgarzadeh-a5422837a/)
+
+## Phase 11 — Bilingual architecture (English & Persian)
+
+The application is bilingual. **English is the default and canonical language**; Persian is a complete secondary language with RTL support.
+
+### Locale model and routes
+
+- Supported locales: `en` (default) and `fa`. The allowlist is enforced on both the frontend and the PHP API.
+- English routes keep the existing URLs (`/`, `/about`, `/services`, `/projects`, `/blog`, `/contact`).
+- Persian routes use an explicit `/fa/` prefix (`/fa/`, `/fa/about`, `/fa/projects`, `/fa/blog/...`). Both work under the GitHub Pages base path `/mohammad.Mesgarzadeh/` and the root base path `/`.
+- English is decided exclusively by the URL. Browser language, OS locale, IP and stored preferences never redirect or auto-select Persian. A first-time visitor always receives English, LTR and Light Mode.
+- The explicit language choice is stored in `localStorage` under `mm-locale`; the admin language preference is stored separately under `mm-admin-locale`. The theme preference (`mm-theme`) is independent of both.
+
+### Frontend i18n architecture
+
+- `i18next` + `react-i18next` with per-feature namespaces under `frontend/src/i18n/locales/{en,fa}/` (`common`, `navigation`, `home`, `about`, `projects`, `services`, `experience`, `blog`, `contact`, `notFound`, `validation`, `errors`, `admin`).
+- `frontend/src/i18n/LocaleProvider.tsx` derives the public locale from the URL, keeps the admin locale independent, synchronizes `<html lang>` and `dir` immediately on change, and exposes locale-aware `to()` path helpers plus date/number formatters.
+- `frontend/src/i18n/LanguageSwitcher.tsx` is used in the public header, mobile menu and admin header. Switching preserves the logical page and query string, resolves equivalent localized project/blog slugs when known, and falls back to the localized list page when no translation exists.
+- Persian slugs are documented data, not guesses: static exports carry `sourceSlug` so equivalent routes can be resolved without loops.
+- Shared date/number utilities live in `frontend/src/i18n/format.ts`. Persian uses `fa-IR-u-ca-persian` for display and Persian numerals via `Intl`. Database/API timestamps remain canonical ISO/SQL values.
+
+### Persian RTL, typography and theme
+
+- `frontend/src/styles/rtl.css` applies logical layout rules, mirrors directional icons (`.flip-rtl`) and keeps code/URL/email/technical content LTR with isolated direction.
+- Persian uses self-hosted **Vazirmatn** from `@fontsource-variable/vazirmatn` (no runtime CDN dependency). The existing Fraunces / Manrope / JetBrains Mono faces remain for English, while Persian display/body text uses Vazirmatn and code still uses JetBrains Mono.
+- Theme behavior is unchanged: first visit is Light, dark mode is opt-in, and language selection never changes the theme.
+
+### CMS content translations
+
+- English remains the source of truth in the existing tables; existing records and IDs are untouched.
+- Persian translations are stored in the typed `content_translations` table (migration `008_add_translations.sql`): `entity_type` allowlist, `entity_id`, `locale` (`en`/`fa`), `status` (`draft`/`published`), optional localized `slug`, and validated `fields_json`. Uniqueness is enforced on `(entity_type, entity_id, locale)` and `(entity_type, locale, slug)`.
+- Application-level validation confirms entity existence, allowlisted fields, localized slug format/uniqueness against both base and translated slugs, and keeps drafts private.
+- Migration `009_seed_persian_translations.sql` adds faithful Persian translations for the verified baseline profile, settings, services, project categories, skill categories and projects. No professional facts, prices, testimonials or dates are invented; technical names and URLs stay unchanged. No blog articles exist in the baseline.
+- The admin CMS keeps its existing English forms and adds a reusable translation panel (`frontend/src/features/admin/translations/TranslationPanel.tsx`) for blog posts, projects, services, profile and website/SEO settings. Each panel has English/Persian tabs, translation status (missing/draft/published), localized slug field, independent validation, draft/publish controls and an unsaved-changes warning. Post content preserves Tiptap JSON and reuses the existing editor.
+- Unpublished translations are never returned by public APIs and never prerendered.
+
+### API locale handling
+
+- Public API endpoints accept an explicit `X-Locale` header or `locale` query parameter. Missing or unsupported values fall back to English. Responses include `Content-Language` and `Vary: Origin, X-Locale`.
+- Backend messages are localized centrally through `App\Support\Translator`; error codes (`error.code`) and field identifiers stay stable and language-independent. Unknown messages fall back to English. Authentication, CSRF and rate limits are unchanged.
+- Admin translation endpoints: `GET /api/admin/translations/{type}/{id}` and `PUT /api/admin/translations/{type}/{id}` (session + CSRF protected).
+- Public payloads include `language` and `translationAvailable`. If a Persian translation is missing, English content is returned and marked as English; no false Persian canonical/hreflang is emitted.
+
+### Static export, prerendering and SEO
+
+- `StaticContentExporter` now also writes `blog.fa.json`, `portfolio.fa.json` and `site.fa.json` alongside the English `*.json` files. The existing English schema remains backward compatible.
+- The sitemap includes `xhtml:link` alternates only for published Persian pages (and x-default for English).
+- `frontend/scripts/prerender.mjs` prerenders `/fa/`, `/fa/about`, `/fa/services`, `/fa/projects`, `/fa/blog`, `/fa/contact` and Persian project detail routes only when a published Persian translation exists. Both `/mohammad.Mesgarzadeh/` and `/` bases are verified. The 404 fallback preserves `/fa/`.
+- Page meta managed by `frontend/src/lib/seo.ts` emits `<html lang>`/`dir`, localized canonical URLs, `hreflang` en/fa/x-default only when an alternate exists, Open Graph locale, Twitter metadata and JSON-LD `inLanguage` where applicable.
+
+### Local verification
+
+```bash
+cd frontend
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+CHROME_PATH="<chrome path>" npm run prerender -- --base=/mohammad.Mesgarzadeh/
+npm run verify:static -- --base=/mohammad.Mesgarzadeh/
+```
+
+Backend (with the Docker stack running):
+
+```bash
+docker compose exec -T backend php bin/migrate.php
+docker compose exec -T backend ./vendor/bin/phpunit
+docker compose exec -T backend php bin/export-static-content.php
+curl -H "X-Locale: fa" http://localhost:8080/api/services
+```
+
+### Translation coverage notes
+
+- All public page interface strings are localized, with Persian content served from the compiled dictionaries and localized CMS exports.
+- The admin shell (header, sidebar, language switcher, login, dashboard, status labels and shared states) is fully localized. Some older admin form field labels in secondary modules may still fall back to English; the shared translation panel and API errors fully support Persian.
+- UI translation and content translation are distinct: CMS records only have Persian text when a published translation exists. Do not assume every future record has a Persian translation.

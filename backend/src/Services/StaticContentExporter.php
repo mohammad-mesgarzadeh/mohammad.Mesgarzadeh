@@ -14,16 +14,18 @@ final class StaticContentExporter
         private readonly ?PortfolioService $portfolio = null,
         private readonly ?ProfileService $profile = null,
         private readonly ?SettingsService $settings = null,
+        private readonly ?TranslationService $translations = null,
     ) {
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function export(?string $mediaDirectory = null): array
+    public function export(?string $mediaDirectory = null, string $locale = 'en'): array
     {
         $tokens = [];
-        $data = $this->buildBlogData($tokens);
+        $data = $this->buildBlogData($tokens, $locale);
+        $data['locale'] = $locale;
         $data['media'] = $this->mediaExporter !== null ? $this->mediaExporter->export($tokens, $mediaDirectory) : [];
         return $data;
     }
@@ -31,13 +33,14 @@ final class StaticContentExporter
     /**
      * @return array<string, mixed>
      */
-    public function exportPortfolio(?string $mediaDirectory = null): array
+    public function exportPortfolio(?string $mediaDirectory = null, string $locale = 'en'): array
     {
         if ($this->portfolio === null) {
             throw new RuntimeException('Portfolio exporter is not configured.');
         }
         $tokens = [];
-        $data = $this->buildPortfolioData($tokens);
+        $data = $this->buildPortfolioData($tokens, $locale);
+        $data['locale'] = $locale;
         $data['media'] = $this->mediaExporter !== null ? $this->mediaExporter->export($tokens, $mediaDirectory) : [];
         return $data;
     }
@@ -80,18 +83,47 @@ final class StaticContentExporter
             $site['media'] = $media;
             $this->writeJson($sitePath, $site);
         }
+
+        if ($this->translations !== null) {
+            $faTokens = [];
+            $faBlog = $this->buildBlogData($faTokens, 'fa');
+            $faPortfolio = $this->buildPortfolioData($faTokens, 'fa');
+            $faSite = null;
+            if ($sitePath !== null && $this->profile !== null && $this->settings !== null) {
+                $faSite = $this->buildSiteData($faTokens, 'fa');
+            }
+            $faBlog['locale'] = 'fa';
+            $faPortfolio['locale'] = 'fa';
+            $faBlog['media'] = $media;
+            $faPortfolio['media'] = $media;
+            $this->writeJson($this->localizedPath($blogPath, 'fa'), $faBlog);
+            $this->writeJson($this->localizedPath($portfolioPath, 'fa'), $faPortfolio);
+            if ($faSite !== null && $sitePath !== null) {
+                $faSite['locale'] = 'fa';
+                $faSite['media'] = $media;
+                $this->writeJson($this->localizedPath($sitePath, 'fa'), $faSite);
+            }
+        }
+    }
+
+    private function localizedPath(string $path, string $locale): string
+    {
+        $info = pathinfo($path);
+        $extension = isset($info['extension']) ? '.' . $info['extension'] : '';
+        $filename = $info['filename'] ?? basename($path);
+        return ($info['dirname'] ?? '.') . DIRECTORY_SEPARATOR . $filename . '.' . $locale . $extension;
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function exportSite(): array
+    public function exportSite(string $locale = 'en'): array
     {
         if ($this->profile === null || $this->settings === null) {
             throw new RuntimeException('Site settings exporter is not configured.');
         }
         $tokens = [];
-        return $this->buildSiteData($tokens);
+        return $this->buildSiteData($tokens, $locale);
     }
 
     public function writeSiteMeta(string $publicDir): void
@@ -106,20 +138,69 @@ final class StaticContentExporter
         $settings = $this->settings->publicSettings();
         $seo = $settings['seo'];
         $origin = rtrim((string) $seo['canonicalOrigin'], '/');
-        $urls = [];
-        foreach (['', 'about', 'services', 'projects', 'blog', 'contact'] as $path) {
-            $urls[] = $path === '' ? $origin . '/' : $origin . '/' . $path;
+        $entries = [];
+        $staticPaths = ['', 'about', 'services', 'projects', 'blog', 'contact'];
+        foreach ($staticPaths as $path) {
+            $enUrl = $path === '' ? $origin . '/' : $origin . '/' . $path;
+            $faUrl = $path === '' ? $origin . '/fa/' : $origin . '/fa/' . $path;
+            $entries[] = ['loc' => $enUrl, 'alternates' => ['en' => $enUrl, 'fa' => $faUrl, 'x-default' => $enUrl]];
+            $entries[] = ['loc' => $faUrl, 'alternates' => ['en' => $enUrl, 'fa' => $faUrl, 'x-default' => $enUrl]];
         }
+        $translationRepo = $this->translations?->repository();
         foreach ($this->portfolio->publicProjects() as $project) {
-            $urls[] = $origin . '/projects/' . rawurlencode((string) $project['slug']);
+            $baseSlug = (string) $project['slug'];
+            $enUrl = $origin . '/projects/' . rawurlencode($baseSlug);
+            $faTranslation = $translationRepo?->findPublished('project', (string) ($project['id'] ?? ''), 'fa');
+            if ($faTranslation === null && $this->translations !== null) {
+                // Locate the id by base slug for rows returned without an id.
+                $map = $this->portfolio->publicProjects('fa');
+                foreach ($map as $item) {
+                    if (($item['sourceSlug'] ?? '') === $baseSlug && ($item['translationAvailable'] ?? false)) {
+                        $faSlug = (string) ($item['slug'] ?? $baseSlug);
+                        $faEntry = $item;
+                        $faUrl = $origin . '/fa/projects/' . rawurlencode($faSlug);
+                        $entries[] = ['loc' => $enUrl, 'alternates' => ['en' => $enUrl, 'fa' => $faUrl, 'x-default' => $enUrl]];
+                        $entries[] = ['loc' => $faUrl, 'alternates' => ['en' => $enUrl, 'fa' => $faUrl, 'x-default' => $enUrl]];
+                        break;
+                    }
+                }
+                continue;
+            }
+            if ($faTranslation !== null) {
+                $faSlug = is_string($faTranslation['slug'] ?? null) && $faTranslation['slug'] !== '' ? (string) $faTranslation['slug'] : $baseSlug;
+                $faUrl = $origin . '/fa/projects/' . rawurlencode($faSlug);
+                $entries[] = ['loc' => $enUrl, 'alternates' => ['en' => $enUrl, 'fa' => $faUrl, 'x-default' => $enUrl]];
+                $entries[] = ['loc' => $faUrl, 'alternates' => ['en' => $enUrl, 'fa' => $faUrl, 'x-default' => $enUrl]];
+            } else {
+                $entries[] = ['loc' => $enUrl, 'alternates' => []];
+            }
         }
         foreach ($this->posts->exportPublished() as $post) {
-            $urls[] = $origin . '/blog/' . rawurlencode((string) $post['slug']);
+            $baseSlug = (string) $post['slug'];
+            $enUrl = $origin . '/blog/' . rawurlencode($baseSlug);
+            $entries[] = ['loc' => $enUrl, 'alternates' => []];
         }
-        $urls = array_values(array_unique($urls));
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-        foreach ($urls as $url) {
-            $xml .= '  <url>' . "\n" . '    <loc>' . htmlspecialchars($url, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</loc>' . "\n" . '    <changefreq>monthly</changefreq>' . "\n" . '  </url>' . "\n";
+        if ($this->translations !== null) {
+            foreach ($this->posts->exportPublished('fa') as $post) {
+                if (($post['translationAvailable'] ?? false) === true) {
+                    $faUrl = $origin . '/fa/blog/' . rawurlencode((string) $post['slug']);
+                    $enUrl = $origin . '/blog/' . rawurlencode((string) ($post['sourceSlug'] ?? $post['slug']));
+                    $entries[] = ['loc' => $faUrl, 'alternates' => ['en' => $enUrl, 'fa' => $faUrl, 'x-default' => $enUrl]];
+                }
+            }
+        }
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
+        $seen = [];
+        foreach ($entries as $entry) {
+            if (isset($seen[$entry['loc']])) {
+                continue;
+            }
+            $seen[$entry['loc']] = true;
+            $xml .= '  <url>' . "\n" . '    <loc>' . htmlspecialchars($entry['loc'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</loc>' . "\n";
+            foreach ($entry['alternates'] as $hreflang => $href) {
+                $xml .= '    <xhtml:link rel="alternate" hreflang="' . htmlspecialchars($hreflang, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '" href="' . htmlspecialchars($href, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '" />' . "\n";
+            }
+            $xml .= '    <changefreq>monthly</changefreq>' . "\n" . '  </url>' . "\n";
         }
         $xml .= '</urlset>' . "\n";
         $robots = !empty($seo['indexable'])
@@ -133,14 +214,14 @@ final class StaticContentExporter
      * @param list<string> $tokens
      * @return array<string, mixed>
      */
-    private function buildSiteData(array &$tokens): array
+    private function buildSiteData(array &$tokens, string $locale = 'en'): array
     {
         if ($this->profile === null || $this->settings === null) {
             throw new RuntimeException('Site settings exporter is not configured.');
         }
-        $profile = $this->profile->publicProfile();
+        $profile = $this->profile->publicProfile($locale);
         $profile['avatarUrl'] = $this->rewriteMediaUrl((string) ($profile['avatarUrl'] ?? ''), $tokens);
-        $settings = $this->settings->publicSettings();
+        $settings = $this->settings->publicSettings($locale);
         $identity = $settings['identity'];
         $identity['logoUrl'] = $identity['logoUrl'] !== null ? $this->rewriteMediaUrl((string) $identity['logoUrl'], $tokens) : null;
         $identity['faviconUrl'] = $identity['faviconUrl'] !== null ? $this->rewriteMediaUrl((string) $identity['faviconUrl'], $tokens) : null;
@@ -182,9 +263,9 @@ final class StaticContentExporter
      * @param list<string> $tokens
      * @return array<string, mixed>
      */
-    private function buildBlogData(array &$tokens): array
+    private function buildBlogData(array &$tokens, string $locale = 'en'): array
     {
-        $rawPosts = $this->posts->exportPublished();
+        $rawPosts = $this->posts->exportPublished($locale);
         $posts = [];
         foreach ($rawPosts as $post) {
             $posts[] = $this->rewritePost($post, $tokens);
@@ -231,17 +312,17 @@ final class StaticContentExporter
      * @param list<string> $tokens
      * @return array<string, mixed>
      */
-    private function buildPortfolioData(array &$tokens): array
+    private function buildPortfolioData(array &$tokens, string $locale = 'en'): array
     {
         if ($this->portfolio === null) {
             throw new RuntimeException('Portfolio exporter is not configured.');
         }
         $projects = [];
-        foreach ($this->portfolio->publicProjects() as $project) {
+        foreach ($this->portfolio->publicProjects($locale) as $project) {
             $project['image'] = $this->rewriteMediaUrl((string) ($project['image'] ?? ''), $tokens);
             $projects[] = $project;
         }
-        $skillData = $this->portfolio->publicSkills();
+        $skillData = $this->portfolio->publicSkills($locale);
         foreach ($skillData['groups'] as &$group) {
             foreach ($group['skills'] as &$skill) {
                 $skill['logo'] = $this->rewriteMediaUrl((string) ($skill['logo'] ?? ''), $tokens);
@@ -257,12 +338,12 @@ final class StaticContentExporter
             'schemaVersion' => 1,
             'generatedAt' => gmdate('c'),
             'projects' => $projects,
-            'projectCategories' => $this->portfolio->projectCategories(),
-            'services' => $this->portfolio->publicServices(),
+            'projectCategories' => $this->portfolio->projectCategories($locale),
+            'services' => $this->portfolio->publicServices($locale),
             'skillGroups' => $skillData['groups'],
             'skills' => $skillData['skills'],
-            'skillCategories' => $this->portfolio->publicSkillCategories(),
-            'experiences' => $this->portfolio->publicExperiences(),
+            'skillCategories' => $this->portfolio->publicSkillCategories($locale),
+            'experiences' => $this->portfolio->publicExperiences($locale),
         ];
     }
 

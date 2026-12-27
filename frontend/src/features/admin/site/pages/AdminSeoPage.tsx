@@ -6,6 +6,7 @@ import { AdminApiError } from '@/features/admin/api/client'
 import { AdminErrorPanel, AdminFullScreenLoader } from '@/features/admin/ui/AdminStates'
 import { AdminPageHeading } from '@/features/admin/ui/AdminPageHeading'
 import { MediaPicker } from '@/features/admin/media/components/MediaPicker'
+import { TranslationPanel } from '@/features/admin/translations/TranslationPanel'
 import { adminMediaUrl } from '@/features/admin/media/utils'
 import type { MediaItem } from '@/features/admin/media/types'
 import { getAdminSeo, updateAdminSeo } from '../services/siteService'
@@ -369,6 +370,18 @@ export function AdminSeoPage() {
             <p>Robots: {indexable ? 'index, follow' : 'noindex, follow'}</p>
           </div>
         </aside>
+      </div>
+
+      <div className="mt-6">
+        <TranslationPanel
+          entityType="settings"
+          entityId="seo"
+          fields={[
+            { key: 'defaultTitle', labelKey: 'defaultTitle' },
+            { key: 'defaultDescription', labelKey: 'defaultDescription', kind: 'textarea' },
+            { key: 'ogSiteName', labelKey: 'name' },
+          ]}
+        />
       </div>
 
       <MediaPicker

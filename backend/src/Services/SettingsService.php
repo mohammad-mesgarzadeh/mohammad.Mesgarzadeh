@@ -8,6 +8,7 @@ use App\Core\Exceptions\ValidationException;
 use App\Repositories\MediaRepository;
 use App\Repositories\SiteProfileRepository;
 use App\Repositories\SiteSettingsRepository;
+use App\Support\Locale;
 use App\Support\SiteDefaults;
 use App\Validators\SettingsValidator;
 
@@ -18,18 +19,18 @@ final class SettingsService
         private readonly SiteProfileRepository $profiles,
         private readonly MediaRepository $media,
         private readonly SettingsValidator $validator,
+        private readonly ?TranslationService $translations = null,
     ) {
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function publicSettings(): array
+    public function publicSettings(string $locale = Locale::DEFAULT): array
     {
         $identity = $this->identityRow();
         $seo = $this->seoRow();
-        return [
-            'identity' => [
+        $identityPayload = [
                 'websiteName' => (string) $identity['websiteName'],
                 'websiteDescription' => (string) $identity['websiteDescription'],
                 'logoUrl' => $this->resolveMediaUrl($identity['logoMediaId'] ?? null, null),
@@ -38,8 +39,8 @@ final class SettingsService
                 'footerLinks' => $identity['footerLinks'] ?? [],
                 'copyrightText' => $identity['copyrightText'] ?? null,
                 'publicContactEmail' => $identity['publicContactEmail'] ?? null,
-            ],
-            'seo' => [
+            ];
+        $seoPayload = [
                 'defaultTitle' => (string) $seo['defaultTitle'],
                 'defaultDescription' => (string) $seo['defaultDescription'],
                 'ogImageUrl' => $this->resolveMediaUrl($seo['ogImageMediaId'] ?? null, $seo['ogImageUrl'] ?? '/og-cover.png'),
@@ -47,7 +48,20 @@ final class SettingsService
                 'twitterCard' => (string) ($seo['twitterCard'] ?? 'summary_large_image'),
                 'canonicalOrigin' => (string) $seo['canonicalOrigin'],
                 'indexable' => (bool) ($seo['indexable'] ?? true),
-            ],
+            ];
+        if ($this->translations !== null && $locale !== Locale::DEFAULT) {
+            $identityPayload = TranslationService::merge(
+                $identityPayload,
+                $this->translations->publishedFields('settings', 'identity', $locale),
+            );
+            $seoPayload = TranslationService::merge(
+                $seoPayload,
+                $this->translations->publishedFields('settings', 'seo', $locale),
+            );
+        }
+        return [
+            'identity' => $identityPayload,
+            'seo' => $seoPayload,
             'socialLinks' => $this->socialLinks(),
         ];
     }

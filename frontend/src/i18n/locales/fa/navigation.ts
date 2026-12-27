@@ -1,0 +1,17 @@
+export default {
+  home: 'خانه',
+  about: 'درباره',
+  services: 'خدمات',
+  projects: 'پروژه‌ها',
+  blog: 'وبلاگ',
+  contact: 'تماس',
+  letsTalk: 'گفت‌وگو کنیم',
+  startProject: 'شروع یک پروژه',
+  startConversation: 'شروع گفت‌وگو',
+  exploreServices: 'مشاهده خدمات',
+  allProjects: 'همه پروژه‌ها ({{count}})',
+  explore: 'کاوش',
+  connect: 'ارتباط',
+  servicesColumn: 'خدمات',
+  openInNewTab: '{{label}} (در زبانه جدید باز می‌شود)',
+}

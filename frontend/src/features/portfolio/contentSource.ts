@@ -1,4 +1,7 @@
 import staticContentRaw from '@/data/generated/portfolio.json'
+import staticContentFaRaw from '@/data/generated/portfolio.fa.json'
+import i18n from '@/i18n'
+import { registerProjectSlugTranslations } from '@/i18n/slugTranslations'
 import { getBlogApiBaseUrl, getBlogMode } from '@/features/blog/contentSource'
 import type { Experience, Project, ProjectCategory, Service, SkillGroup } from '@/types/content'
 
@@ -19,8 +22,15 @@ export interface PortfolioSnapshot {
   experiences: Experience[]
 }
 
+function currentLocale(): 'en' | 'fa' {
+  return i18n.language === 'fa' ? 'fa' : 'en'
+}
+
 interface ApiProject {
   slug: string
+  sourceSlug?: string
+  language?: 'en' | 'fa'
+  translationAvailable?: boolean
   title: string
   description: string
   category: string
@@ -91,6 +101,9 @@ function normalizeProject(raw: ApiProject): Project {
     : 'terracotta'
   return {
     slug: raw.slug,
+    sourceSlug: raw.sourceSlug,
+    language: raw.language,
+    translationAvailable: raw.translationAvailable,
     title: raw.title,
     description: raw.description,
     category: raw.category as Project['category'],
@@ -149,12 +162,14 @@ async function apiGet<T>(path: string): Promise<T> {
   const baseUrl = getBlogApiBaseUrl()
   let response: Response
   try {
-    response = await fetch(`${baseUrl}${path}`, {
-      headers: { Accept: 'application/json' },
+    const localeSuffix =
+      currentLocale() === 'fa' ? `${path.includes('?') ? '&' : '?'}locale=fa` : ''
+    response = await fetch(`${baseUrl}${path}${localeSuffix}`, {
+      headers: { Accept: 'application/json', 'X-Locale': currentLocale() },
       credentials: 'omit',
     })
   } catch {
-    throw new Error('We could not reach the portfolio service. Please try again.')
+    throw new Error(i18n.t('errors:portfolioUnreachable'))
   }
   let payload: unknown = null
   try {
@@ -169,16 +184,18 @@ async function apiGet<T>(path: string): Promise<T> {
         throw new Error(error.message)
       }
     }
-    throw new Error('The portfolio service returned an unexpected response.')
+    throw new Error(i18n.t('errors:portfolioUnexpected'))
   }
   if (typeof payload !== 'object' || payload === null || !('data' in payload)) {
-    throw new Error('The portfolio service returned an unexpected response.')
+    throw new Error(i18n.t('errors:portfolioUnexpected'))
   }
   return (payload as { data: T }).data
 }
 
 function buildStaticPortfolioSnapshot(): PortfolioSnapshot {
-  const staticContent = staticContentRaw as unknown as {
+  const staticContent = (currentLocale() === 'fa'
+    ? staticContentFaRaw
+    : staticContentRaw) as unknown as {
     projects?: ApiProject[]
     projectCategories?: { id: string; label: string; shortLabel: string }[]
     services?: ApiService[]
@@ -186,8 +203,16 @@ function buildStaticPortfolioSnapshot(): PortfolioSnapshot {
     skillCategories?: PortfolioSkillCategory[]
     experiences?: ApiExperience[]
   }
+  const projects = (staticContent.projects ?? []).map(normalizeProject)
+  registerProjectSlugTranslations(
+    projects.map((project) => ({
+      slug: project.slug,
+      sourceSlug: project.sourceSlug,
+      locale: currentLocale(),
+    })),
+  )
   return {
-    projects: (staticContent.projects ?? []).map(normalizeProject),
+    projects,
     projectCategories: (staticContent.projectCategories ?? []).map((category) => ({
       id: category.id as ProjectCategory['id'],
       label: category.label,

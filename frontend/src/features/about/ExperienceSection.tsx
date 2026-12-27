@@ -1,39 +1,40 @@
 import { Container } from '@/components/ui/Container'
 import { SectionLabel } from '@/components/ui/SectionLabel'
+import { useTranslation } from 'react-i18next'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
+import { useLocale } from '@/i18n/LocaleProvider'
 
-function formatMonth(value: string | null): string {
+function formatMonth(
+  value: string | null,
+  presentLabel: string,
+  format: (v: string) => string,
+): string {
   if (!value) {
-    return 'Present'
+    return presentLabel
   }
-  const date = new Date(`${value}T00:00:00Z`)
-  if (Number.isNaN(date.getTime())) {
-    return value
-  }
-  return new Intl.DateTimeFormat(undefined, {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date)
+  return format(value) || value
 }
 
 export function ExperienceSection() {
   const { experiences, loading, error, reload } = usePortfolioContent()
+  const { t } = useTranslation(['experience', 'common'])
+  const { formatMonthYear } = useLocale()
+  const formatDate = (value: string) => formatMonthYear(value)
 
   return (
     <section aria-labelledby="experience-heading" className="border-b border-line py-16 sm:py-24">
       <Container>
-        <SectionLabel index="01.3">Experience</SectionLabel>
+        <SectionLabel index="01.3">{t('label')}</SectionLabel>
         <h2
           id="experience-heading"
           className="mt-5 font-display text-3xl font-semibold leading-[1.02] tracking-[-0.025em] text-ink sm:text-4xl"
         >
-          Roles and <em className="font-light italic text-accent">work history.</em>
+          {t('titleBefore')} <em className="font-light italic text-accent">{t('titleEmphasis')}</em>
         </h2>
 
         {loading ? (
           <div aria-busy="true" className="mt-8 space-y-4">
-            <span className="sr-only">Loading experience…</span>
+            <span className="sr-only">{t('loading')}</span>
             <div className="h-28 animate-pulse border border-line bg-surface" />
             <div className="h-28 animate-pulse border border-line bg-surface" />
           </div>
@@ -41,14 +42,14 @@ export function ExperienceSection() {
 
         {!loading && error ? (
           <div role="alert" className="mt-8 border border-line bg-surface p-6">
-            <p className="font-semibold text-ink">Experience is unavailable</p>
+            <p className="font-semibold text-ink">{t('unavailable')}</p>
             <p className="mt-1 text-sm text-ink-soft">{error}</p>
             <button
               type="button"
               onClick={reload}
               className="mt-4 rounded-[var(--radius)] border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:border-ink"
             >
-              Try again
+              {t('common:tryAgain')}
             </button>
           </div>
         ) : null}
@@ -73,8 +74,10 @@ export function ExperienceSection() {
                       </p>
                     </div>
                     <p className="shrink-0 font-mono text-[10.5px] uppercase tracking-[0.13em] text-muted">
-                      {formatMonth(experience.startDate)} —{' '}
-                      {experience.isCurrent ? 'Present' : formatMonth(experience.endDate)}
+                      {formatMonth(experience.startDate, t('present'), formatDate)} —{' '}
+                      {experience.isCurrent
+                        ? t('present')
+                        : formatMonth(experience.endDate, t('present'), formatDate)}
                     </p>
                   </div>
                   {experience.description ? (
@@ -83,7 +86,7 @@ export function ExperienceSection() {
                     </p>
                   ) : null}
                   {experience.technologies.length > 0 ? (
-                    <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Technologies">
+                    <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={t('technologies')}>
                       {experience.technologies.map((technology) => (
                         <li
                           key={technology}
@@ -99,10 +102,9 @@ export function ExperienceSection() {
             </ol>
           ) : (
             <div className="mt-8 border border-dashed border-line-strong bg-surface p-8">
-              <p className="font-semibold text-ink">No experience entries published yet.</p>
+              <p className="font-semibold text-ink">{t('emptyTitle')}</p>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
-                Verified roles added from the admin experience manager will appear here. No
-                placeholder jobs or fabricated dates are shown.
+                {t('emptyDesc')}
               </p>
             </div>
           )

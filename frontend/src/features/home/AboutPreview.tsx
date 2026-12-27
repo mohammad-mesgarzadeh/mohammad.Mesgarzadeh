@@ -7,9 +7,13 @@ import { SectionLabel } from '@/components/ui/SectionLabel'
 import { principles } from '@/data/profile'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import { getWorkspaceImageSrcSet } from '@/lib/responsiveImages'
+import { useTranslation } from 'react-i18next'
+import { useLocale } from '@/i18n/LocaleProvider'
 
 export function AboutPreview() {
   const { profile, socialLinks } = usePortfolioContent()
+  const { t } = useTranslation(['home', 'about', 'common', 'navigation', 'projects'])
+  const { to } = useLocale()
   const github = socialLinks.find((link) => link.platform === 'github')?.url
   const linkedin = socialLinks.find((link) => link.platform === 'linkedin')?.url
   const workspaceSrcSet = getWorkspaceImageSrcSet(profile.avatarUrl)
@@ -23,13 +27,14 @@ export function AboutPreview() {
       <Container>
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-5">
-            <SectionLabel index="01">About</SectionLabel>
+            <SectionLabel index="01">{t('home:aboutEyebrow')}</SectionLabel>
             <h2
               id="about-heading"
               className="mt-5 font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] text-ink sm:text-5xl"
             >
-              Careful interfaces, <em className="font-light italic text-accent">engineered</em> to
-              last.
+              {t('home:aboutTitle')}{' '}
+              <em className="font-light italic text-accent">{t('home:aboutTitleEmphasis')}</em>{' '}
+              {t('home:aboutTitleAfter')}
             </h2>
             <p className="mt-6 leading-relaxed text-ink-soft">{profile.shortBio}</p>
             {profile.biography ? (
@@ -37,8 +42,8 @@ export function AboutPreview() {
             ) : null}
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <ButtonLink to="/about" icon={ArrowRight}>
-                More about me
+              <ButtonLink to={to('/about')} icon={ArrowRight}>
+                {t('common:moreAboutMe')}
               </ButtonLink>
               {profile.resumeUrl ? (
                 <ButtonLink
@@ -46,9 +51,9 @@ export function AboutPreview() {
                   variant="outline"
                   icon={Download}
                   iconPosition="left"
-                  externalHint="opens in a new tab"
+                  externalHint={t('common:opensInNewTab')}
                 >
-                  Resume
+                  {t('common:resume')}
                 </ButtonLink>
               ) : null}
             </div>
@@ -75,7 +80,7 @@ export function AboutPreview() {
                           ) : null}
                           <img
                             src={profile.avatarUrl}
-                            alt={`${profile.fullName} — workspace`}
+                            alt={t('home:workspaceAlt', { name: profile.fullName })}
                             width={400}
                             height={266}
                             loading="lazy"
@@ -87,14 +92,14 @@ export function AboutPreview() {
                     </div>
                   </div>
                   <figcaption className="mt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.13em] text-muted">
-                    Workspace — code editor, coffee, and a quiet corner.
+                    {t('common:workspaceCaption')}
                   </figcaption>
                 </figure>
 
                 <dl className="space-y-4 sm:col-span-3">
                   <div className="border-b border-line pb-4">
                     <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                      Role
+                      {t('home:aboutRole')}
                     </dt>
                     <dd className="mt-1.5 text-base font-semibold text-ink">
                       {profile.professionalTitle}
@@ -102,7 +107,7 @@ export function AboutPreview() {
                   </div>
                   <div className="border-b border-line pb-4">
                     <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                      Location
+                      {t('home:aboutLocation')}
                     </dt>
                     <dd className="mt-1.5 text-base font-semibold text-ink">
                       {profile.location || '—'}
@@ -110,14 +115,14 @@ export function AboutPreview() {
                   </div>
                   <div>
                     <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                      Find me online
+                      {t('home:aboutFindMe')}
                     </dt>
                     <dd className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
                       <Link
-                        to="/projects"
+                        to={to('/projects')}
                         className="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
                       >
-                        Projects
+                        {t('home:aboutProjects')}
                       </Link>
                       {github ? (
                         <a
@@ -127,7 +132,7 @@ export function AboutPreview() {
                           className="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
                         >
                           GitHub
-                          <span className="sr-only"> (opens in a new tab)</span>
+                          <span className="sr-only"> ({t('common:opensInNewTab')})</span>
                         </a>
                       ) : null}
                       {linkedin ? (

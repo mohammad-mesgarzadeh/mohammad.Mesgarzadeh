@@ -15,7 +15,9 @@ import {
   RefreshCw,
   Send,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { usePageMeta } from '@/lib/seo'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { cn } from '@/lib/cn'
 import { AdminErrorPanel } from '@/features/admin/ui/AdminStates'
 import { AdminPageHeading } from '@/features/admin/ui/AdminPageHeading'
@@ -25,10 +27,10 @@ import { StatCard } from '../components/StatCard'
 import { RecentMessages } from '../components/RecentMessages'
 import { useDashboard } from '../hooks/useDashboard'
 
-function DashboardSkeleton() {
+function DashboardSkeleton({ label }: { label: string }) {
   return (
     <div aria-busy="true" aria-live="polite" className="space-y-4">
-      <span className="sr-only">Loading dashboard statistics…</span>
+      <span className="sr-only">{label}</span>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
           <div
@@ -46,11 +48,14 @@ function DashboardSkeleton() {
 }
 
 export function DashboardPage() {
+  const { t } = useTranslation('admin')
+  const { formatNumber } = useLocale()
   usePageMeta({
-    title: 'Admin dashboard',
-    description: 'Overview of contact inquiries stored in the portfolio database.',
+    title: t('dashboard.metaTitle'),
+    description: t('dashboard.metaDescription'),
     path: '/admin/dashboard',
     noindex: true,
+    hasTranslation: false,
   })
 
   const { data, loading, refreshing, error, refresh } = useDashboard()
@@ -58,8 +63,8 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeading
-        title="Overview"
-        description="Live counts and recent activity from contact inquiries stored in MySQL."
+        title={t('dashboard.heading')}
+        description={t('dashboard.description')}
         actions={
           <button
             type="button"
@@ -68,16 +73,16 @@ export function DashboardPage() {
             className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-line bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:opacity-60"
           >
             <RefreshCw aria-hidden className={cn('size-4', refreshing && 'animate-spin')} />
-            Refresh
+            {t('common.refresh')}
           </button>
         }
       />
 
-      {loading ? <DashboardSkeleton /> : null}
+      {loading ? <DashboardSkeleton label={t('dashboard.loading')} /> : null}
 
       {!loading && error ? (
         <AdminErrorPanel
-          title="Dashboard unavailable"
+          title={t('dashboard.unavailable')}
           message={error}
           onRetry={() => void refresh()}
         />
@@ -87,30 +92,37 @@ export function DashboardPage() {
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
-              label="Total inquiries"
+              label={t('dashboard.totalInquiries')}
               value={data.counts.total}
-              hint="All stored contact requests"
+              hint={t('dashboard.totalInquiriesHint')}
               icon={Inbox}
             />
-            <StatCard label="New" value={data.counts.new} hint="Waiting for review" icon={Mail} />
             <StatCard
-              label="Read"
+              label={t('dashboard.new')}
+              value={data.counts.new}
+              hint={t('dashboard.newHint')}
+              icon={Mail}
+            />
+            <StatCard
+              label={t('dashboard.read')}
               value={data.counts.read}
-              hint="Opened and in progress"
+              hint={t('dashboard.readHint')}
               icon={MailOpen}
             />
             <StatCard
-              label="Archived"
+              label={t('dashboard.archived')}
               value={data.counts.archived}
-              hint="Filed away, still retained"
+              hint={t('dashboard.archivedHint')}
               icon={Archive}
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-line bg-surface px-5 py-3 text-sm">
-            <span className="text-muted">Latest inquiry</span>
+            <span className="text-muted">{t('dashboard.latestInquiry')}</span>
             <span className="font-semibold text-ink">
-              {data.latestInquiryAt ? formatDateTime(data.latestInquiryAt) : 'No inquiries yet'}
+              {data.latestInquiryAt
+                ? formatDateTime(data.latestInquiryAt)
+                : t('dashboard.noInquiries')}
             </span>
           </div>
 
@@ -121,64 +133,62 @@ export function DashboardPage() {
                   id="dashboard-articles"
                   className="font-display text-xl font-semibold tracking-[-0.02em] text-ink"
                 >
-                  Articles
+                  {t('dashboard.articles')}
                 </h2>
                 <Link
                   to="/admin/posts"
                   className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-accent transition-colors hover:text-ink"
                 >
-                  Manage articles
+                  {t('common.manageArticles')}
                   <ArrowRight aria-hidden className="size-3.5" />
                 </Link>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
-                  label="Total articles"
+                  label={t('dashboard.totalArticles')}
                   value={data.posts.counts.total}
-                  hint="Drafts, published, and archived"
+                  hint={t('dashboard.totalArticlesHint')}
                   icon={BookOpen}
                 />
                 <StatCard
-                  label="Published"
+                  label={t('dashboard.published')}
                   value={data.posts.counts.published}
-                  hint="Visible on the public blog"
+                  hint={t('dashboard.publishedHint')}
                   icon={Send}
                 />
                 <StatCard
-                  label="Drafts"
+                  label={t('dashboard.drafts')}
                   value={data.posts.counts.draft}
-                  hint="Work still in progress"
+                  hint={t('dashboard.draftsHint')}
                   icon={Pencil}
                 />
                 <StatCard
-                  label="Archived"
+                  label={t('dashboard.archived')}
                   value={data.posts.counts.archived}
-                  hint="Retained but hidden"
+                  hint={t('dashboard.archivedHintArticles')}
                   icon={Archive}
                 />
               </div>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-line bg-surface px-5 py-3 text-sm">
-                  <span className="text-muted">Latest published</span>
+                  <span className="text-muted">{t('dashboard.latestPublished')}</span>
                   <span className="font-semibold text-ink">
                     {data.posts.latestPublishedAt
                       ? formatDateTime(data.posts.latestPublishedAt)
-                      : 'Nothing published yet'}
+                      : t('dashboard.nothingPublished')}
                   </span>
                 </div>
                 <section className="rounded-xl border border-line bg-surface">
                   <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
                     <h3 className="font-display text-lg font-semibold text-ink">
-                      Recent article updates
+                      {t('dashboard.recentArticleUpdates')}
                     </h3>
                     <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                      {data.posts.recentUpdates.length} shown
+                      {t('common.shown', { count: data.posts.recentUpdates.length })}
                     </span>
                   </header>
                   {data.posts.recentUpdates.length === 0 ? (
-                    <p className="px-5 py-6 text-sm text-muted">
-                      No articles yet. Create the first article from the Articles page.
-                    </p>
+                    <p className="px-5 py-6 text-sm text-muted">{t('dashboard.noArticles')}</p>
                   ) : (
                     <ul className="divide-y divide-line">
                       {data.posts.recentUpdates.map((post) => (
@@ -220,50 +230,59 @@ export function DashboardPage() {
                   id="dashboard-portfolio"
                   className="font-display text-xl font-semibold tracking-[-0.02em] text-ink"
                 >
-                  Portfolio content
+                  {t('dashboard.portfolioContent')}
                 </h2>
                 <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                  Live database counts
+                  {t('dashboard.liveCounts')}
                 </span>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
-                  label="Projects"
+                  label={t('dashboard.projects')}
                   value={data.content.projects.total}
-                  hint={`${data.content.projects.published} published · ${data.content.projects.draft} drafts`}
+                  hint={t('dashboard.projectsHint', {
+                    published: formatNumber(data.content.projects.published),
+                    draft: formatNumber(data.content.projects.draft),
+                  })}
                   icon={FolderKanban}
                 />
                 <StatCard
-                  label="Active services"
+                  label={t('dashboard.activeServices')}
                   value={data.content.services.active}
-                  hint={`${data.content.services.total} total services`}
+                  hint={t('dashboard.servicesHint', {
+                    total: formatNumber(data.content.services.total),
+                  })}
                   icon={Layers}
                 />
                 <StatCard
-                  label="Skills"
+                  label={t('dashboard.skills')}
                   value={data.content.skills.total}
-                  hint={`${data.content.skills.active} active`}
+                  hint={t('dashboard.skillsHint', {
+                    active: formatNumber(data.content.skills.active),
+                  })}
                   icon={Award}
                 />
                 <StatCard
-                  label="Experience"
+                  label={t('dashboard.experience')}
                   value={data.content.experiences.total}
-                  hint={`${data.content.experiences.published} published entries`}
+                  hint={t('dashboard.experienceHint', {
+                    published: formatNumber(data.content.experiences.published),
+                  })}
                   icon={Briefcase}
                 />
               </div>
               <section className="rounded-xl border border-line bg-surface">
                 <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
                   <h3 className="font-display text-lg font-semibold text-ink">
-                    Latest content updates
+                    {t('dashboard.latestContentUpdates')}
                   </h3>
                   <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                    {data.content.latestUpdates.length} shown
+                    {t('common.shown', { count: data.content.latestUpdates.length })}
                   </span>
                 </header>
                 {data.content.latestUpdates.length === 0 ? (
                   <p className="px-5 py-6 text-sm text-muted">
-                    No portfolio content has been created yet.
+                    {t('dashboard.noPortfolioContent')}
                   </p>
                 ) : (
                   <ul className="divide-y divide-line">
@@ -308,9 +327,11 @@ export function DashboardPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
             <section className="rounded-xl border border-line bg-surface">
               <header className="flex items-center justify-between border-b border-line px-5 py-4">
-                <h2 className="font-display text-lg font-semibold text-ink">Status breakdown</h2>
+                <h2 className="font-display text-lg font-semibold text-ink">
+                  {t('dashboard.statusBreakdown')}
+                </h2>
                 <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                  {data.counts.total} total
+                  {t('common.total', { value: formatNumber(data.counts.total) })}
                 </span>
               </header>
               <StatusDistribution entries={data.statusDistribution} total={data.counts.total} />
@@ -318,12 +339,14 @@ export function DashboardPage() {
 
             <section className="rounded-xl border border-line bg-surface">
               <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-                <h2 className="font-display text-lg font-semibold text-ink">Recent inquiries</h2>
+                <h2 className="font-display text-lg font-semibold text-ink">
+                  {t('dashboard.recentInquiries')}
+                </h2>
                 <Link
                   to="/admin/messages"
                   className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-accent transition-colors hover:text-ink"
                 >
-                  View all
+                  {t('common.viewAll')}
                   <ArrowRight aria-hidden className="size-3.5" />
                 </Link>
               </header>

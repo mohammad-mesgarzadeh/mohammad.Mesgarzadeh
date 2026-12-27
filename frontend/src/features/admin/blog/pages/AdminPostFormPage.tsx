@@ -9,6 +9,7 @@ import { AdminPageHeading } from '@/features/admin/ui/AdminPageHeading'
 import { formatDateTime } from '@/features/admin/utils/format'
 import type { BlogContent, PostStatus } from '@/features/blog/types'
 import { MediaPicker } from '@/features/admin/media/components/MediaPicker'
+import { TranslationPanel } from '@/features/admin/translations/TranslationPanel'
 import { adminMediaUrl } from '@/features/admin/media/utils'
 import type { MediaItem } from '@/features/admin/media/types'
 import { ArticleEditor } from '../components/ArticleEditor'
@@ -784,6 +785,10 @@ export function AdminPostFormPage() {
           </div>
         </aside>
       </form>
+
+      <div className="mt-6">
+        <TranslationPanel entityType="post" entityId={postId} />
+      </div>
 
       <MediaPicker
         open={mediaPickerOpen}

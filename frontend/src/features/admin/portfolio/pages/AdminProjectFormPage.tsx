@@ -8,6 +8,7 @@ import { AdminErrorPanel, AdminFullScreenLoader } from '@/features/admin/ui/Admi
 import { AdminPageHeading } from '@/features/admin/ui/AdminPageHeading'
 import { formatDateTime } from '@/features/admin/utils/format'
 import { MediaPicker } from '@/features/admin/media/components/MediaPicker'
+import { TranslationPanel } from '@/features/admin/translations/TranslationPanel'
 import type { MediaItem } from '@/features/admin/media/types'
 import { generateSlug } from '@/features/admin/blog/utils/slug'
 import { PostStatusBadge } from '@/features/admin/blog/components/PostStatusBadge'
@@ -750,6 +751,11 @@ export function AdminProjectFormPage() {
           </div>
         </aside>
       </form>
+
+      <div className="mt-6">
+        <TranslationPanel entityType="project" entityId={projectId} />
+      </div>
+
       <MediaPicker
         open={pickerOpen}
         onOpenChange={setPickerOpen}

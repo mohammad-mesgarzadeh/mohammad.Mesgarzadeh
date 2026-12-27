@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router'
+import './adminI18n'
 import { AdminAuthProvider } from './auth/AdminAuthProvider'
 import { RequireAdminAuth } from './auth/components/RequireAdminAuth'
 import { AdminLoginPage } from './auth/pages/AdminLoginPage'

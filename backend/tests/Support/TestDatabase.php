@@ -251,6 +251,22 @@ final class TestDatabase
             )',
         );
 
+        $pdo->exec(
+            'CREATE TABLE content_translations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                entity_type TEXT NOT NULL,
+                entity_id TEXT NOT NULL,
+                locale TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT \'draft\',
+                slug TEXT NULL,
+                fields_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (entity_type, entity_id, locale),
+                UNIQUE (entity_type, locale, slug)
+            )',
+        );
+
         return $pdo;
     }
 

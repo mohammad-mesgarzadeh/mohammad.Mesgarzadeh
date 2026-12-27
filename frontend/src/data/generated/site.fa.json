@@ -1,0 +1,99 @@
+{
+    "schemaVersion": 1,
+    "generatedAt": "2026-12-27T18:09:41+00:00",
+    "profile": {
+        "fullName": "Mohammad Mesgarzadeh",
+        "professionalTitle": "توسعه‌دهنده فرانت‌اند",
+        "shortBio": "رابط‌های سریع و دقیق با فناوری‌های مدرن وب می‌سازم و طراحی‌ها را به تجربه‌های دیجیتال دقیق و دسترس‌پذیر تبدیل می‌کنم.",
+        "biography": "به‌عنوان توسعه‌دهنده فرانت‌اند، بر پیاده‌سازی دقیق و بهینه رابط کاربری تمرکز دارم. با HTML، CSS و JavaScript تجربه‌های سریع، تعاملی و منطبق با استانداردها ارائه می‌دهم. معماری دقیق، طراحی واکنش‌گرا و دسترس‌پذیری اولویت‌های اصلی من هستند.",
+        "location": "ایران",
+        "avatarUrl": "profile/workspace.jfif",
+        "publicEmail": "m_mesgarzade@yahoo.com",
+        "resumeUrl": "https://raw.githubusercontent.com/mohammad-mesgarzadeh/mohammadMesgarzadeh/main/files/MyResume-40%5Bwww.cvbuilder.me%5D484.pdf",
+        "socialLinks": [
+            {
+                "platform": "github",
+                "label": "GitHub",
+                "url": "https://github.com/mohammad-mesgarzadeh"
+            },
+            {
+                "platform": "linkedin",
+                "label": "LinkedIn",
+                "url": "https://www.linkedin.com/in/mohammad-mesgarzadeh-a5422837a/"
+            },
+            {
+                "platform": "email",
+                "label": "Email",
+                "url": "mailto:m_mesgarzade@yahoo.com"
+            }
+        ],
+        "language": "fa",
+        "translationAvailable": true
+    },
+    "identity": {
+        "websiteName": "Mohammad Mesgarzadeh",
+        "websiteDescription": "محمد مسگرزاده توسعه‌دهنده فرانت‌اند است و رابط‌های وب سریع، دقیق و دسترس‌پذیر با React، TypeScript و Tailwind CSS می‌سازد. پروژه‌های منتخب، خدمات و راه‌های ارتباطی را ببینید.",
+        "logoUrl": "media/db5958973a89fa218bb8f6f6725c15f3/large.webp",
+        "faviconUrl": "/favicon.svg",
+        "footerDescription": "توسعه‌دهنده فرانت‌اند ساکن ایران که رابط‌های سریع، دقیق و دسترس‌پذیر با فناوری‌های مدرن وب می‌سازد.",
+        "footerLinks": [],
+        "copyrightText": null,
+        "publicContactEmail": "m_mesgarzade@yahoo.com"
+    },
+    "seo": {
+        "defaultTitle": "محمد مسگرزاده — توسعه‌دهنده فرانت‌اند",
+        "defaultDescription": "محمد مسگرزاده توسعه‌دهنده فرانت‌اند است و رابط‌های وب سریع، دقیق و دسترس‌پذیر با React، TypeScript و Tailwind CSS می‌سازد. پروژه‌های منتخب، خدمات و راه‌های ارتباطی را ببینید.",
+        "ogImageUrl": "/og-cover.png",
+        "ogSiteName": "محمد مسگرزاده",
+        "twitterCard": "summary_large_image",
+        "canonicalOrigin": "https://mohammad-mesgarzadeh.github.io/mohammad.Mesgarzadeh",
+        "indexable": true
+    },
+    "socialLinks": [
+        {
+            "platform": "github",
+            "label": "GitHub",
+            "url": "https://github.com/mohammad-mesgarzadeh"
+        },
+        {
+            "platform": "linkedin",
+            "label": "LinkedIn",
+            "url": "https://www.linkedin.com/in/mohammad-mesgarzadeh-a5422837a/"
+        },
+        {
+            "platform": "email",
+            "label": "Email",
+            "url": "mailto:m_mesgarzade@yahoo.com"
+        }
+    ],
+    "locale": "fa",
+    "media": [
+        {
+            "token": "db5958973a89fa218bb8f6f6725c15f3",
+            "width": 800,
+            "height": 800,
+            "altText": null,
+            "caption": null,
+            "variants": {
+                "thumb": {
+                    "url": "media/db5958973a89fa218bb8f6f6725c15f3/thumb.webp",
+                    "width": 320,
+                    "height": 320,
+                    "bytes": 3632
+                },
+                "medium": {
+                    "url": "media/db5958973a89fa218bb8f6f6725c15f3/medium.webp",
+                    "width": 640,
+                    "height": 640,
+                    "bytes": 7308
+                },
+                "large": {
+                    "url": "media/db5958973a89fa218bb8f6f6725c15f3/large.webp",
+                    "width": 800,
+                    "height": 800,
+                    "bytes": 9898
+                }
+            }
+        }
+    ]
+}

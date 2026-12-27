@@ -17,25 +17,26 @@ import {
   Tags,
   UserRound,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useAdminAuth } from '@/features/admin/auth/hooks/useAdminAuth'
 import { cn } from '@/lib/cn'
 import { initialsOf } from '@/features/admin/utils/format'
 
 const NAV_ITEMS = [
-  { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
-  { to: '/admin/messages', label: 'Contact Messages', icon: Inbox, end: false },
-  { to: '/admin/posts', label: 'Articles', icon: FileText, end: false },
-  { to: '/admin/categories', label: 'Categories', icon: FolderOpen, end: false },
-  { to: '/admin/tags', label: 'Tags', icon: Tags, end: false },
-  { to: '/admin/media', label: 'Media Library', icon: ImageIcon, end: false },
-  { to: '/admin/projects', label: 'Projects', icon: FolderKanban, end: false },
-  { to: '/admin/services', label: 'Services', icon: Layers, end: false },
-  { to: '/admin/skills', label: 'Skills', icon: Award, end: false },
-  { to: '/admin/experience', label: 'Experience', icon: Briefcase, end: false },
-  { to: '/admin/profile', label: 'Profile', icon: UserRound, end: false },
-  { to: '/admin/settings', label: 'Website Settings', icon: Settings, end: false },
-  { to: '/admin/settings/seo', label: 'SEO', icon: Search, end: false },
-  { to: '/admin/account', label: 'Account', icon: KeyRound, end: false },
+  { to: '/admin/dashboard', key: 'nav.dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/messages', key: 'nav.messages', icon: Inbox, end: false },
+  { to: '/admin/posts', key: 'nav.posts', icon: FileText, end: false },
+  { to: '/admin/categories', key: 'nav.categories', icon: FolderOpen, end: false },
+  { to: '/admin/tags', key: 'nav.tags', icon: Tags, end: false },
+  { to: '/admin/media', key: 'nav.media', icon: ImageIcon, end: false },
+  { to: '/admin/projects', key: 'nav.projects', icon: FolderKanban, end: false },
+  { to: '/admin/services', key: 'nav.services', icon: Layers, end: false },
+  { to: '/admin/skills', key: 'nav.skills', icon: Award, end: false },
+  { to: '/admin/experience', key: 'nav.experience', icon: Briefcase, end: false },
+  { to: '/admin/profile', key: 'nav.profile', icon: UserRound, end: false },
+  { to: '/admin/settings', key: 'nav.settings', icon: Settings, end: false },
+  { to: '/admin/settings/seo', key: 'nav.seo', icon: Search, end: false },
+  { to: '/admin/account', key: 'nav.account', icon: KeyRound, end: false },
 ]
 
 export function AdminSidebar({
@@ -46,6 +47,7 @@ export function AdminSidebar({
   onNavigate?: () => void
 }) {
   const { admin, logout } = useAdminAuth()
+  const { t } = useTranslation('admin')
 
   const handleLogout = () => {
     onNavigate?.()
@@ -70,17 +72,17 @@ export function AdminSidebar({
           </span>
           <span className="flex min-w-0 flex-col leading-none">
             <span className="font-display text-base font-semibold tracking-[-0.01em] text-cream">
-              Administration
+              {t('administration')}
             </span>
             <span className="mt-1.5 font-mono text-[9.5px] font-medium uppercase tracking-[0.16em] text-cream/50">
-              M. Mesgarzadeh
+              {t('brandName')}
             </span>
           </span>
         </Link>
 
-        <nav aria-label="Admin navigation" className="mt-8">
+        <nav aria-label={t('administration')} className="mt-8">
           <p className="px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-cream/70">
-            Workspace
+            {t('workspace')}
           </p>
           <ul className="mt-2 space-y-1">
             {NAV_ITEMS.map((item) => {
@@ -95,13 +97,13 @@ export function AdminSidebar({
                       cn(
                         'flex items-center gap-2.5 rounded-[var(--radius)] px-3 py-2.5 text-sm font-medium transition-colors',
                         isActive
-                          ? 'bg-cream/12 text-cream shadow-[inset_2px_0_0_var(--accent-bright)]'
+                          ? 'bg-cream/12 text-cream shadow-[inset_2px_0_0_var(--accent-bright)] rtl:shadow-[inset_-2px_0_0_var(--accent-bright)]'
                           : 'text-cream/65 hover:bg-cream/6 hover:text-cream',
                       )
                     }
                   >
                     <Icon aria-hidden className="size-4" strokeWidth={1.8} />
-                    {item.label}
+                    {t(item.key)}
                   </NavLink>
                 </li>
               )
@@ -109,15 +111,15 @@ export function AdminSidebar({
           </ul>
 
           <p className="mt-8 px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-cream/70">
-            Session
+            {t('session')}
           </p>
           <button
             type="button"
             onClick={handleLogout}
-            className="mt-2 flex w-full items-center gap-2.5 rounded-[var(--radius)] px-3 py-2.5 text-left text-sm font-medium text-cream/65 transition-colors hover:bg-cream/6 hover:text-cream"
+            className="mt-2 flex w-full items-center gap-2.5 rounded-[var(--radius)] px-3 py-2.5 text-start text-sm font-medium text-cream/65 transition-colors hover:bg-cream/6 hover:text-cream"
           >
             <LogOut aria-hidden className="size-4" strokeWidth={1.8} />
-            Logout
+            {t('logout')}
           </button>
         </nav>
       </div>
@@ -129,9 +131,9 @@ export function AdminSidebar({
           </span>
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-cream">
-              {admin?.name ?? 'Administrator'}
+              {admin?.name ?? t('administration')}
             </p>
-            <p className="truncate text-[11px] text-cream/55">{admin?.email ?? ''}</p>
+            <p className="truncate text-[11px] text-cream/50">{admin?.email}</p>
           </div>
         </div>
       </div>

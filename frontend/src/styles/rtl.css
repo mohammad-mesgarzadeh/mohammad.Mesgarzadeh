@@ -1,0 +1,108 @@
+[dir='rtl'] .footer-wordmark::before {
+  content: 'محمد مسگرزاده';
+  letter-spacing: 0;
+  font-family: 'Vazirmatn Variable', sans-serif;
+}
+
+[dir='rtl'] .mobile-menu-dialog {
+  inset: 0 auto 0 0;
+  border-left: 0;
+  border-right: 1px solid var(--line);
+  box-shadow: 24px 0 60px rgb(0 0 0 / 0.18);
+  animation-name: mobile-menu-in-rtl;
+}
+
+@keyframes mobile-menu-in-rtl {
+  from {
+    opacity: 0.6;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+[dir='rtl'] .skip-link {
+  left: auto;
+  right: 0.75rem;
+}
+
+/* Technical content stays left-to-right even in RTL pages. */
+.ltr-content,
+code,
+pre,
+kbd,
+samp,
+.ltr-inline {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+
+[dir='rtl'] .ltr-inline {
+  display: inline-block;
+}
+
+[dir='rtl'] input[type='email'],
+[dir='rtl'] input[type='url'],
+[dir='rtl'] input[type='password'] {
+  direction: ltr;
+  text-align: right;
+}
+
+[dir='rtl'] .prose pre,
+[dir='rtl'] .blog-content pre,
+[dir='rtl'] .tiptap pre {
+  direction: ltr;
+  text-align: left;
+}
+
+[dir='rtl'] body {
+  letter-spacing: 0;
+}
+
+[dir='rtl'] .hero-enter {
+  letter-spacing: 0;
+}
+
+[dir='rtl'] h1,
+[dir='rtl'] h2,
+[dir='rtl'] h3,
+[dir='rtl'] h4 {
+  letter-spacing: 0 !important;
+}
+
+[dir='rtl'] .font-mono {
+  letter-spacing: 0.02em;
+}
+
+:root[lang='fa'] {
+  --font-display: 'Vazirmatn Variable', 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Vazirmatn Variable', 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', 'Vazirmatn Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root[lang='fa'] {
+  font-family: var(--font-sans);
+  font-size: 16px;
+}
+
+:root[lang='fa'] body {
+  font-family: var(--font-sans);
+  line-height: 1.75;
+}
+
+:root[lang='fa'] .font-display {
+  font-family: var(--font-display);
+  font-weight: 650;
+}
+
+:root[lang='fa'] .font-mono {
+  font-family: var(--font-mono);
+}
+
+[dir='rtl'] .flip-rtl {
+  transform: scaleX(-1);
+}

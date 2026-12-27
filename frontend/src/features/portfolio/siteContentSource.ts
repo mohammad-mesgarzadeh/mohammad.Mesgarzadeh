@@ -1,4 +1,6 @@
 import siteContentRaw from '@/data/generated/site.json'
+import siteContentFaRaw from '@/data/generated/site.fa.json'
+import i18n from '@/i18n'
 import { profile as fallbackProfile, principles } from '@/data/profile'
 import { siteConfig } from '@/data/site'
 import { getBlogApiBaseUrl, getBlogMode } from '@/features/blog/contentSource'
@@ -71,6 +73,10 @@ function resolveSiteAsset(url: string | null | undefined): string | null {
   return `${base}/${trimmed}`
 }
 
+function currentLocale(): 'en' | 'fa' {
+  return i18n.language === 'fa' ? 'fa' : 'en'
+}
+
 export function defaultSiteSnapshot(): PublicSiteSnapshot {
   return {
     profile: {
@@ -135,8 +141,9 @@ function normalizeLinks(value: unknown): PublicSocialLink[] {
 
 async function apiGetPublic<T>(path: string): Promise<T> {
   const baseUrl = getBlogApiBaseUrl()
-  const response = await fetch(`${baseUrl}${path}`, {
-    headers: { Accept: 'application/json' },
+  const localeSuffix = currentLocale() === 'fa' ? `${path.includes('?') ? '&' : '?'}locale=fa` : ''
+  const response = await fetch(`${baseUrl}${path}${localeSuffix}`, {
+    headers: { Accept: 'application/json', 'X-Locale': currentLocale() },
     credentials: 'omit',
   })
   let payload: unknown = null
@@ -146,7 +153,7 @@ async function apiGetPublic<T>(path: string): Promise<T> {
     payload = null
   }
   if (!response.ok || typeof payload !== 'object' || payload === null || !('data' in payload)) {
-    throw new Error('We could not load website settings.')
+    throw new Error(i18n.t('errors:settingsLoad'))
   }
   return (payload as { data: T }).data
 }
@@ -170,7 +177,9 @@ function normalizeProfile(
 }
 
 function buildStaticSiteSnapshot(defaults: PublicSiteSnapshot): PublicSiteSnapshot {
-  const staticContent = siteContentRaw as unknown as {
+  const staticContent = (currentLocale() === 'fa'
+    ? siteContentFaRaw
+    : siteContentRaw) as unknown as {
     profile?: Partial<PublicProfile>
     identity?: Partial<PublicIdentity>
     seo?: Partial<PublicSeo>

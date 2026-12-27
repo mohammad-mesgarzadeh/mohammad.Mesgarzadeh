@@ -6,6 +6,7 @@ import { AdminApiError } from '@/features/admin/api/client'
 import { AdminErrorPanel, AdminFullScreenLoader } from '@/features/admin/ui/AdminStates'
 import { AdminPageHeading } from '@/features/admin/ui/AdminPageHeading'
 import { MediaPicker } from '@/features/admin/media/components/MediaPicker'
+import { TranslationPanel } from '@/features/admin/translations/TranslationPanel'
 import { adminMediaUrl } from '@/features/admin/media/utils'
 import type { MediaItem } from '@/features/admin/media/types'
 import { getAdminSettings, updateAdminSettings } from '../services/siteService'
@@ -435,6 +436,17 @@ export function AdminSettingsPage() {
           {saving ? 'Saving…' : 'Save website settings'}
         </button>
       </form>
+
+      <div className="mt-6">
+        <TranslationPanel
+          entityType="settings"
+          entityId="identity"
+          fields={[
+            { key: 'websiteDescription', labelKey: 'websiteDescription', kind: 'textarea' },
+            { key: 'footerDescription', labelKey: 'footerDescription', kind: 'textarea' },
+          ]}
+        />
+      </div>
 
       <MediaPicker
         open={picker !== null}

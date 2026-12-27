@@ -1,11 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import type { PostStatus } from '@/features/blog/types'
 import { cn } from '@/lib/cn'
-
-const LABELS: Record<PostStatus, string> = {
-  draft: 'Draft',
-  published: 'Published',
-  archived: 'Archived',
-}
 
 const CLASSES: Record<PostStatus, string> = {
   draft: 'border-line bg-paper-deep text-ink-soft',
@@ -14,6 +9,12 @@ const CLASSES: Record<PostStatus, string> = {
 }
 
 export function PostStatusBadge({ status }: { status: PostStatus }) {
+  const { t } = useTranslation('admin')
+  const labels: Record<PostStatus, string> = {
+    draft: t('statuses.draft'),
+    published: t('statuses.published'),
+    archived: t('statuses.archived'),
+  }
   return (
     <span
       className={cn(
@@ -21,7 +22,7 @@ export function PostStatusBadge({ status }: { status: PostStatus }) {
         CLASSES[status],
       )}
     >
-      {LABELS[status]}
+      {labels[status]}
     </span>
   )
 }

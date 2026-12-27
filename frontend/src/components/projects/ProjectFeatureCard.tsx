@@ -1,13 +1,18 @@
 import { Link } from 'react-router'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { ProjectVisual } from '@/components/projects/ProjectVisual'
 import { TechTag } from '@/components/ui/TechTag'
 import { TextLink } from '@/components/ui/TextLink'
-import { projectCategories } from '@/data/projects'
+import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { cn } from '@/lib/classNames'
 import type { Project } from '@/types/content'
 
 export function ProjectFeatureCard({ project, index }: { project: Project; index: number }) {
+  const { t } = useTranslation(['projects', 'common'])
+  const { to } = useLocale()
+  const { projectCategories } = usePortfolioContent()
   const categoryLabel =
     projectCategories.find((item) => item.id === project.category)?.label ?? project.category
   const reversed = index % 2 === 1
@@ -18,8 +23,8 @@ export function ProjectFeatureCard({ project, index }: { project: Project; index
     <article className="group grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
       <div className={cn('lg:col-span-7', reversed && 'lg:order-2')}>
         <Link
-          to={`/projects/${project.slug}`}
-          aria-label={`View ${project.title} project details`}
+          to={to(`/projects/${project.slug}`)}
+          aria-label={t('common:viewProjectDetails', { title: project.title })}
           className="block"
         >
           <ProjectVisual project={project} />
@@ -34,32 +39,39 @@ export function ProjectFeatureCard({ project, index }: { project: Project; index
         </div>
 
         <h3 className="mt-4 font-display text-3xl font-semibold leading-[1.04] tracking-[-0.025em] text-ink sm:text-[2.35rem]">
-          <Link to={`/projects/${project.slug}`} className="transition-colors hover:text-accent">
+          <Link
+            to={to(`/projects/${project.slug}`)}
+            className="transition-colors hover:text-accent"
+          >
             {project.title}
           </Link>
         </h3>
 
         <p className="mt-4 text-[0.975rem] leading-relaxed text-ink-soft">{project.description}</p>
 
-        <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Technologies used">
+        <ul className="mt-5 flex flex-wrap gap-1.5" aria-label={t('common:technologiesUsed')}>
           {visibleTech.map((technology) => (
-            <li key={technology}>
+            <li key={technology} dir="ltr">
               <TechTag>{technology}</TechTag>
             </li>
           ))}
           {extraTech > 0 ? (
             <li>
-              <TechTag>+{extraTech} more</TechTag>
+              <TechTag>{t('more', { count: extraTech })}</TechTag>
             </li>
           ) : null}
         </ul>
 
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <TextLink to={`/projects/${project.slug}`} icon={ArrowRight}>
-            Project details
+          <TextLink to={to(`/projects/${project.slug}`)} icon={ArrowRight}>
+            {t('projectDetails')}
           </TextLink>
-          <TextLink href={project.link} icon={ArrowUpRight} externalHint="opens in a new tab">
-            {project.linkKind === 'source' ? 'Source code' : 'Live site'}
+          <TextLink
+            href={project.link}
+            icon={ArrowUpRight}
+            externalHint={t('common:opensInNewTab')}
+          >
+            {project.linkKind === 'source' ? t('source') : t('live')}
           </TextLink>
         </div>
       </div>

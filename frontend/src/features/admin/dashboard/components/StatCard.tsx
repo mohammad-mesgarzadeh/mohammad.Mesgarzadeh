@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { useLocale } from '@/i18n/LocaleProvider'
 
 export function StatCard({
   label,
@@ -11,6 +12,7 @@ export function StatCard({
   hint: string
   icon: LucideIcon
 }) {
+  const { formatNumber } = useLocale()
   return (
     <article className="rounded-xl border border-line bg-surface p-5">
       <div className="flex items-start justify-between gap-3">
@@ -22,7 +24,7 @@ export function StatCard({
         </span>
       </div>
       <p className="mt-3 font-display text-3xl font-semibold tracking-[-0.03em] text-ink">
-        {value.toLocaleString()}
+        {formatNumber(value)}
       </p>
       <p className="mt-1 text-xs text-muted">{hint}</p>
     </article>

@@ -1,5 +1,6 @@
 import { services } from '@/data/services'
 import { siteConfig } from '@/data/site'
+import i18n from '@/i18n'
 import type { ContactInquiryPayload } from '@/lib/contactApi'
 
 export interface ContactFormValues {
@@ -63,41 +64,41 @@ export function validateContactForm(
   const errors: ContactFormErrors = {}
   const name = values.name.trim()
   if (name.length < contactLimits.nameMin) {
-    errors.name = 'Please enter your name.'
+    errors.name = i18n.t('validation:nameRequired')
   } else if (name.length > contactLimits.nameMax) {
-    errors.name = `Name must be ${contactLimits.nameMax} characters or fewer.`
+    errors.name = i18n.t('validation:nameTooLong', { max: contactLimits.nameMax })
   }
 
   const email = values.email.trim()
   if (!emailPattern.test(email)) {
-    errors.email = 'Please enter a valid email address.'
+    errors.email = i18n.t('validation:emailInvalid')
   }
 
   const subject = values.subject.trim()
   if (subject.length === 0) {
-    errors.subject = 'Please enter a subject.'
+    errors.subject = i18n.t('validation:subjectRequired')
   } else if (subject.length < contactLimits.subjectMin) {
-    errors.subject = `Subject must be at least ${contactLimits.subjectMin} characters.`
+    errors.subject = i18n.t('validation:subjectTooShort', { min: contactLimits.subjectMin })
   } else if (subject.length > contactLimits.subjectMax) {
-    errors.subject = `Subject must be ${contactLimits.subjectMax} characters or fewer.`
+    errors.subject = i18n.t('validation:subjectTooLong', { max: contactLimits.subjectMax })
   }
 
   const service = values.service.trim()
   if (service.length === 0) {
-    errors.service = 'Please select a service.'
+    errors.service = i18n.t('validation:serviceRequired')
   } else if (!allowedServices.includes(service)) {
-    errors.service = 'Please select a valid service.'
+    errors.service = i18n.t('validation:serviceInvalid')
   }
 
   if (values.budget.trim().length > contactLimits.budgetMax) {
-    errors.budget = `Budget notes must be ${contactLimits.budgetMax} characters or fewer.`
+    errors.budget = i18n.t('validation:budgetTooLong', { max: contactLimits.budgetMax })
   }
 
   const message = values.message.trim()
   if (message.length < contactLimits.messageMin) {
-    errors.message = 'Please add a little more detail about the project (at least 10 characters).'
+    errors.message = i18n.t('validation:messageTooShort', { min: contactLimits.messageMin })
   } else if (message.length > contactLimits.messageMax) {
-    errors.message = `Message must be ${contactLimits.messageMax} characters or fewer.`
+    errors.message = i18n.t('validation:messageTooLong', { max: contactLimits.messageMax })
   }
 
   return errors
@@ -137,7 +138,10 @@ export function getContactServiceTitle(
   serviceId: string,
   serviceList: { id: string; title: string }[] = services,
 ): string {
-  return serviceList.find((service) => service.id === serviceId)?.title ?? 'General inquiry'
+  return (
+    serviceList.find((service) => service.id === serviceId)?.title ??
+    i18n.t('contact:genericInquiry')
+  )
 }
 
 export function buildMailtoUrl(
@@ -148,12 +152,12 @@ export function buildMailtoUrl(
   const serviceTitle = getContactServiceTitle(values.service.trim(), serviceList)
   const budget = values.budget.trim()
   const body = [
-    'Hi Mohammad,',
+    i18n.t('contact:mailtoGreeting'),
     '',
     values.message.trim(),
     '',
-    `Service: ${serviceTitle}`,
-    ...(budget ? [`Budget: ${budget}`] : []),
+    i18n.t('contact:mailtoService', { title: serviceTitle }),
+    ...(budget ? [i18n.t('contact:mailtoBudget', { budget })] : []),
     '',
     `— ${values.name.trim()}`,
     values.email.trim(),

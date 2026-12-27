@@ -1,12 +1,17 @@
 import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router'
 import { ArrowUpRight, Github, Linkedin, Mail, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { BrandLogo } from '@/components/layout/BrandLogo'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { mainNavigation, siteConfig } from '@/data/site'
+import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
+import { useLocale } from '@/i18n/LocaleProvider'
 
 export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const { t } = useTranslation(['navigation', 'common'])
+  const { to } = useLocale()
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -35,7 +40,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
     <dialog
       ref={dialogRef}
       className="mobile-menu-dialog lg:hidden"
-      aria-label="Site navigation"
+      aria-label={t('common:siteNavigation')}
       onClose={onClose}
       onClick={(event) => {
         if (event.target === dialogRef.current) {
@@ -48,19 +53,19 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close menu"
+          aria-label={t('common:closeMenu')}
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-line text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper"
         >
           <X aria-hidden className="size-5" strokeWidth={1.8} />
         </button>
       </div>
 
-      <nav aria-label="Mobile" className="flex-1 overflow-y-auto px-5 py-6">
+      <nav aria-label={t('common:mobileNavigation')} className="flex-1 overflow-y-auto px-5 py-6">
         <ul className="divide-y divide-line border-y border-line">
           {mainNavigation.map((item, index) => (
             <li key={item.to}>
               <NavLink
-                to={item.to}
+                to={to(item.to)}
                 end={item.to === '/'}
                 onClick={onClose}
                 className={({ isActive }) =>
@@ -69,7 +74,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
                   }`
                 }
               >
-                <span>{item.label}</span>
+                <span>{t(item.key)}</span>
                 <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-muted">
                   {String(index + 1).padStart(2, '0')}
                 </span>
@@ -80,13 +85,13 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
 
         <div className="mt-7 space-y-3">
           <ButtonLink
-            to="/contact"
+            to={to('/contact')}
             variant="primary"
             className="w-full"
             icon={ArrowUpRight}
             onClick={onClose}
           >
-            Start a project
+            {t('navigation:startProject')}
           </ButtonLink>
           <ButtonLink
             href={`mailto:${siteConfig.email}`}
@@ -95,8 +100,11 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
             icon={Mail}
             iconPosition="left"
           >
-            Email me
+            {t('common:emailMe')}
           </ButtonLink>
+        </div>
+        <div className="mt-5">
+          <LanguageSwitcher />
         </div>
       </nav>
 
@@ -105,7 +113,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
           href={siteConfig.github}
           target="_blank"
           rel="noreferrer noopener"
-          aria-label="GitHub (opens in a new tab)"
+          aria-label={t('navigation:openInNewTab', { label: 'GitHub' })}
           className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-line text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper"
         >
           <Github aria-hidden className="size-[18px]" strokeWidth={1.8} />
@@ -114,7 +122,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
           href={siteConfig.linkedin}
           target="_blank"
           rel="noreferrer noopener"
-          aria-label="LinkedIn (opens in a new tab)"
+          aria-label={t('navigation:openInNewTab', { label: 'LinkedIn' })}
           className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-line text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper"
         >
           <Linkedin aria-hidden className="size-[18px]" strokeWidth={1.8} />

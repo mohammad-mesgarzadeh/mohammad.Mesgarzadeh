@@ -1,5 +1,6 @@
 export interface NavItem {
   label: string
+  key: string
   to: string
 }
 
@@ -21,12 +22,12 @@ export const siteConfig = {
 } as const
 
 export const mainNavigation: NavItem[] = [
-  { label: 'Home', to: '/' },
-  { label: 'About', to: '/about' },
-  { label: 'Services', to: '/services' },
-  { label: 'Projects', to: '/projects' },
-  { label: 'Blog', to: '/blog' },
-  { label: 'Contact', to: '/contact' },
+  { label: 'Home', key: 'navigation:home', to: '/' },
+  { label: 'About', key: 'navigation:about', to: '/about' },
+  { label: 'Services', key: 'navigation:services', to: '/services' },
+  { label: 'Projects', key: 'navigation:projects', to: '/projects' },
+  { label: 'Blog', key: 'navigation:blog', to: '/blog' },
+  { label: 'Contact', key: 'navigation:contact', to: '/contact' },
 ]
 
 export const footerNavigation: NavItem[] = mainNavigation

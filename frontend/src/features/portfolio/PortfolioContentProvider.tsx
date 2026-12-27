@@ -1,5 +1,6 @@
 import {
   createContext,
+  useRef,
   useCallback,
   useContext,
   useEffect,
@@ -10,6 +11,7 @@ import {
 import * as portfolioContentSource from './contentSource'
 import type { PortfolioSnapshot } from './contentSource'
 import * as siteContentSourceModule from './siteContentSource'
+import { useLocale } from '@/i18n/LocaleProvider'
 import type {
   PublicIdentity,
   PublicProfile,
@@ -74,6 +76,8 @@ const PortfolioContext = createContext<PortfolioContextValue>({
 })
 
 export function PortfolioContentProvider({ children }: { children: ReactNode }) {
+  const { locale } = useLocale()
+  const initialLocaleRef = useRef(locale)
   const [initialStatic] = useState(getStaticInitialState)
   const [snapshot, setSnapshot] = useState<PortfolioSnapshot>(
     () => initialStatic?.snapshot ?? EMPTY_SNAPSHOT,
@@ -86,7 +90,7 @@ export function PortfolioContentProvider({ children }: { children: ReactNode }) 
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    if (initialStatic && reloadKey === 0) {
+    if (initialStatic && reloadKey === 0 && locale === initialLocaleRef.current) {
       return
     }
 
@@ -118,7 +122,7 @@ export function PortfolioContentProvider({ children }: { children: ReactNode }) 
     return () => {
       cancelled = true
     }
-  }, [initialStatic, reloadKey])
+  }, [initialStatic, reloadKey, locale])
 
   useEffect(() => {
     const href = site.identity.faviconUrl

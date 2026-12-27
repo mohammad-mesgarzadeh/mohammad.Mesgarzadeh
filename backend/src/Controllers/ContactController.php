@@ -9,6 +9,8 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Services\ContactService;
 use App\Support\ApiResponse;
+use App\Support\Locale;
+use App\Support\Translator;
 
 final class ContactController
 {
@@ -44,7 +46,7 @@ final class ContactController
         }
 
         $result = $this->service->submit($payload, $requestId);
-        $message = 'Thanks — your inquiry has been received.';
+        $message = Translator::translate('Thanks — your inquiry has been received.', Locale::resolve($request));
         $data = [
             'status' => 'received',
             'message' => $message,

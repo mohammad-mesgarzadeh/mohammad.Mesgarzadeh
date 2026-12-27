@@ -9,6 +9,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Services\PortfolioService;
 use App\Support\ApiResponse;
+use App\Support\Locale;
 
 final class PublicPortfolioController
 {
@@ -18,9 +19,11 @@ final class PublicPortfolioController
 
     public function projects(Request $request, string $requestId): Response
     {
+        $locale = Locale::resolve($request);
         return ApiResponse::success([
-            'projects' => $this->portfolio->publicProjects(),
-            'categories' => $this->portfolio->projectCategories(),
+            'locale' => $locale,
+            'projects' => $this->portfolio->publicProjects($locale),
+            'categories' => $this->portfolio->projectCategories($locale),
         ], $requestId);
     }
 
@@ -30,41 +33,59 @@ final class PublicPortfolioController
     public function project(Request $request, string $requestId, array $params = []): Response
     {
         $slug = $params['slug'] ?? '';
-        $project = $this->portfolio->publicProjectBySlug($slug);
+        $locale = Locale::resolve($request);
+        $project = $this->portfolio->publicProjectBySlug($slug, $locale);
         if ($project === null) {
             throw new HttpException(404, 'not_found', 'The requested project was not found.');
         }
-        $all = $this->portfolio->publicProjects();
+        $all = $this->portfolio->publicProjects($locale);
         $next = null;
         foreach ($all as $index => $item) {
-            if ($item['slug'] === $project['slug']) {
+            if ($item['sourceSlug'] === $project['sourceSlug']) {
                 $next = $all[($index + 1) % count($all)] ?? null;
-                if ($next !== null && $next['slug'] === $project['slug']) {
+                if ($next !== null && $next['sourceSlug'] === $project['sourceSlug']) {
                     $next = null;
                 }
                 break;
             }
         }
-        return ApiResponse::success(['project' => $project, 'nextProject' => $next], $requestId);
+        return ApiResponse::success([
+            'locale' => $locale,
+            'project' => $project,
+            'nextProject' => $next,
+        ], $requestId);
     }
 
     public function services(Request $request, string $requestId): Response
     {
-        return ApiResponse::success(['services' => $this->portfolio->publicServices()], $requestId);
+        $locale = Locale::resolve($request);
+        return ApiResponse::success([
+            'locale' => $locale,
+            'services' => $this->portfolio->publicServices($locale),
+        ], $requestId);
     }
 
     public function skills(Request $request, string $requestId): Response
     {
-        return ApiResponse::success($this->portfolio->publicSkills(), $requestId);
+        $locale = Locale::resolve($request);
+        return ApiResponse::success(['locale' => $locale] + $this->portfolio->publicSkills($locale), $requestId);
     }
 
     public function skillCategories(Request $request, string $requestId): Response
     {
-        return ApiResponse::success(['categories' => $this->portfolio->publicSkillCategories()], $requestId);
+        $locale = Locale::resolve($request);
+        return ApiResponse::success([
+            'locale' => $locale,
+            'categories' => $this->portfolio->publicSkillCategories($locale),
+        ], $requestId);
     }
 
     public function experiences(Request $request, string $requestId): Response
     {
-        return ApiResponse::success(['experiences' => $this->portfolio->publicExperiences()], $requestId);
+        $locale = Locale::resolve($request);
+        return ApiResponse::success([
+            'locale' => $locale,
+            'experiences' => $this->portfolio->publicExperiences($locale),
+        ], $requestId);
     }
 }

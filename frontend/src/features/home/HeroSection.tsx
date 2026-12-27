@@ -1,23 +1,16 @@
 import { Link } from 'react-router'
 import { ArrowRight, ArrowUpRight, Github, Linkedin, Mail } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
-import {
-  getProjectImageSrcSet,
-  getWorkspaceImageSrcSet,
-} from '@/lib/responsiveImages'
-
-const disciplineItems = [
-  'React & TypeScript',
-  'Tailwind CSS',
-  'Accessible interfaces',
-  'Responsive layouts',
-  'Pixel-perfect implementation',
-]
+import { getProjectImageSrcSet, getWorkspaceImageSrcSet } from '@/lib/responsiveImages'
 
 export function HeroSection() {
   const { projects, loading: projectsLoading, profile, socialLinks } = usePortfolioContent()
+  const { t } = useTranslation(['home', 'common', 'projects'])
+  const { to } = useLocale()
   const heroProject = projects.find((project) => project.slug === 'taskflow') ?? projects[0]
   const github = socialLinks.find((link) => link.platform === 'github')?.url
   const linkedin = socialLinks.find((link) => link.platform === 'linkedin')?.url
@@ -26,6 +19,13 @@ export function HeroSection() {
     ? getProjectImageSrcSet(heroProject.image, heroProject.imageWidth)
     : undefined
   const workspaceSrcSet = getWorkspaceImageSrcSet(profile.avatarUrl)
+  const disciplineItems = [
+    t('discipline1'),
+    t('discipline2'),
+    t('discipline3'),
+    t('discipline4'),
+    t('discipline5'),
+  ]
 
   return (
     <>
@@ -33,11 +33,11 @@ export function HeroSection() {
         <div aria-hidden className="paper-grid pointer-events-none absolute inset-0 opacity-60" />
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-24 top-16 h-72 w-72 rounded-full bg-gold/20 blur-3xl"
+          className="pointer-events-none absolute -end-24 top-16 h-72 w-72 rounded-full bg-gold/20 blur-3xl"
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -left-24 bottom-0 h-64 w-64 rounded-full bg-accent-bright/10 blur-3xl"
+          className="pointer-events-none absolute -start-24 bottom-0 h-64 w-64 rounded-full bg-accent-bright/10 blur-3xl"
         />
 
         <Container className="relative pb-16 pt-12 sm:pb-20 sm:pt-16 lg:pb-24 lg:pt-20">
@@ -51,11 +51,15 @@ export function HeroSection() {
                 <span aria-hidden>/</span>
                 <span>{profile.location || '—'}</span>
                 <span aria-hidden>/</span>
-                <span>Portfolio</span>
+                <span>{t('portfolio')}</span>
               </p>
 
               <h1 className="mt-6 font-display text-[clamp(2.8rem,6.6vw,5.4rem)] font-semibold leading-[0.92] tracking-[-0.04em] text-ink">
-                Interfaces built with <em className="font-light italic text-accent">precision.</em>
+                {t('heroTitleBefore')}{' '}
+                <em className="font-light italic text-accent">{t('heroTitleEmphasis')}</em>
+                {t('heroTitleAfter', { defaultValue: '' }) !== t('heroTitleBefore') ? (
+                  <> {t('heroTitleAfter')}</>
+                ) : null}
               </h1>
 
               <p className="mt-7 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
@@ -66,11 +70,11 @@ export function HeroSection() {
                 className="hero-enter mt-8 flex flex-wrap items-center gap-3"
                 style={{ animationDelay: '0.16s' }}
               >
-                <ButtonLink to="/projects" size="lg" icon={ArrowRight}>
-                  View selected work
+                <ButtonLink to={to('/projects')} size="lg" icon={ArrowRight}>
+                  {t('heroViewWork')}
                 </ButtonLink>
-                <ButtonLink to="/contact" variant="outline" size="lg" icon={ArrowRight}>
-                  Start a project
+                <ButtonLink to={to('/contact')} variant="outline" size="lg" icon={ArrowRight}>
+                  {t('heroStartProject')}
                 </ButtonLink>
               </div>
 
@@ -87,8 +91,8 @@ export function HeroSection() {
                   >
                     <Github aria-hidden className="size-4" strokeWidth={1.9} />
                     GitHub
-                    <ArrowUpRight aria-hidden className="size-3.5" />
-                    <span className="sr-only">(opens in a new tab)</span>
+                    <ArrowUpRight aria-hidden className="size-3.5 flip-rtl" />
+                    <span className="sr-only">({t('common:opensInNewTab')})</span>
                   </a>
                 ) : null}
                 {linkedin ? (
@@ -100,8 +104,8 @@ export function HeroSection() {
                   >
                     <Linkedin aria-hidden className="size-4" strokeWidth={1.9} />
                     LinkedIn
-                    <ArrowUpRight aria-hidden className="size-3.5" />
-                    <span className="sr-only">(opens in a new tab)</span>
+                    <ArrowUpRight aria-hidden className="size-3.5 flip-rtl" />
+                    <span className="sr-only">({t('common:opensInNewTab')})</span>
                   </a>
                 ) : null}
                 {emailLink ? (
@@ -110,7 +114,7 @@ export function HeroSection() {
                     className="inline-flex items-center gap-2 text-sm font-semibold text-ink transition-colors hover:text-accent"
                   >
                     <Mail aria-hidden className="size-4" strokeWidth={1.9} />
-                    Email
+                    {t('common:email')}
                   </a>
                 ) : null}
               </div>
@@ -122,7 +126,7 @@ export function HeroSection() {
                   aria-busy="true"
                   className="mx-auto h-80 max-w-[520px] animate-pulse border border-line bg-surface lg:max-w-none"
                 >
-                  <span className="sr-only">Loading featured project…</span>
+                  <span className="sr-only">{t('loadingFeaturedProject')}</span>
                 </div>
               ) : heroProject ? (
                 <div className="mx-auto max-w-[520px] lg:max-w-none">
@@ -131,8 +135,8 @@ export function HeroSection() {
                       <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-accent-bright" />
                       <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-gold" />
                       <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-forest" />
-                      <span className="ml-2 min-w-0 truncate font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted">
-                        {heroProject.slug} — featured project
+                      <span className="ms-2 min-w-0 truncate font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted">
+                        {t('heroFeaturedProject', { slug: heroProject.slug })}
                       </span>
                     </div>
                     <div className="overflow-hidden">
@@ -157,11 +161,11 @@ export function HeroSection() {
                         <p className="truncate text-xs text-muted">{heroProject.description}</p>
                       </div>
                       <Link
-                        to={`/projects/${heroProject.slug}`}
-                        aria-label={`View ${heroProject.title} project details`}
+                        to={to(`/projects/${heroProject.slug}`)}
+                        aria-label={t('common:viewProjectDetails', { title: heroProject.title })}
                         className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius)] border border-line text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper"
                       >
-                        <ArrowUpRight aria-hidden className="size-4" strokeWidth={2} />
+                        <ArrowUpRight aria-hidden className="size-4 flip-rtl" strokeWidth={2} />
                       </Link>
                     </figcaption>
                   </figure>
@@ -170,19 +174,15 @@ export function HeroSection() {
                     <div className="relative shrink-0">
                       <div
                         aria-hidden
-                        className="absolute -bottom-1.5 -right-1.5 h-full w-full bg-gold"
+                        className="absolute -bottom-1.5 -end-1.5 h-full w-full bg-gold"
                       />
                       <picture className="relative block">
                         {workspaceSrcSet ? (
-                          <source
-                            type="image/webp"
-                            srcSet={workspaceSrcSet}
-                            sizes="92px"
-                          />
+                          <source type="image/webp" srcSet={workspaceSrcSet} sizes="92px" />
                         ) : null}
                         <img
                           src={profile.avatarUrl ?? undefined}
-                          alt={`${profile.fullName} — workspace`}
+                          alt={t('workspaceAlt', { name: profile.fullName })}
                           width={400}
                           height={266}
                           loading="lazy"
@@ -192,9 +192,9 @@ export function HeroSection() {
                       </picture>
                     </div>
                     <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.13em] text-muted">
-                      Based in {profile.location || '—'}
+                      {t('common:basedIn', { location: profile.location || '—' })}
                       <br />
-                      <span className="text-ink">Building clear, reliable interfaces.</span>
+                      <span className="text-ink">{t('common:buildingLine')}</span>
                     </p>
                   </div>
                 </div>

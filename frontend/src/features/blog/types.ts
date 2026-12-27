@@ -30,6 +30,7 @@ export interface BlogTagRef {
 
 export interface BlogPostSummary {
   slug: string
+  sourceSlug?: string
   title: string
   excerpt: string | null
   coverImageUrl: string | null

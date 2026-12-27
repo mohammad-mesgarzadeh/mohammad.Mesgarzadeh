@@ -1,4 +1,5 @@
 import { services } from '@/data/services'
+import i18n from '@/i18n'
 import type { MessageStatus } from '@/features/admin/api/types'
 
 export function formatDateTime(value: string | null | undefined): string {
@@ -10,7 +11,7 @@ export function formatDateTime(value: string | null | undefined): string {
   if (Number.isNaN(date.getTime())) {
     return value
   }
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(i18n.language === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date)
@@ -25,7 +26,9 @@ export function formatDate(value: string | null | undefined): string {
   if (Number.isNaN(date.getTime())) {
     return value
   }
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date)
+  return new Intl.DateTimeFormat(i18n.language === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', {
+    dateStyle: 'medium',
+  }).format(date)
 }
 
 export function initialsOf(name: string): string {
@@ -55,10 +58,10 @@ export const MESSAGE_STATUSES: MessageStatus[] = ['new', 'read', 'archived']
 export function messageStatusLabel(status: MessageStatus): string {
   switch (status) {
     case 'new':
-      return 'New'
+      return i18n.t('admin:statuses.new')
     case 'read':
-      return 'Read'
+      return i18n.t('admin:statuses.read')
     case 'archived':
-      return 'Archived'
+      return i18n.t('admin:statuses.archived')
   }
 }

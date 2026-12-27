@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { BrandMark } from '@/components/ui/BrandMark'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import { cn } from '@/lib/classNames'
 
@@ -11,9 +12,10 @@ export function BrandLogo({
   onNavigate?: () => void
 }) {
   const { identity, profile } = usePortfolioContent()
+  const { to } = useLocale()
   return (
     <Link
-      to="/"
+      to={to('/')}
       onClick={onNavigate}
       className="group inline-flex min-w-0 items-center gap-2.5 sm:gap-3"
     >
@@ -43,7 +45,7 @@ export function BrandLogo({
         >
           {profile.professionalTitle}
         </span>
-        <span className="sr-only">Home</span>
+        <span className="sr-only">{identity.websiteName}</span>
       </span>
     </Link>
   )

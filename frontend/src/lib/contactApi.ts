@@ -132,6 +132,8 @@ export async function submitContactInquiry(
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
+          'X-Locale':
+            typeof document !== 'undefined' && document.documentElement.lang === 'fa' ? 'fa' : 'en',
         },
         body: JSON.stringify(payload),
         signal: controller.signal,

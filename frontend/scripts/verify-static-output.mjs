@@ -14,9 +14,27 @@ const portfolio = JSON.parse(
   fs.readFileSync(path.join(root, 'src/data/generated/portfolio.json'), 'utf8'),
 )
 const blog = JSON.parse(fs.readFileSync(path.join(root, 'src/data/generated/blog.json'), 'utf8'))
+const portfolioFa = JSON.parse(
+  fs.readFileSync(path.join(root, 'src/data/generated/portfolio.fa.json'), 'utf8'),
+)
+const blogFa = JSON.parse(
+  fs.readFileSync(path.join(root, 'src/data/generated/blog.fa.json'), 'utf8'),
+)
 const routes = ['', 'about', 'services', 'projects', 'blog', 'contact']
+const faRoutes = ['fa', 'fa/about', 'fa/services', 'fa/projects', 'fa/blog', 'fa/contact']
 for (const project of portfolio.projects ?? []) routes.push(`projects/${project.slug}`)
 for (const post of blog.posts ?? []) routes.push(`blog/${post.slug}`)
+for (const project of portfolioFa.projects ?? []) {
+  if (project.language !== 'en' && project.translationAvailable !== false) {
+    faRoutes.push(`fa/projects/${project.slug}`)
+  }
+}
+for (const post of blogFa.posts ?? []) {
+  if (post.language !== 'en' && post.translationAvailable !== false) {
+    faRoutes.push(`fa/blog/${post.slug}`)
+  }
+}
+routes.push(...faRoutes)
 
 const errors = []
 const titles = new Map()
@@ -39,12 +57,23 @@ for (const route of routes) {
   const description = getAttr(html, /<meta name="description" content="([^"]*)"/i)
   const canonical = getAttr(html, /<link rel="canonical" href="([^"]*)"/i)
   const robots = getAttr(html, /<meta name="robots" content="([^"]*)"/i)
+  const htmlTag = html.match(/<html[^>]*>/i)?.[0] ?? ''
+  const expectsFa = route === 'fa' || route.startsWith('fa/')
+  if (expectsFa && (!/lang="fa"/.test(htmlTag) || !/dir="rtl"/.test(htmlTag))) {
+    errors.push(`Persian page missing lang/dir attributes: ${route}`)
+  }
+  if (!expectsFa && (!/lang="en"/.test(htmlTag) || !/dir="ltr"/.test(htmlTag))) {
+    errors.push(`English page missing lang/dir attributes: ${route || '/'}`)
+  }
   if (!title) errors.push(`Missing title: ${route || '/'}`)
   if (!description) errors.push(`Missing description: ${route || '/'}`)
   if (!canonical.startsWith('https://'))
     errors.push(`Invalid canonical for ${route || '/'}: ${canonical}`)
   if (!robots.includes('index, follow'))
     errors.push(`Unexpected robots for ${route || '/'}: ${robots}`)
+  if (!/hreflang="en"/.test(html) || !/hreflang="fa"/.test(html)) {
+    errors.push(`Missing hreflang alternates for ${route || '/'}`)
+  }
   if (titles.has(title))
     errors.push(`Duplicate title "${title}" for ${route || '/'} and ${titles.get(title)}`)
   if (descriptions.has(description))
@@ -125,7 +154,9 @@ if (fs.existsSync(sitemapPath)) {
   if (/\/admin(?:\/|<\/loc>)/.test(sitemap)) errors.push('Sitemap contains admin route')
   for (const route of routes) {
     if (route === '') continue
-    if (!sitemap.includes(`/${route.split('/').map(encodeURIComponent).join('/')}</loc>`)) {
+    const expected =
+      route === 'fa' ? '/fa/' : `/${route.split('/').map(encodeURIComponent).join('/')}`
+    if (!sitemap.includes(`${expected}</loc>`)) {
       errors.push(`Sitemap missing route: ${route}`)
     }
   }

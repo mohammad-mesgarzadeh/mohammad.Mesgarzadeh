@@ -73,6 +73,23 @@
         }
 
         try {
+          var path = window.location.pathname
+          var base = document.querySelector('base')
+          var basePath = base ? base.getAttribute('href') || '/' : '/'
+          var relative = path
+          if (basePath.length > 1 && path.indexOf(basePath) === 0) {
+            relative = '/' + path.slice(basePath.length)
+          }
+          var isPersian = relative === '/fa' || relative.indexOf('/fa/') === 0
+          var rootEl = document.documentElement
+          rootEl.lang = isPersian ? 'fa' : 'en'
+          rootEl.dir = isPersian ? 'rtl' : 'ltr'
+          rootEl.dataset.locale = isPersian ? 'fa' : 'en'
+        } catch (error) {
+          /* default to English LTR */
+        }
+
+        try {
           var params = new URLSearchParams(window.location.search)
           var redirect = params.get('redirect')
           if (

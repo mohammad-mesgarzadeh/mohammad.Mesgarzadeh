@@ -1,6 +1,6 @@
 {
     "schemaVersion": 1,
-    "generatedAt": "2026-12-27T11:57:08+00:00",
+    "generatedAt": "2026-12-27T18:09:41+00:00",
     "projects": [
         {
             "slug": "vesta-online-fashion-store",
@@ -32,7 +32,10 @@
             "imageAlt": "VESTA online fashion store interface showing a product banner, navigation bar, ratings, and product highlights.",
             "imageWidth": 1736,
             "imageHeight": 800,
-            "accent": "terracotta"
+            "accent": "terracotta",
+            "sourceSlug": "vesta-online-fashion-store",
+            "language": "en",
+            "translationAvailable": true
         },
         {
             "slug": "linkedin-dataset-search-engine",
@@ -67,7 +70,10 @@
             "imageAlt": "LinkedIn Dataset Search Engine landing page with a headline, search input, and search button.",
             "imageWidth": 2050,
             "imageHeight": 800,
-            "accent": "navy"
+            "accent": "navy",
+            "sourceSlug": "linkedin-dataset-search-engine",
+            "language": "en",
+            "translationAvailable": true
         },
         {
             "slug": "taskflow",
@@ -105,7 +111,10 @@
             "imageAlt": "TaskFlow project management dashboard with issue counts, project cards, and team activity panels.",
             "imageWidth": 1829,
             "imageHeight": 800,
-            "accent": "forest"
+            "accent": "forest",
+            "sourceSlug": "taskflow",
+            "language": "en",
+            "translationAvailable": true
         },
         {
             "slug": "admin-panel",
@@ -135,7 +144,10 @@
             "imageAlt": "Admin dashboard interface with a dark sidebar, summary cards, a recent orders table, and a weekly sales chart.",
             "imageWidth": 1756,
             "imageHeight": 800,
-            "accent": "gold"
+            "accent": "gold",
+            "sourceSlug": "admin-panel",
+            "language": "en",
+            "translationAvailable": true
         },
         {
             "slug": "telecom-pbx-solutions-platform",
@@ -167,7 +179,10 @@
             "imageAlt": "Persian-language telecom and PBX services website with a hero headline and numeric service highlights.",
             "imageWidth": 1746,
             "imageHeight": 800,
-            "accent": "navy"
+            "accent": "navy",
+            "sourceSlug": "telecom-pbx-solutions-platform",
+            "language": "en",
+            "translationAvailable": true
         },
         {
             "slug": "ali-asghar-ebrahimi-portfolio",
@@ -200,7 +215,10 @@
             "imageAlt": "Dark-themed Persian portfolio landing page for a civil engineer with a bold headline and call-to-action buttons.",
             "imageWidth": 1777,
             "imageHeight": 800,
-            "accent": "coral"
+            "accent": "coral",
+            "sourceSlug": "ali-asghar-ebrahimi-portfolio",
+            "language": "en",
+            "translationAvailable": true
         },
         {
             "slug": "weather-app",
@@ -230,7 +248,10 @@
             "imageAlt": "Dark weather app interface showing a search bar and a forecast card for Tehran at 25 degrees and sunny.",
             "imageWidth": 1760,
             "imageHeight": 800,
-            "accent": "navy"
+            "accent": "navy",
+            "sourceSlug": "weather-app",
+            "language": "en",
+            "translationAvailable": true
         },
         {
             "slug": "morse-translator",
@@ -260,7 +281,10 @@
             "imageAlt": "Morse Code Translator interface with a dark green matrix-style background and translation controls.",
             "imageWidth": 1773,
             "imageHeight": 800,
-            "accent": "forest"
+            "accent": "forest",
+            "sourceSlug": "morse-translator",
+            "language": "en",
+            "translationAvailable": true
         }
     ],
     "projectCategories": [
@@ -300,7 +324,9 @@
             "relatedProjectSlugs": [
                 "telecom-pbx-solutions-platform",
                 "ali-asghar-ebrahimi-portfolio"
-            ]
+            ],
+            "language": "en",
+            "translationAvailable": true
         },
         {
             "id": "web-applications-dashboards",
@@ -319,7 +345,9 @@
                 "taskflow",
                 "linkedin-dataset-search-engine",
                 "admin-panel"
-            ]
+            ],
+            "language": "en",
+            "translationAvailable": true
         },
         {
             "id": "ecommerce-interfaces",
@@ -336,7 +364,9 @@
             ],
             "relatedProjectSlugs": [
                 "vesta-online-fashion-store"
-            ]
+            ],
+            "language": "en",
+            "translationAvailable": true
         }
     ],
     "skillGroups": [
@@ -592,5 +622,33 @@
         }
     ],
     "experiences": [],
-    "media": []
+    "media": [
+        {
+            "token": "db5958973a89fa218bb8f6f6725c15f3",
+            "width": 800,
+            "height": 800,
+            "altText": null,
+            "caption": null,
+            "variants": {
+                "thumb": {
+                    "url": "media/db5958973a89fa218bb8f6f6725c15f3/thumb.webp",
+                    "width": 320,
+                    "height": 320,
+                    "bytes": 3632
+                },
+                "medium": {
+                    "url": "media/db5958973a89fa218bb8f6f6725c15f3/medium.webp",
+                    "width": 640,
+                    "height": 640,
+                    "bytes": 7308
+                },
+                "large": {
+                    "url": "media/db5958973a89fa218bb8f6f6725c15f3/large.webp",
+                    "width": 800,
+                    "height": 800,
+                    "bytes": 9898
+                }
+            }
+        }
+    ]
 }

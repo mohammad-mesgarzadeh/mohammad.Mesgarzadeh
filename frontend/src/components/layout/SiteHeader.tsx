@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router'
 import { ArrowUpRight, Menu } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { BrandLogo } from '@/components/layout/BrandLogo'
 import { MobileMenu } from '@/components/layout/MobileMenu'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { mainNavigation } from '@/data/site'
+import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { cn } from '@/lib/classNames'
 
 export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const { t } = useTranslation(['navigation', 'common'])
+  const { to } = useLocale()
 
   useEffect(() => {
     const handleScroll = () => {
@@ -35,11 +40,14 @@ export function SiteHeader() {
         <Container className="flex h-[70px] items-center justify-between gap-3 sm:h-[76px]">
           <BrandLogo />
 
-          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+          <nav
+            aria-label={t('common:primaryNavigation')}
+            className="hidden items-center gap-1 lg:flex"
+          >
             {mainNavigation.map((item) => (
               <NavLink
                 key={item.to}
-                to={item.to}
+                to={to(item.to)}
                 end={item.to === '/'}
                 className={({ isActive }) =>
                   cn(
@@ -50,7 +58,7 @@ export function SiteHeader() {
               >
                 {({ isActive }) => (
                   <>
-                    {item.label}
+                    {t(item.key)}
                     {isActive ? (
                       <span
                         aria-hidden
@@ -64,16 +72,17 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
+            <LanguageSwitcher className="hidden md:inline-flex" />
             <ThemeToggle />
             <span className="hidden sm:inline-flex">
-              <ButtonLink to="/contact" size="sm" icon={ArrowUpRight}>
-                Let&apos;s talk
+              <ButtonLink to={to('/contact')} size="sm" icon={ArrowUpRight}>
+                {t('navigation:letsTalk')}
               </ButtonLink>
             </span>
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              aria-label="Open menu"
+              aria-label={t('common:openMenu')}
               aria-haspopup="dialog"
               className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-line text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper lg:hidden"
             >

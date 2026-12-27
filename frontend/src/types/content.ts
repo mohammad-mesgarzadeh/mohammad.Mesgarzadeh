@@ -15,6 +15,9 @@ export type ProjectAccentId = 'terracotta' | 'navy' | 'forest' | 'gold' | 'coral
 
 export interface Project {
   slug: string
+  sourceSlug?: string
+  language?: 'en' | 'fa'
+  translationAvailable?: boolean
   title: string
   description: string
   category: ProjectCategoryId

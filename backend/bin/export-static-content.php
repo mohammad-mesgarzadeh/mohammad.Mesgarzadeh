@@ -15,6 +15,7 @@ use App\Repositories\SiteProfileRepository;
 use App\Repositories\SiteSettingsRepository;
 use App\Repositories\SkillRepository;
 use App\Repositories\TagRepository;
+use App\Repositories\TranslationRepository;
 use App\Services\MediaStorage;
 use App\Services\PortfolioService;
 use App\Services\PostService;
@@ -22,6 +23,7 @@ use App\Services\ProfileService;
 use App\Services\SettingsService;
 use App\Services\StaticContentExporter;
 use App\Services\StaticMediaExporter;
+use App\Services\TranslationService;
 use App\Support\FrontendExportPaths;
 use App\Validators\ProfileValidator;
 use App\Validators\SettingsValidator;
@@ -61,24 +63,26 @@ try {
     $output = FrontendExportPaths::ensureWithin($frontendRoot, $output);
 
     $pdo = (new Database($config))->connection();
+    $translations = new TranslationService(new TranslationRepository($pdo), $pdo);
     $posts = new PostRepository($pdo);
     $categories = new CategoryRepository($pdo);
     $tags = new TagRepository($pdo);
     $validator = new PostValidator(new EditorContentValidator());
-    $service = new PostService($posts, $categories, $tags, $validator);
+    $service = new PostService($posts, $categories, $tags, $validator, $translations);
     $portfolio = new PortfolioService(
         new ProjectRepository($pdo),
         new ServiceRepository($pdo),
         new SkillRepository($pdo),
         new ExperienceRepository($pdo),
+        $translations,
     );
     $mediaExporter = new StaticMediaExporter(new MediaRepository($pdo), new MediaStorage($config));
     $profileRepository = new SiteProfileRepository($pdo);
     $settingsRepository = new SiteSettingsRepository($pdo);
     $mediaRepository = new MediaRepository($pdo);
-    $profileService = new ProfileService($profileRepository, $settingsRepository, $mediaRepository, new ProfileValidator(new SocialLinksValidator()));
-    $settingsService = new SettingsService($settingsRepository, $profileRepository, $mediaRepository, new SettingsValidator(new SocialLinksValidator()));
-    $exporter = new StaticContentExporter($service, $mediaExporter, $portfolio, $profileService, $settingsService);
+    $profileService = new ProfileService($profileRepository, $settingsRepository, $mediaRepository, new ProfileValidator(new SocialLinksValidator()), $translations);
+    $settingsService = new SettingsService($settingsRepository, $profileRepository, $mediaRepository, new SettingsValidator(new SocialLinksValidator()), $translations);
+    $exporter = new StaticContentExporter($service, $mediaExporter, $portfolio, $profileService, $settingsService, $translations);
     $mediaDirectory = null;
     $options = getopt('', ['output::', 'media-dir::', 'portfolio-output::', 'site-output::', 'public-dir::']);
     if (is_array($options) && isset($options['media-dir']) && is_string($options['media-dir']) && trim($options['media-dir']) !== '') {

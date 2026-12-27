@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import { Check, Link2, Linkedin, Twitter } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { absoluteUrl } from '@/lib/seo'
+import { useLocale } from '@/i18n/LocaleProvider'
 
 export function ShareLinks({ slug, title }: { slug: string; title: string }) {
+  const { t } = useTranslation('blog')
+  const { to } = useLocale()
   const [copied, setCopied] = useState(false)
-  const url = absoluteUrl(`/blog/${slug}`)
+  const url = absoluteUrl(to(`/blog/${slug}`))
 
   const copyLink = async () => {
     try {
@@ -22,7 +26,7 @@ export function ShareLinks({ slug, title }: { slug: string; title: string }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-        Share
+        {t('share')}
       </span>
       <button
         type="button"
@@ -34,7 +38,7 @@ export function ShareLinks({ slug, title }: { slug: string; title: string }) {
         ) : (
           <Link2 aria-hidden className="size-3.5" />
         )}
-        {copied ? 'Link copied' : 'Copy link'}
+        {copied ? t('linkCopied') : t('copyLink')}
       </button>
       <a
         href={`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`}

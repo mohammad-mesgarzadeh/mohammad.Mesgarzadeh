@@ -8,6 +8,7 @@ use App\Core\Exceptions\ValidationException;
 use App\Repositories\MediaRepository;
 use App\Repositories\SiteProfileRepository;
 use App\Repositories\SiteSettingsRepository;
+use App\Support\Locale;
 use App\Support\SiteDefaults;
 use App\Validators\ProfileValidator;
 
@@ -18,16 +19,17 @@ final class ProfileService
         private readonly SiteSettingsRepository $settings,
         private readonly MediaRepository $media,
         private readonly ProfileValidator $validator,
+        private readonly ?TranslationService $translations = null,
     ) {
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function publicProfile(): array
+    public function publicProfile(string $locale = Locale::DEFAULT): array
     {
         $row = $this->currentRow();
-        return [
+        $payload = [
             'fullName' => (string) $row['full_name'],
             'professionalTitle' => (string) $row['professional_title'],
             'shortBio' => (string) $row['short_bio'],
@@ -38,6 +40,13 @@ final class ProfileService
             'resumeUrl' => $row['resume_url'] === null ? null : (string) $row['resume_url'],
             'socialLinks' => $this->socialLinks(),
         ];
+        if ($this->translations !== null && $locale !== Locale::DEFAULT) {
+            $fields = $this->translations->publishedFields('profile', '1', $locale);
+            $payload = TranslationService::merge($payload, $fields);
+            $payload['language'] = $fields !== null ? 'fa' : 'en';
+            $payload['translationAvailable'] = $fields !== null;
+        }
+        return $payload;
     }
 
     /**

@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router'
 import { ChevronRight, LogOut, Menu, ShieldCheck } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import {
   DropdownMenu,
@@ -11,40 +12,36 @@ import {
 } from '@/app/components/ui/dropdown-menu'
 import { useAdminAuth } from '@/features/admin/auth/hooks/useAdminAuth'
 import { initialsOf } from '@/features/admin/utils/format'
+import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
 
-function pageTitleFor(pathname: string): string {
-  if (pathname === '/admin/dashboard') {
-    return 'Overview'
-  }
-  if (pathname === '/admin/messages') {
-    return 'Contact Messages'
-  }
-  if (/^\/admin\/messages\/[^/]+$/.test(pathname)) {
-    return 'Message details'
-  }
+function pageTitleKey(pathname: string): string {
+  if (pathname === '/admin/dashboard') return 'pageTitles.dashboard'
+  if (pathname === '/admin/messages') return 'pageTitles.messages'
+  if (/^\/admin\/messages\/[^/]+$/.test(pathname)) return 'pageTitles.messageDetails'
   const titles: [RegExp, string][] = [
-    [/^\/admin\/posts(\/.*)?$/, 'Articles'],
-    [/^\/admin\/categories$/, 'Categories'],
-    [/^\/admin\/tags$/, 'Tags'],
-    [/^\/admin\/media(\/.*)?$/, 'Media Library'],
-    [/^\/admin\/projects(\/.*)?$/, 'Projects'],
-    [/^\/admin\/services(\/.*)?$/, 'Services'],
-    [/^\/admin\/skills(\/.*)?$/, 'Skills'],
-    [/^\/admin\/skill-categories$/, 'Skill categories'],
-    [/^\/admin\/experience(\/.*)?$/, 'Experience'],
-    [/^\/admin\/profile$/, 'Profile'],
-    [/^\/admin\/settings$/, 'Website Settings'],
-    [/^\/admin\/settings\/seo$/, 'SEO'],
-    [/^\/admin\/account$/, 'Account'],
+    [/^\/admin\/posts(\/.*)?$/, 'pageTitles.articles'],
+    [/^\/admin\/categories$/, 'pageTitles.categories'],
+    [/^\/admin\/tags$/, 'pageTitles.tags'],
+    [/^\/admin\/media(\/.*)?$/, 'pageTitles.media'],
+    [/^\/admin\/projects(\/.*)?$/, 'pageTitles.projects'],
+    [/^\/admin\/services(\/.*)?$/, 'pageTitles.services'],
+    [/^\/admin\/skills(\/.*)?$/, 'pageTitles.skills'],
+    [/^\/admin\/skill-categories$/, 'pageTitles.skillCategories'],
+    [/^\/admin\/experience(\/.*)?$/, 'pageTitles.experience'],
+    [/^\/admin\/profile$/, 'pageTitles.profile'],
+    [/^\/admin\/settings$/, 'pageTitles.settings'],
+    [/^\/admin\/settings\/seo$/, 'pageTitles.seo'],
+    [/^\/admin\/account$/, 'pageTitles.account'],
   ]
-  return titles.find(([pattern]) => pattern.test(pathname))?.[1] ?? 'Not found'
+  return titles.find(([pattern]) => pattern.test(pathname))?.[1] ?? 'pageTitles.notFound'
 }
 
 export function AdminHeader({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   const location = useLocation()
   const navigate = useNavigate()
   const { admin, logout } = useAdminAuth()
-  const current = pageTitleFor(location.pathname)
+  const { t } = useTranslation('admin')
+  const current = t(pageTitleKey(location.pathname))
 
   const handleLogout = async () => {
     await logout()
@@ -58,7 +55,7 @@ export function AdminHeader({ onOpenMobileNav }: { onOpenMobileNav: () => void }
           <button
             type="button"
             onClick={onOpenMobileNav}
-            aria-label="Open admin navigation"
+            aria-label={t('common.openMenu')}
             className="inline-flex size-10 items-center justify-center rounded-[var(--radius)] border border-line text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper lg:hidden"
           >
             <Menu aria-hidden className="size-5" strokeWidth={1.8} />
@@ -72,11 +69,11 @@ export function AdminHeader({ onOpenMobileNav }: { onOpenMobileNav: () => void }
                   className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink"
                 >
                   <ShieldCheck aria-hidden className="size-3.5" />
-                  Admin
+                  {t('admin')}
                 </Link>
               </li>
               <li aria-hidden className="text-muted">
-                <ChevronRight className="size-3.5" />
+                <ChevronRight className="size-3.5 flip-rtl" />
               </li>
               <li aria-current="page" className="truncate font-semibold text-ink">
                 {current}
@@ -86,18 +83,19 @@ export function AdminHeader({ onOpenMobileNav }: { onOpenMobileNav: () => void }
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          <LanguageSwitcher />
           <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-line bg-surface px-2 py-1.5 text-left transition-colors hover:border-ink"
+                className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-line bg-surface px-2 py-1.5 text-start transition-colors hover:border-ink"
               >
                 <span className="grid size-7 place-items-center rounded-full bg-night font-mono text-[10px] font-semibold uppercase text-cream">
                   {admin ? initialsOf(admin.name) : 'A'}
                 </span>
                 <span className="hidden max-w-[140px] truncate text-sm font-semibold text-ink sm:block">
-                  {admin?.name ?? 'Administrator'}
+                  {admin?.name ?? t('common.administrator')}
                 </span>
               </button>
             </DropdownMenuTrigger>
@@ -116,7 +114,7 @@ export function AdminHeader({ onOpenMobileNav }: { onOpenMobileNav: () => void }
                 className="gap-2 text-destructive focus:text-destructive"
               >
                 <LogOut aria-hidden className="size-4" />
-                Logout
+                {t('logout')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

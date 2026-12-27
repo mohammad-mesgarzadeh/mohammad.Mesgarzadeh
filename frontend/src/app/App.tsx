@@ -1,9 +1,11 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Outlet, Route, Routes } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { ThemeProvider } from '@/app/providers'
 import { ScrollToTop } from '@/app/ScrollToTop'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
+import { LocaleProvider } from '@/i18n/LocaleProvider'
 const AdminRoutes = lazy(() =>
   import('@/features/admin/AdminRoutes').then((module) => ({ default: module.AdminRoutes })),
 )
@@ -45,6 +47,7 @@ function getRouterBasename(): string | undefined {
 }
 
 function SkipLink() {
+  const { t } = useTranslation('common')
   return (
     <a
       href="#main"
@@ -56,12 +59,13 @@ function SkipLink() {
         main?.scrollIntoView()
       }}
     >
-      Skip to content
+      {t('skipToContent')}
     </a>
   )
 }
 
 function PublicLayout() {
+  const { t } = useTranslation('common')
   return (
     <PortfolioContentProvider>
       <div id="top" className="flex min-h-screen flex-col bg-paper text-ink">
@@ -71,7 +75,7 @@ function PublicLayout() {
           <Suspense
             fallback={
               <div role="status" className="px-6 py-20 text-center text-sm text-muted">
-                Loading page…
+                {t('loadingPage')}
               </div>
             }
           >
@@ -85,40 +89,55 @@ function PublicLayout() {
 }
 
 export default function App() {
+  const { t } = useTranslation('common')
   return (
     <ThemeProvider>
       <BrowserRouter basename={getRouterBasename()}>
-        <ScrollToTop />
-        <Routes>
-          <Route
-            path="/admin/*"
-            element={
-              <Suspense
-                fallback={
-                  <div
-                    role="status"
-                    className="grid min-h-screen place-items-center bg-paper text-sm text-muted"
-                  >
-                    Loading administration…
-                  </div>
-                }
-              >
-                <AdminRoutes />
-              </Suspense>
-            }
-          />
-          <Route element={<PublicLayout />}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/services" element={<ServicesPage />} />
-            <Route path="/projects" element={<ProjectsPage />} />
-            <Route path="/projects/:slug" element={<ProjectDetailPage />} />
-            <Route path="/blog" element={<BlogPage />} />
-            <Route path="/blog/:slug" element={<BlogDetailPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
+        <LocaleProvider>
+          <ScrollToTop />
+          <Routes>
+            <Route
+              path="/admin/*"
+              element={
+                <Suspense
+                  fallback={
+                    <div
+                      role="status"
+                      className="grid min-h-screen place-items-center bg-paper text-sm text-muted"
+                    >
+                      {t('loadingAdmin')}
+                    </div>
+                  }
+                >
+                  <AdminRoutes />
+                </Suspense>
+              }
+            />
+            <Route path="/fa" element={<PublicLayout />}>
+              <Route index element={<HomePage />} />
+              <Route path="about" element={<AboutPage />} />
+              <Route path="services" element={<ServicesPage />} />
+              <Route path="projects" element={<ProjectsPage />} />
+              <Route path="projects/:slug" element={<ProjectDetailPage />} />
+              <Route path="blog" element={<BlogPage />} />
+              <Route path="blog/:slug" element={<BlogDetailPage />} />
+              <Route path="contact" element={<ContactPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/services" element={<ServicesPage />} />
+              <Route path="/projects" element={<ProjectsPage />} />
+              <Route path="/projects/:slug" element={<ProjectDetailPage />} />
+              <Route path="/blog" element={<BlogPage />} />
+              <Route path="/blog/:slug" element={<BlogDetailPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/fa/*" element={<NotFoundPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </LocaleProvider>
       </BrowserRouter>
     </ThemeProvider>
   )

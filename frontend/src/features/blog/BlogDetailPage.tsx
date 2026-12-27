@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeft, ArrowRight, CalendarDays, Clock, RefreshCw } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { absoluteUrl, usePageMeta } from '@/lib/seo'
 import { useStructuredData } from '@/lib/structuredData'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { cn } from '@/lib/classNames'
 import { BlogCard } from './components/BlogCard'
 import { ShareLinks } from './components/ShareLinks'
@@ -30,6 +32,8 @@ function BlogDetailSkeleton() {
 
 export function BlogDetailPage() {
   const { slug = '' } = useParams()
+  const { t } = useTranslation(['blog', 'common'])
+  const { to, locale, formatReadingTime } = useLocale()
   const [initial] = useState<BlogPostResponse | null>(() => {
     const getInitialPost = blogContentSource.getInitialBlogPost
     return typeof getInitialPost === 'function'
@@ -58,7 +62,7 @@ export function BlogDetailPage() {
       }
     } catch (caught) {
       if (seq === requestSeq.current) {
-        const message = caught instanceof Error ? caught.message : 'We could not load this article.'
+        const message = caught instanceof Error ? caught.message : t('common:loadingPage')
         if (/not found/i.test(message)) {
           setNotFound(true)
         } else {
@@ -70,7 +74,7 @@ export function BlogDetailPage() {
         setLoading(false)
       }
     }
-  }, [slug, requestSeq])
+  }, [slug, requestSeq, t])
 
   useEffect(() => {
     if (loadedSlug.current === slug) {
@@ -83,17 +87,22 @@ export function BlogDetailPage() {
   const headings = useMemo(() => collectHeadings(post?.content), [post])
   const cover = blogContentSource.resolveAssetUrl(post?.coverImageUrl)
 
-  const metaTitle = post ? post.metaTitle || post.title : notFound ? 'Article not found' : 'Blog'
+  const metaTitle = post
+    ? post.metaTitle || post.title
+    : notFound
+      ? t('notFoundMetaTitle')
+      : t('metaTitle')
   const metaDescription = post
-    ? post.metaDescription || post.excerpt || 'An article by Mohammad Mesgarzadeh.'
-    : 'Articles and engineering notes by Mohammad Mesgarzadeh.'
+    ? post.metaDescription || post.excerpt || t('notFoundMetaDescription')
+    : t('defaultMetaDescription')
 
   usePageMeta({
     title: metaTitle,
     description: metaDescription,
-    path: `/blog/${slug}`,
+    path: to(`/blog/${post?.slug ?? slug}`),
     type: 'article',
     noindex: notFound,
+    locale,
   })
 
   useStructuredData(
@@ -105,6 +114,7 @@ export function BlogDetailPage() {
           headline: post.title,
           description: metaDescription,
           datePublished: post.publishedAt,
+          inLanguage: locale === 'fa' ? 'fa' : 'en',
           dateModified: post.updatedAt,
           image: post.coverImageUrl
             ? /^https?:\/\//i.test(post.coverImageUrl)
@@ -113,7 +123,7 @@ export function BlogDetailPage() {
             : undefined,
           author: { '@type': 'Person', name: profile.fullName || 'Mohammad Mesgarzadeh' },
           publisher: { '@type': 'Organization', name: identity.websiteName },
-          mainEntityOfPage: absoluteUrl(`/blog/${post.slug}`, origin),
+          mainEntityOfPage: absoluteUrl(to(`/blog/${post.slug}`), origin),
         }
       : null,
   )
@@ -124,13 +134,23 @@ export function BlogDetailPage() {
           '@context': 'https://schema.org',
           '@type': 'BreadcrumbList',
           itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: absoluteUrl('/', origin) },
-            { '@type': 'ListItem', position: 2, name: 'Blog', item: absoluteUrl('/blog', origin) },
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: t('common:home'),
+              item: absoluteUrl(to('/'), origin),
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: t('metaTitle'),
+              item: absoluteUrl(to('/blog'), origin),
+            },
             {
               '@type': 'ListItem',
               position: 3,
               name: post.title,
-              item: absoluteUrl(`/blog/${post.slug}`, origin),
+              item: absoluteUrl(to(`/blog/${post.slug}`), origin),
             },
           ],
         }
@@ -143,11 +163,11 @@ export function BlogDetailPage() {
         <div aria-hidden className="paper-grid pointer-events-none absolute inset-0 opacity-50" />
         <Container className="relative pb-12 pt-10 sm:pb-16 sm:pt-14">
           <Link
-            to="/blog"
+            to={to('/blog')}
             className="inline-flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.15em] text-muted transition-colors hover:text-accent"
           >
             <ArrowLeft aria-hidden className="size-3.5" strokeWidth={2} />
-            All articles
+            {t('allArticles')}
           </Link>
 
           {loading ? <BlogDetailSkeleton /> : null}
@@ -155,21 +175,20 @@ export function BlogDetailPage() {
           {!loading && (notFound || (!error && !post)) ? (
             <div className="mt-8 max-w-2xl">
               <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
-                Article not found
+                {t('articleNotFound')}
               </p>
               <h1 className="mt-4 font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] text-ink sm:text-5xl">
-                This article is unavailable.
+                {t('articleUnavailable')}
               </h1>
               <p className="mt-4 text-base leading-relaxed text-ink-soft">
-                The article may have been moved, unpublished, or archived. Browse the blog for the
-                latest published writing.
+                {t('articleUnavailableDesc')}
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <ButtonLink to="/blog" icon={ArrowRight}>
-                  Back to blog
+                <ButtonLink to={to('/blog')} icon={ArrowRight}>
+                  {t('backToBlog')}
                 </ButtonLink>
-                <ButtonLink to="/contact" variant="outline">
-                  Get in touch
+                <ButtonLink to={to('/contact')} variant="outline">
+                  {t('common:getInTouch')}
                 </ButtonLink>
               </div>
             </div>
@@ -177,7 +196,9 @@ export function BlogDetailPage() {
 
           {!loading && error ? (
             <div role="alert" className="mt-8 max-w-2xl border border-line bg-surface p-6">
-              <h1 className="font-display text-2xl font-semibold text-ink">Article unavailable</h1>
+              <h1 className="font-display text-2xl font-semibold text-ink">
+                {t('articleErrorTitle')}
+              </h1>
               <p className="mt-2 text-sm text-ink-soft">{error}</p>
               <button
                 type="button"
@@ -185,7 +206,7 @@ export function BlogDetailPage() {
                 className="mt-4 inline-flex items-center gap-2 rounded-[var(--radius)] border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink"
               >
                 <RefreshCw aria-hidden className="size-4" />
-                Try again
+                {t('common:tryAgain')}
               </button>
             </div>
           ) : null}
@@ -195,13 +216,13 @@ export function BlogDetailPage() {
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em]">
                 {post.category ? (
                   <Link
-                    to={`/blog?category=${post.category.slug}`}
+                    to={`${to('/blog')}?category=${post.category.slug}`}
                     className="text-accent hover:underline"
                   >
                     {post.category.name}
                   </Link>
                 ) : null}
-                {post.isFeatured ? <span className="text-gold">Featured</span> : null}
+                {post.isFeatured ? <span className="text-gold">{t('featured')}</span> : null}
               </div>
               <h1 className="mt-4 font-display text-[clamp(2.3rem,5.6vw,4.4rem)] font-semibold leading-[0.96] tracking-[-0.035em] text-ink">
                 {post.title}
@@ -215,12 +236,12 @@ export function BlogDetailPage() {
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarDays aria-hidden className="size-4" />
                   <time dateTime={post.publishedAt ?? undefined}>
-                    {formatBlogDate(post.publishedAt) || 'Unpublished date'}
+                    {formatBlogDate(post.publishedAt, locale) || t('unpublishedDate')}
                   </time>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Clock aria-hidden className="size-4" />
-                  {post.readingMinutes} min read
+                  {formatReadingTime(post.readingMinutes)}
                 </span>
               </div>
               {cover ? (
@@ -246,11 +267,11 @@ export function BlogDetailPage() {
               <article className="min-w-0">
                 <StructuredContent content={post.content} />
                 {post.tags.length > 0 ? (
-                  <ul className="mt-10 flex flex-wrap gap-2" aria-label="Article tags">
+                  <ul className="mt-10 flex flex-wrap gap-2" aria-label={t('articleTags')}>
                     {post.tags.map((tag) => (
                       <li key={tag.slug}>
                         <Link
-                          to={`/blog?tag=${tag.slug}`}
+                          to={`${to('/blog')}?tag=${tag.slug}`}
                           className="inline-flex rounded-full border border-line px-3 py-1 font-mono text-[11px] text-muted transition-colors hover:border-ink hover:text-ink"
                         >
                           #{tag.name}
@@ -268,20 +289,18 @@ export function BlogDetailPage() {
                 <TableOfContents headings={headings} />
                 <div className="border border-line bg-surface p-5">
                   <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
-                    About the author
+                    {t('aboutAuthor')}
                   </p>
                   <p className="mt-2 font-display text-lg font-semibold text-ink">
                     Mohammad Mesgarzadeh
                   </p>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-                    Frontend developer writing about React, TypeScript, and accessible interfaces.
-                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-soft">{t('authorBio')}</p>
                   <Link
-                    to="/about"
+                    to={to('/about')}
                     className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
                   >
-                    More about me
-                    <ArrowRight aria-hidden className="size-3.5" />
+                    {t('common:moreAboutMe')}
+                    <ArrowRight aria-hidden className="size-3.5 flip-rtl" />
                   </Link>
                 </div>
               </aside>
@@ -296,7 +315,7 @@ export function BlogDetailPage() {
                   id="related-articles"
                   className="font-display text-3xl font-semibold tracking-[-0.02em] text-ink"
                 >
-                  Related articles
+                  {t('relatedArticles')}
                 </h2>
                 <div className={cn('mt-6 grid gap-6', 'sm:grid-cols-2 lg:grid-cols-3')}>
                   {data.related.map((related) => (

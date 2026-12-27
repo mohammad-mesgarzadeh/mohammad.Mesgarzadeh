@@ -11,11 +11,15 @@ import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvid
 import { absoluteUrl, usePageMeta } from '@/lib/seo'
 import { useStructuredData } from '@/lib/structuredData'
 import { getWorkspaceImageSrcSet } from '@/lib/responsiveImages'
+import { useTranslation } from 'react-i18next'
+import { useLocale } from '@/i18n/LocaleProvider'
 
 const focusAreas = ['HTML5', 'CSS3', 'JavaScript', 'TypeScript', 'React', 'Tailwind CSS']
 
 export function AboutPage() {
   const { profile, socialLinks, seo, identity } = usePortfolioContent()
+  const { t } = useTranslation(['about', 'common', 'home'])
+  const { to } = useLocale()
   const primaryEmail = profile.publicEmail
   const github = socialLinks.find((link) => link.platform === 'github')?.url
   const linkedin = socialLinks.find((link) => link.platform === 'linkedin')?.url
@@ -24,7 +28,7 @@ export function AboutPage() {
   useStructuredData('profile-page-json-ld', {
     '@context': 'https://schema.org',
     '@type': 'ProfilePage',
-    url: absoluteUrl('/about', seo.canonicalOrigin),
+    url: absoluteUrl(to('/about'), seo.canonicalOrigin),
     mainEntity: {
       '@type': 'Person',
       name: profile.fullName,
@@ -40,42 +44,38 @@ export function AboutPage() {
   })
 
   usePageMeta({
-    title: 'About',
-    description:
-      'Learn about Mohammad Mesgarzadeh, a Frontend Developer from Iran focused on precise, optimized, accessible UI implementation.',
-    path: '/about',
+    title: t('about:metaTitle'),
+    description: t('about:metaDescription'),
+    path: to('/about'),
   })
 
   return (
     <>
       <PageHeader
         index="01"
-        eyebrow="About"
+        eyebrow={t('about:eyebrow')}
         title={
           <>
-            Frontend developer, focused on the{' '}
-            <em className="font-light italic text-accent">details.</em>
+            {t('about:titleBefore')}{' '}
+            <em className="font-light italic text-accent">{t('about:titleEmphasis')}</em>
           </>
         }
-        description="A Frontend Developer based in Iran, focused on precise UI implementation, responsive layouts, and accessible interfaces."
+        description={t('about:description')}
       />
 
       <section className="border-b border-line py-16 sm:py-24">
         <Container>
           <div className="grid gap-12 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-7">
-              <SectionLabel index="01.1">Profile</SectionLabel>
+              <SectionLabel index="01.1">{t('about:profileLabel')}</SectionLabel>
               <h2 className="mt-5 font-display text-3xl font-semibold leading-[1.02] tracking-[-0.025em] text-ink sm:text-4xl">
-                Interfaces that feel <em className="font-light italic text-accent">considered.</em>
+                {t('about:profileTitleBefore')}{' '}
+                <em className="font-light italic text-accent">{t('about:profileTitleEmphasis')}</em>
               </h2>
               <div className="mt-6 space-y-4 text-base leading-relaxed text-ink-soft">
                 <p>{profile.shortBio}</p>
                 {profile.biography ? <p>{profile.biography}</p> : null}
-                <p>
-                  My selected work spans e-commerce interfaces, a full-stack search engine, project
-                  management dashboards, and business websites. Each project is a chance to keep the
-                  interface clear, responsive, and faithful to the design.
-                </p>
+                <p>{t('about:profileParagraph')}</p>
               </div>
               <div className="mt-8 flex flex-wrap gap-3">
                 {profile.resumeUrl ? (
@@ -83,13 +83,13 @@ export function AboutPage() {
                     href={profile.resumeUrl}
                     icon={Download}
                     iconPosition="left"
-                    externalHint="opens in a new tab"
+                    externalHint={t('common:opensInNewTab')}
                   >
-                    Download resume
+                    {t('common:downloadResume')}
                   </ButtonLink>
                 ) : null}
-                <ButtonLink to="/projects" variant="outline" icon={ArrowRight}>
-                  View projects
+                <ButtonLink to={to('/projects')} variant="outline" icon={ArrowRight}>
+                  {t('about:viewProjects')}
                 </ButtonLink>
                 {primaryEmail ? (
                   <ButtonLink
@@ -98,7 +98,7 @@ export function AboutPage() {
                     icon={Mail}
                     iconPosition="left"
                   >
-                    Email me
+                    {t('common:emailMe')}
                   </ButtonLink>
                 ) : null}
               </div>
@@ -120,7 +120,10 @@ export function AboutPage() {
                         ) : null}
                         <img
                           src={profile.avatarUrl}
-                          alt={`${profile.fullName} — workspace`}
+                          alt={t('home:workspaceAlt', {
+                            name: profile.fullName,
+                            defaultValue: `${profile.fullName} — workspace`,
+                          })}
                           width={400}
                           height={266}
                           loading="eager"
@@ -132,26 +135,26 @@ export function AboutPage() {
                   </div>
                 </div>
                 <figcaption className="mt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.13em] text-muted">
-                  Workspace — code editor, coffee, and a quiet corner.
+                  {t('common:workspaceCaption')}
                 </figcaption>
               </figure>
 
               <dl className="mt-8 divide-y divide-line border-y border-line">
                 <div className="grid grid-cols-[7rem_1fr] gap-4 py-3.5">
                   <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                    Role
+                    {t('common:role')}
                   </dt>
                   <dd className="text-sm font-semibold text-ink">{profile.professionalTitle}</dd>
                 </div>
                 <div className="grid grid-cols-[7rem_1fr] gap-4 py-3.5">
                   <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                    Location
+                    {t('common:location')}
                   </dt>
                   <dd className="text-sm font-semibold text-ink">{profile.location || '—'}</dd>
                 </div>
                 <div className="grid grid-cols-[7rem_1fr] gap-4 py-3.5">
                   <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                    Focus
+                    {t('common:focus')}
                   </dt>
                   <dd className="text-sm font-semibold leading-relaxed text-ink">
                     {focusAreas.join(' · ')}
@@ -159,7 +162,7 @@ export function AboutPage() {
                 </div>
                 <div className="grid grid-cols-[7rem_1fr] gap-4 py-3.5">
                   <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                    Elsewhere
+                    {t('common:elsewhere')}
                   </dt>
                   <dd className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
                     {github ? (
@@ -169,7 +172,7 @@ export function AboutPage() {
                         rel="noreferrer noopener"
                         className="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
                       >
-                        GitHub<span className="sr-only"> (opens in a new tab)</span>
+                        GitHub<span className="sr-only"> ({t('common:opensInNewTab')})</span>
                       </a>
                     ) : null}
                     {linkedin ? (
@@ -179,7 +182,7 @@ export function AboutPage() {
                         rel="noreferrer noopener"
                         className="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
                       >
-                        LinkedIn<span className="sr-only"> (opens in a new tab)</span>
+                        LinkedIn<span className="sr-only"> ({t('common:opensInNewTab')})</span>
                       </a>
                     ) : null}
                   </dd>
@@ -189,9 +192,9 @@ export function AboutPage() {
           </div>
 
           <div className="mt-16 sm:mt-20">
-            <SectionLabel index="01.2">Principles</SectionLabel>
+            <SectionLabel index="01.2">{t('about:principlesLabel')}</SectionLabel>
             <h2 className="mt-5 font-display text-3xl font-semibold leading-[1.02] tracking-[-0.025em] text-ink sm:text-4xl">
-              How I approach the work.
+              {t('about:principlesTitle')}
             </h2>
             <div className="mt-7 grid gap-px border border-line bg-line sm:grid-cols-3">
               {principles.map((principle, index) => (
@@ -200,10 +203,10 @@ export function AboutPage() {
                     {principle.number}
                   </p>
                   <h3 className="mt-4 font-display text-2xl font-semibold tracking-[-0.015em] text-ink">
-                    {principle.title}
+                    {t(`about:principle${index + 1}Title`)}
                   </h3>
                   <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-                    {principle.description}
+                    {t(`about:principle${index + 1}Desc`) || principle.description}
                   </p>
                 </Reveal>
               ))}

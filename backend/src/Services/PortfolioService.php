@@ -8,6 +8,7 @@ use App\Repositories\ExperienceRepository;
 use App\Repositories\ProjectRepository;
 use App\Repositories\ServiceRepository;
 use App\Repositories\SkillRepository;
+use App\Support\Locale;
 
 final class PortfolioService
 {
@@ -16,64 +17,123 @@ final class PortfolioService
         private readonly ServiceRepository $services,
         private readonly SkillRepository $skills,
         private readonly ExperienceRepository $experiences,
+        private readonly ?TranslationService $translations = null,
     ) {
     }
 
     /**
      * @return list<array<string, mixed>>
      */
-    public function projectCategories(): array
+    public function projectCategories(string $locale = Locale::DEFAULT): array
     {
-        return array_map(static fn (array $row): array => [
-            'id' => (string) $row['id'],
-            'label' => (string) $row['label'],
-            'shortLabel' => (string) $row['short_label'],
-            'displayOrder' => (int) $row['display_order'],
-        ], $this->projects->categories());
+        $rows = $this->projects->categories();
+        $map = $this->publishedMap('project_category', array_map(static fn (array $r): string => (string) $r['id'], $rows), $locale);
+        return array_map(function (array $row) use ($map): array {
+            $payload = [
+                'id' => (string) $row['id'],
+                'label' => (string) $row['label'],
+                'shortLabel' => (string) $row['short_label'],
+                'displayOrder' => (int) $row['display_order'],
+            ];
+            $translation = $map[(string) $row['id']] ?? null;
+            return TranslationService::merge($payload, $translation['fields'] ?? null);
+        }, $rows);
     }
 
     /**
      * @return list<array<string, mixed>>
      */
-    public function publicProjects(): array
+    public function publicProjects(string $locale = Locale::DEFAULT): array
     {
-        return array_map(fn (array $row): array => $this->serializePublicProject($row), $this->projects->published());
+        $rows = $this->projects->published();
+        $ids = array_map(static fn (array $r): string => (string) $r['id'], $rows);
+        $map = $this->publishedMap('project', $ids, $locale);
+        $faMap = $locale === Locale::DEFAULT ? $this->publishedMap('project', $ids, 'fa') : [];
+        return array_map(
+            fn (array $row): array => $this->localizePublicProject(
+                $row,
+                $map[(string) $row['id']] ?? null,
+                $locale,
+                isset($faMap[(string) $row['id']]),
+            ),
+            $rows,
+        );
     }
 
     /**
      * @return array<string, mixed>|null
      */
-    public function publicProjectBySlug(string $slug): ?array
+    public function publicProjectBySlug(string $slug, string $locale = Locale::DEFAULT): ?array
     {
-        $row = $this->projects->findPublishedBySlug($slug);
-        return $row === null ? null : $this->serializePublicProject($row);
+        $row = null;
+        if ($locale !== Locale::DEFAULT && $this->translations !== null) {
+            $entityId = $this->translations->findEntityIdBySlug('project', $slug, $locale);
+            if ($entityId !== null) {
+                $candidate = $this->projects->findById((int) $entityId);
+                if ($candidate !== null && (string) $candidate['status'] === 'published') {
+                    $row = $candidate;
+                }
+            }
+        }
+        if ($row === null) {
+            $row = $this->projects->findPublishedBySlug($slug);
+        }
+        if ($row === null) {
+            return null;
+        }
+        $translation = $this->translations?->repository()->findPublished('project', (string) $row['id'], $locale);
+        $hasPersian = $this->translations?->repository()->findPublished('project', (string) $row['id'], 'fa') !== null;
+        return $this->localizePublicProject($row, $translation, $locale, $hasPersian);
     }
 
     /**
      * @return list<array<string, mixed>>
      */
-    public function publicServices(): array
+    public function publicServices(string $locale = Locale::DEFAULT): array
     {
-        return array_map(fn (array $row): array => $this->serializePublicService($row), $this->services->active());
+        $rows = $this->services->active();
+        $ids = array_map(static fn (array $r): string => (string) $r['id'], $rows);
+        $map = $this->publishedMap('service', $ids, $locale);
+        $faMap = $locale === Locale::DEFAULT ? $this->publishedMap('service', $ids, 'fa') : [];
+        return array_map(function (array $row) use ($map, $faMap, $locale): array {
+            $payload = $this->serializePublicService($row);
+            $translation = $map[(string) $row['id']] ?? null;
+            if ($translation !== null) {
+                $payload = TranslationService::merge($payload, $translation['fields']);
+                $payload['language'] = 'fa';
+                $payload['translationAvailable'] = true;
+            } else {
+                $payload['language'] = 'en';
+                $payload['translationAvailable'] = $locale === Locale::DEFAULT && isset($faMap[(string) $row['id']]);
+            }
+            return $payload;
+        }, $rows);
     }
 
     /**
      * @return array{groups: list<array<string, mixed>>, skills: list<array<string, mixed>>}
      */
-    public function publicSkills(): array
+    public function publicSkills(string $locale = Locale::DEFAULT): array
     {
         $rows = $this->skills->publicSkills();
+        $categoryIds = array_values(array_unique(array_map(static fn (array $row): string => (string) $row['category_id'], $rows)));
+        $map = $this->publishedMap('skill_category', $categoryIds, $locale);
         $groups = [];
         $flat = [];
         foreach ($rows as $row) {
             $categoryId = (string) $row['category_id'];
             if (!isset($groups[$categoryId])) {
-                $groups[$categoryId] = [
+                $group = [
                     'id' => $categoryId,
                     'title' => (string) $row['category_title'],
                     'description' => (string) ($row['category_description'] ?? ''),
                     'skills' => [],
                 ];
+                $translation = $map[$categoryId] ?? null;
+                if ($translation !== null) {
+                    $group = TranslationService::merge($group, $translation['fields']);
+                }
+                $groups[$categoryId] = $group;
             }
             $skill = [
                 'name' => (string) $row['name'],
@@ -92,23 +152,80 @@ final class PortfolioService
     /**
      * @return list<array<string, mixed>>
      */
-    public function publicSkillCategories(): array
+    public function publicSkillCategories(string $locale = Locale::DEFAULT): array
     {
-        return array_map(static fn (array $row): array => [
-            'id' => (string) $row['id'],
-            'title' => (string) $row['title'],
-            'description' => (string) $row['description'],
-            'skillCount' => (int) ($row['skill_count'] ?? 0),
-            'displayOrder' => (int) $row['display_order'],
-        ], $this->skills->categories());
+        $rows = $this->skills->categories();
+        $map = $this->publishedMap('skill_category', array_map(static fn (array $r): string => (string) $r['id'], $rows), $locale);
+        return array_map(static function (array $row) use ($map): array {
+            $payload = [
+                'id' => (string) $row['id'],
+                'title' => (string) $row['title'],
+                'description' => (string) $row['description'],
+                'skillCount' => (int) ($row['skill_count'] ?? 0),
+                'displayOrder' => (int) $row['display_order'],
+            ];
+            $translation = $map[(string) $row['id']] ?? null;
+            return TranslationService::merge($payload, $translation['fields'] ?? null);
+        }, $rows);
     }
 
     /**
      * @return list<array<string, mixed>>
      */
-    public function publicExperiences(): array
+    public function publicExperiences(string $locale = Locale::DEFAULT): array
     {
-        return array_map(fn (array $row): array => $this->serializePublicExperience($row), $this->experiences->published());
+        $rows = $this->experiences->published();
+        $map = $this->publishedMap('experience', array_map(static fn (array $r): string => (string) $r['id'], $rows), $locale);
+        return array_map(function (array $row) use ($map, $locale): array {
+            $payload = $this->serializePublicExperience($row);
+            $translation = $map[(string) $row['id']] ?? null;
+            if ($translation !== null) {
+                $payload = TranslationService::merge($payload, $translation['fields']);
+                $payload['language'] = 'fa';
+                $payload['translationAvailable'] = true;
+            } else {
+                $payload['language'] = 'en';
+                $payload['translationAvailable'] = $locale === Locale::DEFAULT && isset($faMap[(string) $row['id']]);
+            }
+            return $payload;
+        }, $rows);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed>|null $translation
+     * @return array<string, mixed>
+     */
+    private function localizePublicProject(array $row, ?array $translation, string $locale, bool $hasPersian = false): array
+    {
+        $payload = $this->serializePublicProject($row);
+        $baseSlug = (string) $payload['slug'];
+        $payload['sourceSlug'] = $baseSlug;
+        if ($locale !== Locale::DEFAULT && $translation !== null) {
+            $payload = TranslationService::merge($payload, $translation['fields'] ?? null);
+            $localizedSlug = $translation['slug'] ?? null;
+            if (is_string($localizedSlug) && $localizedSlug !== '') {
+                $payload['slug'] = $localizedSlug;
+            }
+            $payload['language'] = 'fa';
+            $payload['translationAvailable'] = true;
+        } else {
+            $payload['language'] = 'en';
+            $payload['translationAvailable'] = $locale === Locale::DEFAULT ? $hasPersian : false;
+        }
+        return $payload;
+    }
+
+    /**
+     * @param list<string> $ids
+     * @return array<string, array<string, mixed>>
+     */
+    private function publishedMap(string $type, array $ids, string $locale): array
+    {
+        if ($this->translations === null || $locale === Locale::DEFAULT) {
+            return [];
+        }
+        return $this->translations->publishedMap($type, $ids, $locale);
     }
 
     /**

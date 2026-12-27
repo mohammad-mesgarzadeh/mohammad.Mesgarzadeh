@@ -6,6 +6,7 @@ namespace App\Core;
 
 use App\Support\ApiResponse;
 use App\Support\Logger;
+use App\Support\Translator;
 use Throwable;
 
 final class ExceptionHandler
@@ -14,15 +15,15 @@ final class ExceptionHandler
     {
     }
 
-    public function handle(Throwable $exception, string $requestId): Response
+    public function handle(Throwable $exception, string $requestId, string $locale = 'en'): Response
     {
         if ($exception instanceof HttpException) {
             return ApiResponse::error(
                 $exception->errorCode(),
-                $exception->getMessage(),
+                Translator::translate($exception->getMessage(), $locale),
                 $requestId,
                 $exception->status(),
-                $exception->fields(),
+                Translator::translateFields($exception->fields(), $locale),
                 $exception->headers(),
             );
         }
@@ -37,7 +38,10 @@ final class ExceptionHandler
 
         return ApiResponse::error(
             'server_error',
-            'Something went wrong while processing your request. Please try again later.',
+            Translator::translate(
+                'Something went wrong while processing your request. Please try again later.',
+                $locale,
+            ),
             $requestId,
             500,
         );

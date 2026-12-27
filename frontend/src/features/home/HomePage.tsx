@@ -1,4 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import { usePageMeta } from '@/lib/seo'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { AboutPreview } from '@/features/home/AboutPreview'
 import { ContactCta } from '@/features/home/ContactCta'
 import { FeaturedWork } from '@/features/home/FeaturedWork'
@@ -7,10 +9,11 @@ import { ServicesPreview } from '@/features/home/ServicesPreview'
 import { SkillsSection } from '@/features/home/SkillsSection'
 
 export function HomePage() {
+  const { t } = useTranslation('home')
+  const { to } = useLocale()
   usePageMeta({
-    description:
-      'Frontend Developer crafting fast, pixel-perfect, accessible web interfaces with React, TypeScript, and Tailwind CSS. Explore selected projects, services, and get in touch.',
-    path: '/',
+    description: t('metaDescription'),
+    path: to('/'),
   })
 
   return (

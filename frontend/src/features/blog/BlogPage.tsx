@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { ArrowRight, RefreshCw, Search, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { usePageMeta } from '@/lib/seo'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { cn } from '@/lib/classNames'
 import { BlogCard } from './components/BlogCard'
 import * as blogContentSource from './contentSource'
@@ -12,16 +14,10 @@ import type { BlogCategory, BlogPostsPage, BlogTag } from './types'
 
 const PER_PAGE = 9
 
-const SORT_OPTIONS: { value: string; label: string }[] = [
-  { value: 'latest', label: 'Newest first' },
-  { value: 'oldest', label: 'Oldest first' },
-  { value: 'updated', label: 'Recently updated' },
-]
-
-function BlogSkeleton() {
+function BlogSkeleton({ label }: { label: string }) {
   return (
     <div aria-busy="true" aria-live="polite" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <span className="sr-only">Loading articles…</span>
+      <span className="sr-only">{label}</span>
       {Array.from({ length: 6 }).map((_, index) => (
         <div key={index} className="h-80 animate-pulse border border-line bg-surface" />
       ))}
@@ -30,11 +26,17 @@ function BlogSkeleton() {
 }
 
 export function BlogPage() {
+  const { t } = useTranslation(['blog', 'common'])
+  const { to } = useLocale()
+  const SORT_OPTIONS: { value: string; label: string }[] = [
+    { value: 'latest', label: t('newest') },
+    { value: 'oldest', label: t('oldest') },
+    { value: 'updated', label: t('recentlyUpdated') },
+  ]
   usePageMeta({
-    title: 'Blog',
-    description:
-      'Notes on frontend craft by Mohammad Mesgarzadeh — React, TypeScript, CSS, accessibility, and building for the web.',
-    path: '/blog',
+    title: t('metaTitle'),
+    description: t('metaDescription'),
+    path: to('/blog'),
   })
 
   const [searchParams, setSearchParams] = useSearchParams()
@@ -80,9 +82,7 @@ export function BlogPage() {
           ? getInitialCategories(blogContentSource.getBlogCategories)
           : null,
       tags:
-        typeof getInitialTags === 'function'
-          ? getInitialTags(blogContentSource.getBlogTags)
-          : null,
+        typeof getInitialTags === 'function' ? getInitialTags(blogContentSource.getBlogTags) : null,
     }
   })
   const queryKey = `${page}|${q}|${category}|${tag}|${sort}`
@@ -120,9 +120,7 @@ export function BlogPage() {
         }
       } catch (caught) {
         if (seq === requestSeq.current) {
-          setError(
-            caught instanceof Error ? caught.message : 'We could not load articles right now.',
-          )
+          setError(caught instanceof Error ? caught.message : t('loadError'))
         }
       } finally {
         if (seq === requestSeq.current) {
@@ -131,7 +129,7 @@ export function BlogPage() {
         }
       }
     },
-    [page, q, category, tag, sort, queryKey],
+    [page, q, category, tag, sort, queryKey, t],
   )
 
   useEffect(() => {
@@ -146,10 +144,7 @@ export function BlogPage() {
       return
     }
     let cancelled = false
-    Promise.all([
-      blogContentSource.getBlogCategories(),
-      blogContentSource.getBlogTags(),
-    ])
+    Promise.all([blogContentSource.getBlogCategories(), blogContentSource.getBlogTags()])
       .then(([categoryList, tagList]) => {
         if (!cancelled) {
           setCategories(categoryList)
@@ -194,13 +189,14 @@ export function BlogPage() {
     <>
       <PageHeader
         index="04"
-        eyebrow="Blog"
+        eyebrow={t('eyebrow')}
         title={
           <>
-            Notes on frontend <em className="font-light italic text-accent">craft.</em>
+            {t('titleBefore')}{' '}
+            <em className="font-light italic text-accent">{t('titleEmphasis')}</em>
           </>
         }
-        description="Articles and engineering notes about React, TypeScript, CSS, accessibility, and building for the web."
+        description={t('description')}
       />
 
       <section className="border-b border-line py-14 sm:py-20">
@@ -212,26 +208,26 @@ export function BlogPage() {
               className="flex flex-col gap-3 sm:flex-row"
             >
               <label htmlFor="blog-search" className="sr-only">
-                Search articles
+                {t('searchLabel')}
               </label>
               <div className="relative flex-1">
                 <Search
                   aria-hidden
-                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+                  className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
                 />
                 <input
                   id="blog-search"
                   type="search"
                   value={searchDraft}
                   onChange={(event) => setSearchDraft(event.target.value)}
-                  placeholder="Search articles by title or content…"
+                  placeholder={t('searchPlaceholder')}
                   maxLength={100}
-                  className="h-11 w-full rounded-[var(--radius)] border border-line bg-paper pl-9 pr-3 text-sm text-ink placeholder:text-muted focus:border-ink focus:outline-none"
+                  className="h-11 w-full rounded-[var(--radius)] border border-line bg-paper ps-9 pe-3 text-sm text-ink placeholder:text-muted focus:border-ink focus:outline-none"
                 />
               </div>
               <div className="flex flex-wrap gap-3">
                 <label htmlFor="blog-category" className="sr-only">
-                  Category
+                  {t('categoryLabel')}
                 </label>
                 <select
                   id="blog-category"
@@ -241,7 +237,7 @@ export function BlogPage() {
                   }
                   className="h-11 rounded-[var(--radius)] border border-line bg-paper px-3 text-sm text-ink focus:border-ink focus:outline-none"
                 >
-                  <option value="">All categories</option>
+                  <option value="">{t('allCategories')}</option>
                   {categories.map((item) => (
                     <option key={item.slug} value={item.slug}>
                       {item.name}
@@ -250,7 +246,7 @@ export function BlogPage() {
                 </select>
 
                 <label htmlFor="blog-tag" className="sr-only">
-                  Tag
+                  {t('tagLabel')}
                 </label>
                 <select
                   id="blog-tag"
@@ -260,7 +256,7 @@ export function BlogPage() {
                   }
                   className="h-11 rounded-[var(--radius)] border border-line bg-paper px-3 text-sm text-ink focus:border-ink focus:outline-none"
                 >
-                  <option value="">All tags</option>
+                  <option value="">{t('allTags')}</option>
                   {tags.map((item) => (
                     <option key={item.slug} value={item.slug}>
                       {item.name}
@@ -269,7 +265,7 @@ export function BlogPage() {
                 </select>
 
                 <label htmlFor="blog-sort" className="sr-only">
-                  Sort articles
+                  {t('sortLabel')}
                 </label>
                 <select
                   id="blog-sort"
@@ -293,18 +289,14 @@ export function BlogPage() {
                   type="submit"
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius)] bg-ink px-4 text-sm font-semibold text-paper transition-colors hover:bg-accent hover:text-accent-ink"
                 >
-                  Search
+                  {t('search')}
                 </button>
               </div>
             </form>
 
             {hasFilters ? (
               <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted">
-                <span>
-                  {pagination
-                    ? `${pagination.total} article${pagination.total === 1 ? '' : 's'} found`
-                    : 'Filtering articles'}
-                </span>
+                <span>{pagination ? t('found', { count: pagination.total }) : t('filtering')}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -314,7 +306,7 @@ export function BlogPage() {
                   className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
                 >
                   <X aria-hidden className="size-3.5" />
-                  Clear filters
+                  {t('clearFilters')}
                 </button>
               </div>
             ) : null}
@@ -322,18 +314,16 @@ export function BlogPage() {
 
           {showFeaturedHint ? (
             <p className="mt-5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted">
-              Featured articles are marked with a gold label
+              {t('featuredHint')}
             </p>
           ) : null}
 
           <div className="mt-8">
-            {loading ? <BlogSkeleton /> : null}
+            {loading ? <BlogSkeleton label={t('loading')} /> : null}
 
             {!loading && error ? (
               <div role="alert" className="border border-line bg-surface p-8 text-center">
-                <h2 className="font-display text-xl font-semibold text-ink">
-                  Articles unavailable
-                </h2>
+                <h2 className="font-display text-xl font-semibold text-ink">{t('unavailable')}</h2>
                 <p className="mx-auto mt-2 max-w-md text-sm text-ink-soft">{error}</p>
                 <button
                   type="button"
@@ -342,7 +332,7 @@ export function BlogPage() {
                   className="mt-5 inline-flex items-center gap-2 rounded-[var(--radius)] border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:opacity-60"
                 >
                   <RefreshCw aria-hidden className={cn('size-4', refreshing && 'animate-spin')} />
-                  Try again
+                  {t('common:tryAgain')}
                 </button>
               </div>
             ) : null}
@@ -350,17 +340,13 @@ export function BlogPage() {
             {!loading && !error && posts.length === 0 ? (
               <div className="border border-dashed border-line-strong bg-surface p-7 sm:p-12">
                 <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
-                  {hasFilters ? 'No matching articles' : 'No published articles yet'}
+                  {hasFilters ? t('noMatches') : t('noPublished')}
                 </p>
                 <h2 className="mt-4 max-w-xl font-display text-3xl font-semibold leading-[1.02] tracking-[-0.025em] text-ink sm:text-4xl">
-                  {hasFilters
-                    ? 'Try a different search or clear the filters.'
-                    : 'Writing will appear here once it is published.'}
+                  {hasFilters ? t('noMatchesTitle') : t('noPublishedTitle')}
                 </h2>
                 <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-soft">
-                  {hasFilters
-                    ? 'No articles match the current search, category, tag, and sort combination.'
-                    : 'There are no articles to read yet. In the meantime, explore the projects or get in touch about a front-end project.'}
+                  {hasFilters ? t('noMatchesDesc') : t('noPublishedDesc')}
                 </p>
                 <div className="mt-7 flex flex-wrap gap-3">
                   {hasFilters ? (
@@ -372,14 +358,14 @@ export function BlogPage() {
                       }}
                       className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-ink bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:border-accent hover:bg-accent hover:text-accent-ink"
                     >
-                      Clear filters
+                      {t('clearFilters')}
                     </button>
                   ) : null}
-                  <ButtonLink to="/projects" icon={ArrowRight}>
-                    Explore projects
+                  <ButtonLink to={to('/projects')} icon={ArrowRight}>
+                    {t('exploreProjects')}
                   </ButtonLink>
-                  <ButtonLink to="/contact" variant="outline">
-                    Get in touch
+                  <ButtonLink to={to('/contact')} variant="outline">
+                    {t('getInTouch')}
                   </ButtonLink>
                 </div>
               </div>
@@ -395,7 +381,7 @@ export function BlogPage() {
 
                 {pagination && pagination.totalPages > 1 ? (
                   <nav
-                    aria-label="Blog pagination"
+                    aria-label={t('metaTitle')}
                     className="mt-10 flex items-center justify-between gap-4 border-t border-line pt-6"
                   >
                     <button
@@ -404,10 +390,10 @@ export function BlogPage() {
                       disabled={!pagination.hasPreviousPage}
                       className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Previous
+                      {t('previous')}
                     </button>
                     <p className="text-sm text-muted">
-                      Page {pagination.page} of {pagination.totalPages}
+                      {t('pageOf', { page: pagination.page, total: pagination.totalPages })}
                     </p>
                     <button
                       type="button"
@@ -415,7 +401,7 @@ export function BlogPage() {
                       disabled={!pagination.hasNextPage}
                       className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Next
+                      {t('next')}
                     </button>
                   </nav>
                 ) : null}

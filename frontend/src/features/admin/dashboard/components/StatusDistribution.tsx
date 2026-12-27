@@ -1,4 +1,5 @@
 import type { StatusDistributionEntry } from '@/features/admin/api/types'
+import { useTranslation } from 'react-i18next'
 import { MessageStatusBadge } from '@/features/admin/ui/MessageStatusBadge'
 
 export function StatusDistribution({
@@ -8,10 +9,11 @@ export function StatusDistribution({
   entries: StatusDistributionEntry[]
   total: number
 }) {
+  const { t } = useTranslation('admin')
   if (total === 0) {
     return (
       <p className="px-5 py-6 text-sm leading-relaxed text-muted">
-        No inquiries yet. The status breakdown appears as soon as a contact request is received.
+        {t('dashboard.distributionEmpty')}
       </p>
     )
   }

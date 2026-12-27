@@ -1,9 +1,13 @@
 import { ArrowRight, Mail } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
+import { useTranslation } from 'react-i18next'
 import { siteConfig } from '@/data/site'
+import { useLocale } from '@/i18n/LocaleProvider'
 
 export function ContactCta() {
+  const { t } = useTranslation(['home', 'common', 'navigation'])
+  const { to } = useLocale()
   return (
     <section
       aria-labelledby="contact-heading"
@@ -14,24 +18,23 @@ export function ContactCta() {
         <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
             <p className="flex items-center gap-3 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-accent-ink/80">
-              <span>05</span>
+              <span>{String(5).padStart(2, '0')}</span>
               <span aria-hidden className="h-px w-7 bg-current opacity-60" />
-              <span>Contact</span>
+              <span>{t('home:contactIndex')}</span>
             </p>
             <h2
               id="contact-heading"
               className="mt-5 font-display text-[clamp(2.7rem,6.6vw,5.2rem)] font-semibold leading-[0.94] tracking-[-0.035em]"
             >
-              Have a project in mind?
+              {t('home:contactTitle')}
             </h2>
             <p className="mt-6 max-w-2xl text-base leading-relaxed text-accent-ink/85 sm:text-lg">
-              Share what you&apos;re building. I&apos;m open to collaboration opportunities and
-              freelance frontend projects.
+              {t('home:contactLead')}
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row lg:col-span-4 lg:flex-col">
-            <ButtonLink to="/contact" variant="night" size="lg" icon={ArrowRight}>
-              Start a project
+            <ButtonLink to={to('/contact')} variant="night" size="lg" icon={ArrowRight}>
+              {t('navigation:startProject')}
             </ButtonLink>
             <ButtonLink
               href={`mailto:${siteConfig.email}`}
@@ -40,7 +43,7 @@ export function ContactCta() {
               icon={Mail}
               iconPosition="left"
             >
-              Email me
+              {t('common:emailMe')}
             </ButtonLink>
           </div>
         </div>

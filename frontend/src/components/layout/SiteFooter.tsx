@@ -1,8 +1,10 @@
 import { Link } from 'react-router'
 import { ArrowUp, ArrowUpRight, Download, Github, Globe, Linkedin, Mail } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { BrandLogo } from '@/components/layout/BrandLogo'
 import { Container } from '@/components/ui/Container'
 import { footerNavigation } from '@/data/site'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import type { LucideIcon } from 'lucide-react'
 
@@ -18,6 +20,8 @@ function iconFor(platform: string): LucideIcon {
 
 export function SiteFooter() {
   const year = new Date().getFullYear()
+  const { t } = useTranslation(['common', 'navigation'])
+  const { to } = useLocale()
   const { identity, profile, socialLinks, services } = usePortfolioContent()
   const contactEmail = identity.publicContactEmail ?? profile.publicEmail
 
@@ -38,7 +42,7 @@ export function SiteFooter() {
                   <a
                     key={platform}
                     href={url}
-                    aria-label={isExternal ? `${label} (opens in a new tab)` : label}
+                    aria-label={isExternal ? t('navigation:openInNewTab', { label }) : label}
                     {...(isExternal ? { target: '_blank', rel: 'noreferrer noopener' } : {})}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-cream/20 text-cream transition-colors hover:border-gold hover:bg-gold hover:text-night"
                   >
@@ -52,16 +56,16 @@ export function SiteFooter() {
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
             <div>
               <h2 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.18em] text-cream/60">
-                Explore
+                {t('navigation:explore')}
               </h2>
               <ul className="mt-4 space-y-2.5">
                 {footerNavigation.map((item) => (
                   <li key={item.to}>
                     <Link
-                      to={item.to}
+                      to={to(item.to)}
                       className="text-sm text-cream/80 transition-colors hover:text-gold"
                     >
-                      {item.label}
+                      {t(item.key)}
                     </Link>
                   </li>
                 ))}
@@ -69,7 +73,7 @@ export function SiteFooter() {
                   <li key={`${item.label}-${item.url}`}>
                     {item.url.startsWith('/') ? (
                       <Link
-                        to={item.url}
+                        to={to(item.url)}
                         className="text-sm text-cream/80 transition-colors hover:text-gold"
                       >
                         {item.label}
@@ -92,13 +96,13 @@ export function SiteFooter() {
 
             <div>
               <h2 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.18em] text-cream/60">
-                Services
+                {t('navigation:servicesColumn')}
               </h2>
               <ul className="mt-4 space-y-2.5">
                 {services.map((service) => (
                   <li key={service.id}>
                     <Link
-                      to={`/services#${service.id}`}
+                      to={`${to('/services')}#${service.id}`}
                       className="text-sm text-cream/80 transition-colors hover:text-gold"
                     >
                       {service.title}
@@ -110,7 +114,7 @@ export function SiteFooter() {
 
             <div className="col-span-2 sm:col-span-1">
               <h2 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.18em] text-cream/60">
-                Connect
+                {t('navigation:connect')}
               </h2>
               <ul className="mt-4 space-y-2.5">
                 {socialLinks.map((link) => (
@@ -125,8 +129,8 @@ export function SiteFooter() {
                       {link.platform === 'email' && contactEmail ? contactEmail : link.label}
                       {link.url.startsWith('http') ? (
                         <>
-                          <ArrowUpRight aria-hidden className="size-3.5" />
-                          <span className="sr-only">(opens in a new tab)</span>
+                          <ArrowUpRight aria-hidden className="size-3.5 flip-rtl" />
+                          <span className="sr-only">({t('common:opensInNewTab')})</span>
                         </>
                       ) : null}
                     </a>
@@ -140,9 +144,9 @@ export function SiteFooter() {
                       rel="noreferrer noopener"
                       className="inline-flex items-center gap-1.5 text-sm text-cream/80 transition-colors hover:text-gold"
                     >
-                      Resume
+                      {t('common:resume')}
                       <Download aria-hidden className="size-3.5" />
-                      <span className="sr-only">(opens in a new tab)</span>
+                      <span className="sr-only">({t('common:opensInNewTab')})</span>
                     </a>
                   </li>
                 ) : null}
@@ -153,17 +157,16 @@ export function SiteFooter() {
 
         <div className="flex flex-col gap-3 py-6 text-xs text-cream/60 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            {identity.copyrightText || `© ${year} ${identity.websiteName}. All rights reserved.`}
+            {identity.copyrightText ||
+              t('common:allRightsReserved', { year, name: identity.websiteName })}
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <p className="font-mono uppercase tracking-[0.1em]">
-              Built with React · TypeScript · Tailwind CSS
-            </p>
+            <p className="font-mono uppercase tracking-[0.1em]">{t('common:builtWith')}</p>
             <a
               href="#top"
               className="inline-flex items-center gap-1.5 font-mono uppercase tracking-[0.1em] text-cream/70 transition-colors hover:text-gold"
             >
-              Back to top
+              {t('common:backToTop')}
               <ArrowUp aria-hidden className="size-3.5" />
             </a>
           </div>

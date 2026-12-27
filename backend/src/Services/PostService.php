@@ -9,6 +9,7 @@ use App\Core\HttpException;
 use App\Repositories\CategoryRepository;
 use App\Repositories\PostRepository;
 use App\Repositories\TagRepository;
+use App\Support\Locale;
 use App\Support\ReadingTime;
 use App\Validators\PostValidator;
 
@@ -19,6 +20,7 @@ final class PostService
         private readonly CategoryRepository $categories,
         private readonly TagRepository $tags,
         private readonly PostValidator $validator,
+        private readonly ?TranslationService $translations = null,
     ) {
     }
 
@@ -26,11 +28,15 @@ final class PostService
      * @param array{search: ?string, category: ?string, tag: ?string, featured: ?bool, sort: string, page: int, perPage: int} $filters
      * @return array{posts: list<array<string, mixed>>, total: int}
      */
-    public function listPublic(array $filters): array
+    public function listPublic(array $filters, string $locale = Locale::DEFAULT): array
     {
         $result = $this->posts->paginatePublic($filters);
+        $map = $this->publishedMap('post', $result['items'], $locale);
         return [
-            'posts' => array_map(fn (array $row): array => $this->serializePublicSummary($row), $result['items']),
+            'posts' => array_map(
+                fn (array $row): array => $this->serializePublicSummary($this->localizeRow($row, $map[(string) $row['id']] ?? null, $locale)),
+                $result['items'],
+            ),
             'total' => $result['total'],
         ];
     }
@@ -38,17 +44,75 @@ final class PostService
     /**
      * @return array<string, mixed>|null
      */
-    public function findPublicBySlug(string $slug): ?array
+    public function findPublicBySlug(string $slug, string $locale = Locale::DEFAULT): ?array
     {
-        $row = $this->posts->findPublishedBySlug($slug);
-        return $row === null ? null : $this->serializePublicDetail($row);
+        $row = $this->findPublicRowBySlug($slug, $locale);
+        if ($row === null) {
+            return null;
+        }
+        $translation = $this->translationForRow('post', $row, $locale);
+        return $this->serializePublicDetail($this->localizeRow($row, $translation, $locale));
+    }
+
+    /**
+     * @return array{post: array<string, mixed>, related: list<array<string, mixed>>}|null
+     */
+    public function publicPostWithRelated(string $slug, string $locale = Locale::DEFAULT): ?array
+    {
+        $row = $this->findPublicRowBySlug($slug, $locale);
+        if ($row === null) {
+            return null;
+        }
+        $translation = $this->translationForRow('post', $row, $locale);
+        $localized = $this->localizeRow($row, $translation, $locale);
+        return [
+            'post' => $this->serializePublicDetail($localized),
+            'related' => $this->relatedPublic($row, $locale),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function publicCategories(string $locale = Locale::DEFAULT): array
+    {
+        $rows = $this->categories->listPublic();
+        $map = $this->publishedMap('category', $rows, $locale);
+        return array_map(static function (array $row) use ($map): array {
+            $payload = [
+                'id' => (int) $row['id'],
+                'name' => (string) $row['name'],
+                'slug' => (string) $row['slug'],
+                'description' => $row['description'] === null ? null : (string) $row['description'],
+                'postCount' => (int) $row['post_count'],
+            ];
+            return TranslationService::merge($payload, $map[(string) $row['id']]['fields'] ?? null);
+        }, $rows);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function publicTags(string $locale = Locale::DEFAULT): array
+    {
+        $rows = $this->tags->listPublic();
+        $map = $this->publishedMap('tag', $rows, $locale);
+        return array_map(static function (array $row) use ($map): array {
+            $payload = [
+                'id' => (int) $row['id'],
+                'name' => (string) $row['name'],
+                'slug' => (string) $row['slug'],
+                'postCount' => (int) $row['post_count'],
+            ];
+            return TranslationService::merge($payload, $map[(string) $row['id']]['fields'] ?? null);
+        }, $rows);
     }
 
     /**
      * @param array<string, mixed> $row
      * @return list<array<string, mixed>>
      */
-    public function relatedPublic(array $row): array
+    public function relatedPublic(array $row, string $locale = Locale::DEFAULT): array
     {
         $tagIds = array_map(static fn (array $tag): int => (int) $tag['id'], $row['tags'] ?? []);
         $related = $this->posts->relatedPosts(
@@ -57,14 +121,27 @@ final class PostService
             $tagIds,
             3,
         );
-        return array_map(fn (array $item): array => $this->serializePublicSummary($item), $related);
+        $map = $this->publishedMap('post', $related, $locale);
+        return array_map(
+            fn (array $item): array => $this->serializePublicSummary($this->localizeRow($item, $map[(string) $item['id']] ?? null, $locale)),
+            $related,
+        );
     }
 
     /**
      * @return array<string, mixed>|null
      */
-    public function findPublicRowBySlug(string $slug): ?array
+    public function findPublicRowBySlug(string $slug, string $locale = Locale::DEFAULT): ?array
     {
+        if ($locale !== Locale::DEFAULT && $this->translations !== null) {
+            $entityId = $this->translations->findEntityIdBySlug('post', $slug, $locale);
+            if ($entityId !== null) {
+                $row = $this->posts->findById((int) $entityId);
+                if ($row !== null && (string) $row['status'] === 'published') {
+                    return $row;
+                }
+            }
+        }
         return $this->posts->findPublishedBySlug($slug);
     }
 
@@ -197,11 +274,13 @@ final class PostService
     /**
      * @return list<array<string, mixed>>
      */
-    public function exportPublished(): array
+    public function exportPublished(string $locale = Locale::DEFAULT): array
     {
+        $rows = $this->posts->publishedForExport();
+        $map = $this->publishedMap('post', $rows, $locale);
         return array_map(
-            fn (array $row): array => $this->serializePublicDetail($row),
-            $this->posts->publishedForExport(),
+            fn (array $row): array => $this->serializePublicDetail($this->localizeRow($row, $map[(string) $row['id']] ?? null, $locale)),
+            $rows,
         );
     }
 
@@ -257,6 +336,9 @@ final class PostService
             'isFeatured' => (int) $row['is_featured'] === 1,
             'publishedAt' => $row['published_at'] === null ? null : (string) $row['published_at'],
             'readingMinutes' => ReadingTime::minutes($content),
+            'sourceSlug' => (string) ($row['_base_slug'] ?? $row['slug']),
+            'language' => (string) ($row['_language'] ?? 'en'),
+            'translationAvailable' => (bool) ($row['_translated'] ?? true),
         ];
     }
 
@@ -337,6 +419,65 @@ final class PostService
             $tags[] = $payload;
         }
         return $tags;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function publishedMap(string $type, array $rows, string $locale): array
+    {
+        if ($this->translations === null || $locale === Locale::DEFAULT) {
+            return [];
+        }
+        $ids = array_map(static fn (array $row): string => (string) ($row['id'] ?? ''), $rows);
+        return $this->translations->publishedMap($type, $ids, $locale);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>|null
+     */
+    private function translationForRow(string $type, array $row, string $locale): ?array
+    {
+        if ($this->translations === null || $locale === Locale::DEFAULT || !isset($row['id'])) {
+            return null;
+        }
+        return $this->translations->repository()->findPublished($type, (string) $row['id'], $locale);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed>|null $translation
+     * @return array<string, mixed>
+     */
+    private function localizeRow(array $row, ?array $translation, string $locale): array
+    {
+        $row['_base_slug'] = (string) ($row['slug'] ?? '');
+        if ($locale !== Locale::DEFAULT && $translation !== null) {
+            $fields = $translation['fields'] ?? [];
+            foreach (['title', 'excerpt', 'metaTitle', 'metaDescription'] as $key) {
+                if (isset($fields[$key]) && is_string($fields[$key])) {
+                    $row[$key] = $fields[$key];
+                }
+            }
+            foreach (['meta_title' => 'metaTitle', 'meta_description' => 'metaDescription'] as $column => $key) {
+                if (isset($fields[$key]) && is_string($fields[$key])) {
+                    $row[$column] = $fields[$key];
+                }
+            }
+            if (isset($fields['content']) && is_array($fields['content'])) {
+                $row['content_json'] = json_encode($fields['content'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+            if (isset($translation['slug']) && is_string($translation['slug']) && $translation['slug'] !== '') {
+                $row['slug'] = $translation['slug'];
+            }
+            $row['_language'] = 'fa';
+            $row['_translated'] = true;
+        } else {
+            $row['_language'] = 'en';
+            $row['_translated'] = $locale === Locale::DEFAULT;
+        }
+        return $row;
     }
 
     /**

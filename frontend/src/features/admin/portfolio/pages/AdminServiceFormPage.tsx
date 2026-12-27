@@ -7,6 +7,7 @@ import { AdminApiError } from '@/features/admin/api/client'
 import { AdminErrorPanel, AdminFullScreenLoader } from '@/features/admin/ui/AdminStates'
 import { AdminPageHeading } from '@/features/admin/ui/AdminPageHeading'
 import { generateSlug } from '@/features/admin/blog/utils/slug'
+import { TranslationPanel } from '@/features/admin/translations/TranslationPanel'
 import { createService, getService, updateService } from '../services/portfolioService'
 import { commaToList, linesToList } from '../utils'
 import type { AdminService, AdminServicePayload } from '../types'
@@ -427,6 +428,10 @@ export function AdminServiceFormPage() {
           </button>
         </aside>
       </form>
+
+      <div className="mt-6">
+        <TranslationPanel entityType="service" entityId={isEdit ? (id ?? null) : null} />
+      </div>
     </div>
   )
 }

@@ -1,0 +1,17 @@
+export default {
+  home: 'Home',
+  about: 'About',
+  services: 'Services',
+  projects: 'Projects',
+  blog: 'Blog',
+  contact: 'Contact',
+  letsTalk: "Let's talk",
+  startProject: 'Start a project',
+  startConversation: 'Start a conversation',
+  exploreServices: 'Explore services',
+  allProjects: 'All projects ({{count}})',
+  explore: 'Explore',
+  connect: 'Connect',
+  servicesColumn: 'Services',
+  openInNewTab: '{{label}} (opens in a new tab)',
+}

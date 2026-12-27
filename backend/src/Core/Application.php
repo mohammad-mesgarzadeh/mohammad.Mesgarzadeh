@@ -19,6 +19,7 @@ use App\Controllers\AdminSettingsController;
 use App\Controllers\AdminSkillCategoryController;
 use App\Controllers\AdminSkillController;
 use App\Controllers\AdminTagController;
+use App\Controllers\AdminTranslationController;
 use App\Controllers\AuthController;
 use App\Controllers\ContactController;
 use App\Controllers\HealthController;
@@ -42,6 +43,7 @@ use App\Repositories\SiteProfileRepository;
 use App\Repositories\SiteSettingsRepository;
 use App\Repositories\SkillRepository;
 use App\Repositories\TagRepository;
+use App\Repositories\TranslationRepository;
 use App\Services\AdminAuthService;
 use App\Services\ContactService;
 use App\Services\ImageProcessor;
@@ -52,6 +54,8 @@ use App\Services\PostService;
 use App\Services\ProfileService;
 use App\Services\SettingsService;
 use App\Services\RateLimiter;
+use App\Services\TranslationService;
+use App\Support\Locale;
 use App\Support\Logger;
 use App\Validators\ContactValidator;
 use App\Validators\EditorContentValidator;
@@ -123,10 +127,19 @@ final class Application
 
             $response = $this->router()->dispatch($request, $requestId);
         } catch (Throwable $exception) {
-            $response = $this->exceptionHandler->handle($exception, $requestId);
+            $locale = $requestForCors instanceof Request ? Locale::resolve($requestForCors) : Locale::DEFAULT;
+            $response = $this->exceptionHandler->handle($exception, $requestId, $locale);
         }
 
-        return $requestForCors instanceof Request ? $cors->apply($requestForCors, $response) : $response;
+        if ($requestForCors instanceof Request) {
+            $locale = Locale::resolve($requestForCors);
+            $response = $response->withHeaders([
+                'Content-Language' => $locale,
+                'Vary' => 'Origin, X-Locale',
+            ]);
+            return $cors->apply($requestForCors, $response);
+        }
+        return $response;
     }
 
     public function run(): void
@@ -515,6 +528,20 @@ final class Application
             return (new AdminSettingsController($this->settingsService($pdo)))->update($request, $requestId);
         });
 
+        $router->get('/api/admin/translations/{type}/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $this->requireAdmin($request, $pdo);
+            return (new AdminTranslationController($this->translationService($pdo)))->show($request, $requestId, $params);
+        });
+
+        $router->put('/api/admin/translations/{type}/{id}', function (Request $request, string $requestId, array $params = []): Response {
+            $pdo = $this->database->connection();
+            $session = $this->session();
+            $this->requireAdmin($request, $pdo, $session);
+            (new CsrfMiddleware($session))->handle($request);
+            return (new AdminTranslationController($this->translationService($pdo)))->save($request, $requestId, $params);
+        });
+
         $router->get('/api/admin/settings/seo', function (Request $request, string $requestId): Response {
             $pdo = $this->database->connection();
             $this->requireAdmin($request, $pdo);
@@ -820,6 +847,11 @@ final class Application
         return $defaultLimit;
     }
 
+    private function translationService(PDO $pdo): TranslationService
+    {
+        return new TranslationService(new TranslationRepository($pdo), $pdo);
+    }
+
     private function profileService(PDO $pdo): ProfileService
     {
         return new ProfileService(
@@ -827,6 +859,7 @@ final class Application
             new SiteSettingsRepository($pdo),
             new MediaRepository($pdo),
             new ProfileValidator(new SocialLinksValidator()),
+            $this->translationService($pdo),
         );
     }
 
@@ -837,6 +870,7 @@ final class Application
             new SiteProfileRepository($pdo),
             new MediaRepository($pdo),
             new SettingsValidator(new SocialLinksValidator()),
+            $this->translationService($pdo),
         );
     }
 
@@ -847,6 +881,7 @@ final class Application
             new ServiceRepository($pdo),
             new SkillRepository($pdo),
             new ExperienceRepository($pdo),
+            $this->translationService($pdo),
         );
     }
 
@@ -870,6 +905,7 @@ final class Application
             new CategoryRepository($pdo),
             new TagRepository($pdo),
             new PostValidator(new EditorContentValidator()),
+            $this->translationService($pdo),
         );
     }
 

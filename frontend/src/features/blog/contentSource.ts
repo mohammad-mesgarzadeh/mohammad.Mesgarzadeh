@@ -1,4 +1,7 @@
 import staticContentRaw from '@/data/generated/blog.json'
+import staticContentFaRaw from '@/data/generated/blog.fa.json'
+import i18n from '@/i18n'
+import { registerPostSlugTranslations } from '@/i18n/slugTranslations'
 import type {
   BlogCategory,
   BlogContent,
@@ -46,13 +49,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 async function apiGet<T>(path: string): Promise<T> {
   const baseUrl = getBlogApiBaseUrl()
   let response: Response
+  const localeSuffix = currentLocale() === 'fa' ? `${path.includes('?') ? '&' : '?'}locale=fa` : ''
   try {
-    response = await fetch(`${baseUrl}${path}`, {
-      headers: { Accept: 'application/json' },
+    response = await fetch(`${baseUrl}${path}${localeSuffix}`, {
+      headers: { Accept: 'application/json', 'X-Locale': currentLocale() },
       credentials: 'omit',
     })
   } catch {
-    throw new Error('We could not reach the blog service. Please try again.')
+    throw new Error(i18n.t('errors:blogUnreachable'))
   }
 
   let payload: unknown = null
@@ -66,16 +70,22 @@ async function apiGet<T>(path: string): Promise<T> {
     if (isRecord(payload) && isRecord(payload.error) && typeof payload.error.message === 'string') {
       throw new Error(payload.error.message)
     }
-    throw new Error('The blog service returned an unexpected response.')
+    throw new Error(i18n.t('errors:blogUnexpected'))
   }
   if (!isRecord(payload) || payload.success !== true || !('data' in payload)) {
-    throw new Error('The blog service returned an unexpected response.')
+    throw new Error(i18n.t('errors:blogUnexpected'))
   }
   return payload.data as T
 }
 
+function currentLocale(): 'en' | 'fa' {
+  return i18n.language === 'fa' ? 'fa' : 'en'
+}
+
 function currentStaticContent(): StaticBlogContent {
-  const raw = staticContentRaw as unknown as Partial<StaticBlogContent>
+  const raw = (currentLocale() === 'fa'
+    ? staticContentFaRaw
+    : staticContentRaw) as unknown as Partial<StaticBlogContent>
   return {
     schemaVersion: typeof raw.schemaVersion === 'number' ? raw.schemaVersion : 1,
     generatedAt: typeof raw.generatedAt === 'string' ? raw.generatedAt : '',
@@ -232,13 +242,25 @@ function staticTags(content: StaticBlogContent): BlogTag[] {
 
 function staticBlogPostsPage(query: BlogPostsQuery): BlogPostsPage {
   const content = currentStaticContent()
+  registerStaticSlugs(content)
   const posts = filterStaticPosts(content, query).map(toSummary)
   return paginate(posts, query.page ?? 1, query.perPage ?? 9)
 }
 
+function registerStaticSlugs(content: StaticBlogContent): void {
+  registerPostSlugTranslations(
+    content.posts.map((post) => ({
+      slug: post.slug,
+      sourceSlug: post.sourceSlug,
+      locale: currentLocale(),
+    })),
+  )
+}
+
 function staticBlogPostResponse(slug: string): BlogPostResponse | null {
   const content = currentStaticContent()
-  const post = content.posts.find((entry) => entry.slug === slug)
+  registerStaticSlugs(content)
+  const post = content.posts.find((entry) => entry.slug === slug || entry.sourceSlug === slug)
   if (!post) {
     return null
   }
@@ -280,7 +302,7 @@ export async function getBlogPost(slug: string): Promise<BlogPostResponse> {
 
   const response = staticBlogPostResponse(slug)
   if (!response) {
-    throw new Error('The requested article was not found.')
+    throw new Error(i18n.t('errors:articleNotFound'))
   }
   return response
 }
@@ -333,9 +355,7 @@ export function getInitialBlogCategories(
   return staticCategories(currentStaticContent())
 }
 
-export function getInitialBlogTags(
-  loader: typeof getBlogTags = getBlogTags,
-): BlogTag[] | null {
+export function getInitialBlogTags(loader: typeof getBlogTags = getBlogTags): BlogTag[] | null {
   if (getBlogMode() === 'api' || loader !== getBlogTags) {
     return null
   }

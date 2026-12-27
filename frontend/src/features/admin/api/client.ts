@@ -100,7 +100,11 @@ function notifyUnauthorized(): void {
 
 export async function adminApiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? 'GET'
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'X-Locale':
+      typeof document !== 'undefined' && document.documentElement.lang === 'fa' ? 'fa' : 'en',
+  }
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'
   }

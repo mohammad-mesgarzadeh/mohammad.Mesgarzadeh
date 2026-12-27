@@ -1,0 +1,655 @@
+{
+    "schemaVersion": 1,
+    "generatedAt": "2026-12-27T18:09:41+00:00",
+    "projects": [
+        {
+            "slug": "vesta-online-fashion-store",
+            "title": "VESTA — فروشگاه آنلاین مد",
+            "description": "پلتفرم مدرن تجارت الکترونیک با مرور محصولات، مدیریت سبد خرید، جست‌وجو، فیلتر و طراحی واکنش‌گرا.",
+            "longDescription": null,
+            "category": "applications",
+            "categoryLabel": "Web applications",
+            "categoryShortLabel": "Applications",
+            "featured": true,
+            "features": [
+                "مرور محصولات با چیدمان متمرکز فروشگاه",
+                "جریان مدیریت سبد خرید",
+                "جست‌وجو و فیلتر دسته‌بندی",
+                "طراحی واکنش‌گرا در اندازه‌های مختلف صفحه"
+            ],
+            "technologies": [
+                "React",
+                "Vite",
+                "Bootstrap",
+                "JavaScript",
+                "React Router DOM"
+            ],
+            "link": "https://mohammad-mesgarzadeh.github.io/online-shop/",
+            "linkKind": "live",
+            "githubUrl": null,
+            "liveUrl": "https://mohammad-mesgarzadeh.github.io/online-shop/",
+            "image": "portfolio/vesta-online-fashion-store.webp",
+            "imageAlt": "رابط فروشگاه آنلاین مد VESTA با بنر محصول، نوار ناوبری، امتیازها و معرفی محصولات.",
+            "imageWidth": 1736,
+            "imageHeight": 800,
+            "accent": "terracotta",
+            "sourceSlug": "vesta-online-fashion-store",
+            "language": "fa",
+            "translationAvailable": true
+        },
+        {
+            "slug": "linkedin-dataset-search-engine",
+            "title": "موتور جست‌وجوی مجموعه‌داده لینکدین",
+            "description": "موتور جست‌وجوی فول‌استک برای پروفایل‌های لینکدین با جست‌وجوی کلیدواژه، فیلتر مهارت و عنوان شغلی، صفحه‌بندی و خط لوله داده PostgreSQL.",
+            "longDescription": null,
+            "category": "applications",
+            "categoryLabel": "Web applications",
+            "categoryShortLabel": "Applications",
+            "featured": true,
+            "features": [
+                "جست‌وجوی کلیدواژه در مجموعه‌داده پروفایل‌های لینکدین",
+                "فیلتر مهارت و عنوان شغلی",
+                "نتایج جست‌وجوی صفحه‌بندی‌شده",
+                "خط لوله داده PostgreSQL"
+            ],
+            "technologies": [
+                "React",
+                "TypeScript",
+                "Vite",
+                "Node.js",
+                "Express",
+                "Prisma",
+                "PostgreSQL",
+                "Docker Compose"
+            ],
+            "link": "https://github.com/mohammad-mesgarzadeh/linkedin-search-engine/tree/main",
+            "linkKind": "source",
+            "githubUrl": "https://github.com/mohammad-mesgarzadeh/linkedin-search-engine/tree/main",
+            "liveUrl": null,
+            "image": "portfolio/linkedin-dataset-search-engine.webp",
+            "imageAlt": "صفحه اصلی موتور جست‌وجوی مجموعه‌داده لینکدین با تیتر، ورودی جست‌وجو و دکمه جست‌وجو.",
+            "imageWidth": 2050,
+            "imageHeight": 800,
+            "accent": "navy",
+            "sourceSlug": "linkedin-dataset-search-engine",
+            "language": "fa",
+            "translationAvailable": true
+        },
+        {
+            "slug": "taskflow",
+            "title": "TaskFlow — پلتفرم مدیریت پروژه",
+            "description": "اپلیکیشن فول‌استک مدیریت پروژه با الهام از جیرا، شامل پیگیری مسائل، دسترسی مبتنی بر نقش و بوردهای کانبان با کشیدن و رها کردن.",
+            "longDescription": null,
+            "category": "applications",
+            "categoryLabel": "Web applications",
+            "categoryShortLabel": "Applications",
+            "featured": true,
+            "features": [
+                "پیگیری مسائل در پروژه‌ها",
+                "دسترسی مبتنی بر نقش",
+                "بوردهای کانبان با کشیدن و رها کردن",
+                "داشبوردهای خلاصه پروژه"
+            ],
+            "technologies": [
+                "React",
+                "TypeScript",
+                "Vite",
+                "Tailwind CSS",
+                "shadcn/ui",
+                "Zustand",
+                "TanStack Query",
+                "NestJS",
+                "Prisma",
+                "PostgreSQL",
+                "Docker"
+            ],
+            "link": "https://github.com/mohammad-mesgarzadeh/taskflow",
+            "linkKind": "source",
+            "githubUrl": "https://github.com/mohammad-mesgarzadeh/taskflow",
+            "liveUrl": null,
+            "image": "portfolio/taskflow.webp",
+            "imageAlt": "داشبورد مدیریت پروژه TaskFlow با شمارش مسائل، کارت‌های پروژه و پنل‌های فعالیت تیم.",
+            "imageWidth": 1829,
+            "imageHeight": 800,
+            "accent": "forest",
+            "sourceSlug": "taskflow",
+            "language": "fa",
+            "translationAvailable": true
+        },
+        {
+            "slug": "admin-panel",
+            "title": "پنل مدیریت",
+            "description": "داشبورد مدیریت کاملاً واکنش‌گرا با نوار کناری و جدول‌های داده.",
+            "longDescription": null,
+            "category": "applications",
+            "categoryLabel": "Web applications",
+            "categoryShortLabel": "Applications",
+            "featured": false,
+            "features": [
+                "ناوبری نوار کناری",
+                "جدول‌های داده واکنش‌گرا",
+                "کارت‌های خلاصه داشبورد",
+                "عملکرد در عرض‌های دسکتاپ و موبایل"
+            ],
+            "technologies": [
+                "HTML",
+                "Tailwind CSS",
+                "JavaScript"
+            ],
+            "link": "https://mohammad-mesgarzadeh.github.io/admin-panel/",
+            "linkKind": "live",
+            "githubUrl": null,
+            "liveUrl": "https://mohammad-mesgarzadeh.github.io/admin-panel/",
+            "image": "portfolio/admin-panel.webp",
+            "imageAlt": "رابط داشبورد مدیریت با نوار کناری تیره، کارت‌های خلاصه، جدول سفارش‌های اخیر و نمودار فروش هفتگی.",
+            "imageWidth": 1756,
+            "imageHeight": 800,
+            "accent": "gold",
+            "sourceSlug": "admin-panel",
+            "language": "fa",
+            "translationAvailable": true
+        },
+        {
+            "slug": "telecom-pbx-solutions-platform",
+            "title": "پلتفرم خدمات تلکام و PBX",
+            "description": "وب‌سایت حرفه‌ای تلکام و PBX برای معرفی خدمات، آموزش‌ها و پروژه‌ها.",
+            "longDescription": null,
+            "category": "websites",
+            "categoryLabel": "Websites",
+            "categoryShortLabel": "Websites",
+            "featured": false,
+            "features": [
+                "چیدمان معرفی خدمات",
+                "بخش‌های معرفی آموزش و پروژه",
+                "رابط واکنش‌گرای راست‌به‌چپ فارسی",
+                "نمایش بخش‌ها با انیمیشن حرکتی"
+            ],
+            "technologies": [
+                "React",
+                "TypeScript",
+                "Tailwind CSS",
+                "Vite",
+                "Motion"
+            ],
+            "link": "https://mohammad-mesgarzadeh.github.io/reza-mesgarzadeh/",
+            "linkKind": "live",
+            "githubUrl": null,
+            "liveUrl": "https://mohammad-mesgarzadeh.github.io/reza-mesgarzadeh/",
+            "image": "portfolio/telecom-pbx-solutions-platform.webp",
+            "imageAlt": "وب‌سایت فارسی خدمات تلکام و PBX با تیتر اصلی و شاخص‌های عددی خدمات.",
+            "imageWidth": 1746,
+            "imageHeight": 800,
+            "accent": "navy",
+            "sourceSlug": "telecom-pbx-solutions-platform",
+            "language": "fa",
+            "translationAvailable": true
+        },
+        {
+            "slug": "ali-asghar-ebrahimi-portfolio",
+            "title": "نمونه‌کار علی‌اصغر ابراهیمی",
+            "description": "وب‌سایت نمونه‌کار واکنش‌گرا برای یک مهندس عمران و مدیر پروژه، شامل سابقه حرفه‌ای، پروژه‌های ساختمانی، مهارت‌های فنی و تخصص مهندسی.",
+            "longDescription": null,
+            "category": "websites",
+            "categoryLabel": "Websites",
+            "categoryShortLabel": "Websites",
+            "featured": false,
+            "features": [
+                "ارائه سابقه حرفه‌ای",
+                "نمایش پروژه‌های ساختمانی",
+                "بخش‌های مهارت‌های فنی و تخصص مهندسی",
+                "چیدمان واکنش‌گرای نمونه‌کار"
+            ],
+            "technologies": [
+                "React",
+                "TypeScript",
+                "Vite",
+                "Tailwind CSS",
+                "Motion",
+                "Lucide React"
+            ],
+            "link": "https://mohammad-mesgarzadeh.github.io/ali-asghar-ebrahimi-portfolio/",
+            "linkKind": "live",
+            "githubUrl": null,
+            "liveUrl": "https://mohammad-mesgarzadeh.github.io/ali-asghar-ebrahimi-portfolio/",
+            "image": "portfolio/ali-asghar-ebrahimi-portfolio.webp",
+            "imageAlt": "صفحه اصلی نمونه‌کار فارسی با زمینه تیره برای یک مهندس عمران با تیتر برجسته و دکمه‌های اقدام.",
+            "imageWidth": 1777,
+            "imageHeight": 800,
+            "accent": "coral",
+            "sourceSlug": "ali-asghar-ebrahimi-portfolio",
+            "language": "fa",
+            "translationAvailable": true
+        },
+        {
+            "slug": "weather-app",
+            "title": "اپلیکیشن آب‌وهوا",
+            "description": "جست‌وجوی آب‌وهوای لحظه‌ای با استفاده از یک API عمومی و به‌روزرسانی پویای رابط کاربری.",
+            "longDescription": null,
+            "category": "tools",
+            "categoryLabel": "Tools",
+            "categoryShortLabel": "Tools",
+            "featured": false,
+            "features": [
+                "جست‌وجوی آب‌وهوای لحظه‌ای",
+                "یکپارچه‌سازی با API عمومی",
+                "به‌روزرسانی پویای رابط کاربری",
+                "نمایش شرایط فعلی"
+            ],
+            "technologies": [
+                "HTML",
+                "Tailwind CSS",
+                "JavaScript"
+            ],
+            "link": "https://mohammad-mesgarzadeh.github.io/Weather/",
+            "linkKind": "live",
+            "githubUrl": null,
+            "liveUrl": "https://mohammad-mesgarzadeh.github.io/Weather/",
+            "image": "portfolio/weather-app.webp",
+            "imageAlt": "رابط تیره اپلیکیشن آب‌وهوا با نوار جست‌وجو و کارت پیش‌بینی برای تهران در ۲۵ درجه و آفتابی.",
+            "imageWidth": 1760,
+            "imageHeight": 800,
+            "accent": "navy",
+            "sourceSlug": "weather-app",
+            "language": "fa",
+            "translationAvailable": true
+        },
+        {
+            "slug": "morse-translator",
+            "title": "مترجم کد مورس",
+            "description": "تبدیل متن به کد مورس و برعکس همراه با پخش صدا.",
+            "longDescription": null,
+            "category": "tools",
+            "categoryLabel": "Tools",
+            "categoryShortLabel": "Tools",
+            "featured": false,
+            "features": [
+                "تبدیل متن به کد مورس",
+                "تبدیل کد مورس به متن",
+                "پشتیبانی از پخش صدا",
+                "رابط تیره با الهام از ماتریکس"
+            ],
+            "technologies": [
+                "HTML",
+                "Tailwind CSS",
+                "JavaScript"
+            ],
+            "link": "https://mohammad-mesgarzadeh.github.io/Morse-code-translator/",
+            "linkKind": "live",
+            "githubUrl": null,
+            "liveUrl": "https://mohammad-mesgarzadeh.github.io/Morse-code-translator/",
+            "image": "portfolio/morse-translator.webp",
+            "imageAlt": "رابط مترجم کد مورس با زمینه ماتریکسی سبز تیره و کنترل‌های ترجمه.",
+            "imageWidth": 1773,
+            "imageHeight": 800,
+            "accent": "forest",
+            "sourceSlug": "morse-translator",
+            "language": "fa",
+            "translationAvailable": true
+        }
+    ],
+    "projectCategories": [
+        {
+            "id": "applications",
+            "label": "اپلیکیشن‌های وب",
+            "shortLabel": "اپلیکیشن‌ها",
+            "displayOrder": 10
+        },
+        {
+            "id": "websites",
+            "label": "وب‌سایت‌ها",
+            "shortLabel": "وب‌سایت‌ها",
+            "displayOrder": 20
+        },
+        {
+            "id": "tools",
+            "label": "ابزارها",
+            "shortLabel": "ابزارها",
+            "displayOrder": 30
+        }
+    ],
+    "services": [
+        {
+            "id": "website-development",
+            "number": "01",
+            "title": "توسعه وب‌سایت",
+            "summary": "وب‌سایت‌های واکنش‌گرا، سریع و دسترس‌پذیر که با کد فرانت‌اند تمیز و معنایی ساخته می‌شوند.",
+            "detailedDescription": null,
+            "icon": null,
+            "deliverables": [
+                "چیدمان‌های واکنش‌گرا برای موبایل، تبلت و دسکتاپ",
+                "HTML، CSS و جاوااسکریپت مدرن و معنایی",
+                "کامپوننت‌های دسترس‌پذیر با حالت‌های فوکوس روشن",
+                "دارایی‌ها و رفتار بارگذاری با توجه به عملکرد"
+            ],
+            "relatedProjectSlugs": [
+                "telecom-pbx-solutions-platform",
+                "ali-asghar-ebrahimi-portfolio"
+            ],
+            "language": "fa",
+            "translationAvailable": true
+        },
+        {
+            "id": "web-applications-dashboards",
+            "number": "02",
+            "title": "اپلیکیشن‌ها و داشبوردهای وب",
+            "summary": "اپلیکیشن‌های فرانت‌اند تعاملی و رابط‌های مدیریتی با ناوبری روشن و نمایش ساختاریافته داده.",
+            "detailedDescription": null,
+            "icon": null,
+            "deliverables": [
+                "چیدمان داشبورد با نوار ناوبری کناری",
+                "جدول‌های داده، جست‌وجو، فیلتر و صفحه‌بندی",
+                "جریان‌های رابط مبتنی بر نقش",
+                "کامپوننت‌های ساختاریافته React و TypeScript"
+            ],
+            "relatedProjectSlugs": [
+                "taskflow",
+                "linkedin-dataset-search-engine",
+                "admin-panel"
+            ],
+            "language": "fa",
+            "translationAvailable": true
+        },
+        {
+            "id": "ecommerce-interfaces",
+            "number": "03",
+            "title": "رابط‌های تجارت الکترونیک",
+            "summary": "رابط‌های فروشگاهی متمرکز بر محصول، شامل مرور، سبد خرید، جست‌وجو و فیلتر.",
+            "detailedDescription": null,
+            "icon": null,
+            "deliverables": [
+                "چیدمان مرور و جزئیات محصول",
+                "جریان‌های مدیریت سبد خرید",
+                "جست‌وجو و فیلتر دسته‌بندی",
+                "ناوبری واکنش‌گرا مبتنی بر روتر"
+            ],
+            "relatedProjectSlugs": [
+                "vesta-online-fashion-store"
+            ],
+            "language": "fa",
+            "translationAvailable": true
+        }
+    ],
+    "skillGroups": [
+        {
+            "id": "languages-markup",
+            "title": "زبان‌ها و نشانه‌گذاری",
+            "description": "پایه‌های هر رابط کاربری که می‌سازم.",
+            "skills": [
+                {
+                    "name": "HTML5",
+                    "slug": "html5",
+                    "logo": "skills/html5-original.svg",
+                    "icon": "skills/html5-original.svg",
+                    "featured": true,
+                    "displayOrder": 10
+                },
+                {
+                    "name": "CSS3",
+                    "slug": "css3",
+                    "logo": "skills/css3-original.svg",
+                    "icon": "skills/css3-original.svg",
+                    "featured": true,
+                    "displayOrder": 20
+                },
+                {
+                    "name": "JavaScript",
+                    "slug": "javascript",
+                    "logo": "skills/javascript-original.svg",
+                    "icon": "skills/javascript-original.svg",
+                    "featured": true,
+                    "displayOrder": 30
+                },
+                {
+                    "name": "TypeScript",
+                    "slug": "typescript",
+                    "logo": "skills/typescript-original.svg",
+                    "icon": "skills/typescript-original.svg",
+                    "featured": true,
+                    "displayOrder": 40
+                }
+            ]
+        },
+        {
+            "id": "frameworks-styling",
+            "title": "فریم‌ورک‌ها و استایل‌دهی",
+            "description": "ابزارهایی که در پروژه‌های این نمونه‌کار استفاده شده‌اند.",
+            "skills": [
+                {
+                    "name": "React",
+                    "slug": "react",
+                    "logo": "skills/react-original.svg",
+                    "icon": "skills/react-original.svg",
+                    "featured": true,
+                    "displayOrder": 50
+                },
+                {
+                    "name": "Next.js",
+                    "slug": "next-js",
+                    "logo": "skills/NextJs.svg",
+                    "icon": "skills/NextJs.svg",
+                    "featured": true,
+                    "displayOrder": 60
+                },
+                {
+                    "name": "React Native",
+                    "slug": "react-native",
+                    "logo": "skills/react-native.svg",
+                    "icon": "skills/react-native.svg",
+                    "featured": true,
+                    "displayOrder": 70
+                },
+                {
+                    "name": "Tailwind CSS",
+                    "slug": "tailwind-css",
+                    "logo": "skills/tailwindcss-original.svg",
+                    "icon": "skills/tailwindcss-original.svg",
+                    "featured": true,
+                    "displayOrder": 80
+                },
+                {
+                    "name": "Bootstrap",
+                    "slug": "bootstrap",
+                    "logo": "skills/bootstrap-original.svg",
+                    "icon": "skills/bootstrap-original.svg",
+                    "featured": false,
+                    "displayOrder": 90
+                },
+                {
+                    "name": "NativeWind",
+                    "slug": "nativewind",
+                    "logo": "skills/NativeWind.png",
+                    "icon": "skills/NativeWind.png",
+                    "featured": false,
+                    "displayOrder": 100
+                }
+            ]
+        },
+        {
+            "id": "workflow",
+            "title": "گردش کار و تمرین",
+            "description": "عادت‌هایی که شیوه تحویل کار را شکل می‌دهند.",
+            "skills": [
+                {
+                    "name": "Git & GitHub",
+                    "slug": "git-github",
+                    "logo": "skills/Git.svg",
+                    "icon": "skills/Git.svg",
+                    "featured": false,
+                    "displayOrder": 110
+                },
+                {
+                    "name": "Responsive Design",
+                    "slug": "responsive-design",
+                    "logo": "skills/Responsive.png",
+                    "icon": "skills/Responsive.png",
+                    "featured": false,
+                    "displayOrder": 120
+                }
+            ]
+        }
+    ],
+    "skills": [
+        {
+            "name": "HTML5",
+            "slug": "html5",
+            "logo": "skills/html5-original.svg",
+            "icon": "skills/html5-original.svg",
+            "featured": true,
+            "displayOrder": 10,
+            "category": "languages-markup"
+        },
+        {
+            "name": "CSS3",
+            "slug": "css3",
+            "logo": "skills/css3-original.svg",
+            "icon": "skills/css3-original.svg",
+            "featured": true,
+            "displayOrder": 20,
+            "category": "languages-markup"
+        },
+        {
+            "name": "JavaScript",
+            "slug": "javascript",
+            "logo": "skills/javascript-original.svg",
+            "icon": "skills/javascript-original.svg",
+            "featured": true,
+            "displayOrder": 30,
+            "category": "languages-markup"
+        },
+        {
+            "name": "TypeScript",
+            "slug": "typescript",
+            "logo": "skills/typescript-original.svg",
+            "icon": "skills/typescript-original.svg",
+            "featured": true,
+            "displayOrder": 40,
+            "category": "languages-markup"
+        },
+        {
+            "name": "React",
+            "slug": "react",
+            "logo": "skills/react-original.svg",
+            "icon": "skills/react-original.svg",
+            "featured": true,
+            "displayOrder": 50,
+            "category": "frameworks-styling"
+        },
+        {
+            "name": "Next.js",
+            "slug": "next-js",
+            "logo": "skills/NextJs.svg",
+            "icon": "skills/NextJs.svg",
+            "featured": true,
+            "displayOrder": 60,
+            "category": "frameworks-styling"
+        },
+        {
+            "name": "React Native",
+            "slug": "react-native",
+            "logo": "skills/react-native.svg",
+            "icon": "skills/react-native.svg",
+            "featured": true,
+            "displayOrder": 70,
+            "category": "frameworks-styling"
+        },
+        {
+            "name": "Tailwind CSS",
+            "slug": "tailwind-css",
+            "logo": "skills/tailwindcss-original.svg",
+            "icon": "skills/tailwindcss-original.svg",
+            "featured": true,
+            "displayOrder": 80,
+            "category": "frameworks-styling"
+        },
+        {
+            "name": "Bootstrap",
+            "slug": "bootstrap",
+            "logo": "skills/bootstrap-original.svg",
+            "icon": "skills/bootstrap-original.svg",
+            "featured": false,
+            "displayOrder": 90,
+            "category": "frameworks-styling"
+        },
+        {
+            "name": "NativeWind",
+            "slug": "nativewind",
+            "logo": "skills/NativeWind.png",
+            "icon": "skills/NativeWind.png",
+            "featured": false,
+            "displayOrder": 100,
+            "category": "frameworks-styling"
+        },
+        {
+            "name": "Git & GitHub",
+            "slug": "git-github",
+            "logo": "skills/Git.svg",
+            "icon": "skills/Git.svg",
+            "featured": false,
+            "displayOrder": 110,
+            "category": "workflow"
+        },
+        {
+            "name": "Responsive Design",
+            "slug": "responsive-design",
+            "logo": "skills/Responsive.png",
+            "icon": "skills/Responsive.png",
+            "featured": false,
+            "displayOrder": 120,
+            "category": "workflow"
+        }
+    ],
+    "skillCategories": [
+        {
+            "id": "languages-markup",
+            "title": "زبان‌ها و نشانه‌گذاری",
+            "description": "پایه‌های هر رابط کاربری که می‌سازم.",
+            "skillCount": 4,
+            "displayOrder": 10
+        },
+        {
+            "id": "frameworks-styling",
+            "title": "فریم‌ورک‌ها و استایل‌دهی",
+            "description": "ابزارهایی که در پروژه‌های این نمونه‌کار استفاده شده‌اند.",
+            "skillCount": 6,
+            "displayOrder": 20
+        },
+        {
+            "id": "workflow",
+            "title": "گردش کار و تمرین",
+            "description": "عادت‌هایی که شیوه تحویل کار را شکل می‌دهند.",
+            "skillCount": 2,
+            "displayOrder": 30
+        }
+    ],
+    "experiences": [],
+    "locale": "fa",
+    "media": [
+        {
+            "token": "db5958973a89fa218bb8f6f6725c15f3",
+            "width": 800,
+            "height": 800,
+            "altText": null,
+            "caption": null,
+            "variants": {
+                "thumb": {
+                    "url": "media/db5958973a89fa218bb8f6f6725c15f3/thumb.webp",
+                    "width": 320,
+                    "height": 320,
+                    "bytes": 3632
+                },
+                "medium": {
+                    "url": "media/db5958973a89fa218bb8f6f6725c15f3/medium.webp",
+                    "width": 640,
+                    "height": 640,
+                    "bytes": 7308
+                },
+                "large": {
+                    "url": "media/db5958973a89fa218bb8f6f6725c15f3/large.webp",
+                    "width": 800,
+                    "height": 800,
+                    "bytes": 9898
+                }
+            }
+        }
+    ]
+}

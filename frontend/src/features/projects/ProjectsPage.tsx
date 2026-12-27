@@ -8,20 +8,23 @@ import { Reveal } from '@/components/ui/Reveal'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import { cn } from '@/lib/classNames'
 import { usePageMeta } from '@/lib/seo'
+import { useTranslation } from 'react-i18next'
+import { useLocale } from '@/i18n/LocaleProvider'
 
 export function ProjectsPage() {
   const [activeFilter, setActiveFilter] = useState<string>('all')
   const { projects, projectCategories, loading, error, reload } = usePortfolioContent()
+  const { t } = useTranslation(['projects', 'common'])
+  const { to } = useLocale()
 
   usePageMeta({
-    title: 'Projects',
-    description:
-      'Selected front-end and full-stack projects by Mohammad Mesgarzadeh, including e-commerce, search, project management dashboards, and websites.',
-    path: '/projects',
+    title: t('metaTitle'),
+    description: t('metaDescription'),
+    path: to('/projects'),
   })
 
   const filterOptions = [
-    { id: 'all', label: 'All' },
+    { id: 'all', label: t('all') },
     ...projectCategories.map((category) => ({
       id: category.id as string,
       label: category.shortLabel,
@@ -38,13 +41,14 @@ export function ProjectsPage() {
     <>
       <PageHeader
         index="03"
-        eyebrow="Projects"
+        eyebrow={t('eyebrow')}
         title={
           <>
-            Selected work, <em className="font-light italic text-accent">in the open.</em>
+            {t('titleBefore')}{' '}
+            <em className="font-light italic text-accent">{t('titleEmphasis')}</em>
           </>
         }
-        description="A collection of front-end and full-stack projects. Each one links to its live site or source code, alongside notes on what it includes."
+        description={t('description')}
       />
 
       <section className="border-b border-line py-14 sm:py-20">
@@ -55,7 +59,7 @@ export function ProjectsPage() {
                 id="project-filter-label"
                 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted"
               >
-                Filter by type
+                {t('filterLabel')}
               </p>
               <div
                 role="group"
@@ -94,14 +98,14 @@ export function ProjectsPage() {
                 aria-live="polite"
                 className="font-mono text-[10.5px] uppercase tracking-[0.13em] text-muted"
               >
-                Showing {visibleProjects.length} of {projects.length} projects
+                {t('showing', { visible: visibleProjects.length, total: projects.length })}
               </p>
             ) : null}
           </div>
 
           {loading ? (
             <div aria-busy="true" className="mt-9 grid gap-6 md:grid-cols-2">
-              <span className="sr-only">Loading projects…</span>
+              <span className="sr-only">{t('loading')}</span>
               {Array.from({ length: 4 }).map((_, index) => (
                 <div key={index} className="h-96 animate-pulse border border-line bg-surface" />
               ))}
@@ -110,14 +114,14 @@ export function ProjectsPage() {
 
           {!loading && error ? (
             <div role="alert" className="mt-10 border border-line bg-surface p-6">
-              <p className="font-semibold text-ink">Projects are unavailable</p>
+              <p className="font-semibold text-ink">{t('unavailable')}</p>
               <p className="mt-1 text-sm text-ink-soft">{error}</p>
               <button
                 type="button"
                 onClick={reload}
                 className="mt-4 rounded-[var(--radius)] border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:border-ink"
               >
-                Try again
+                {t('common:tryAgain')}
               </button>
             </div>
           ) : null}
@@ -133,12 +137,8 @@ export function ProjectsPage() {
               </div>
             ) : (
               <div className="mt-10 border border-dashed border-line-strong bg-surface p-8">
-                <p className="font-semibold text-ink">
-                  No published projects in this category yet.
-                </p>
-                <p className="mt-2 text-sm text-ink-soft">
-                  Published projects from the admin will appear here.
-                </p>
+                <p className="font-semibold text-ink">{t('emptyTitle')}</p>
+                <p className="mt-2 text-sm text-ink-soft">{t('emptyDesc')}</p>
               </div>
             )
           ) : null}
@@ -146,15 +146,12 @@ export function ProjectsPage() {
           <div className="mt-16 flex flex-col gap-6 border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
             <div>
               <h2 className="font-display text-2xl font-semibold tracking-[-0.015em] text-ink">
-                Have a project in mind?
+                {t('ctaTitle')}
               </h2>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
-                If you need a responsive website, dashboard, or storefront interface, get in touch
-                with a short outline of the project.
-              </p>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">{t('ctaDesc')}</p>
             </div>
-            <ButtonLink to="/contact" icon={ArrowRight}>
-              Start a conversation
+            <ButtonLink to={to('/contact')} icon={ArrowRight}>
+              {t('ctaButton')}
             </ButtonLink>
           </div>
         </Container>

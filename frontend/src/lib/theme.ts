@@ -9,6 +9,15 @@ export interface ThemeContextValue {
 
 export const THEME_STORAGE_KEY = 'mm-theme'
 
+export const THEME_COLORS: Record<Theme, string> = {
+  light: '#f3eee3',
+  dark: '#10120f',
+}
+
+export function normalizeTheme(value: string | null | undefined): Theme {
+  return value === 'dark' ? 'dark' : 'light'
+}
+
 export const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 export function useTheme(): ThemeContextValue {

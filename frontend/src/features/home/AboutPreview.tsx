@@ -6,11 +6,13 @@ import { Reveal } from '@/components/ui/Reveal'
 import { SectionLabel } from '@/components/ui/SectionLabel'
 import { principles } from '@/data/profile'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
+import { getWorkspaceImageSrcSet } from '@/lib/responsiveImages'
 
 export function AboutPreview() {
   const { profile, socialLinks } = usePortfolioContent()
   const github = socialLinks.find((link) => link.platform === 'github')?.url
   const linkedin = socialLinks.find((link) => link.platform === 'linkedin')?.url
+  const workspaceSrcSet = getWorkspaceImageSrcSet(profile.avatarUrl)
 
   return (
     <section
@@ -63,15 +65,24 @@ export function AboutPreview() {
                     />
                     <div className="relative overflow-hidden border border-ink/70 bg-surface">
                       {profile.avatarUrl ? (
-                        <img
-                          src={profile.avatarUrl}
-                          alt={`${profile.fullName} — workspace`}
-                          width={400}
-                          height={266}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-auto w-full object-cover"
-                        />
+                        <picture className="block">
+                          {workspaceSrcSet ? (
+                            <source
+                              type="image/webp"
+                              srcSet={workspaceSrcSet}
+                              sizes="(min-width: 1024px) 260px, (min-width: 640px) 280px, calc(100vw - 52px)"
+                            />
+                          ) : null}
+                          <img
+                            src={profile.avatarUrl}
+                            alt={`${profile.fullName} — workspace`}
+                            width={400}
+                            height={266}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-auto w-full object-cover"
+                          />
+                        </picture>
                       ) : null}
                     </div>
                   </div>

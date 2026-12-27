@@ -1,6 +1,6 @@
 import { Moon, Sun } from 'lucide-react'
 import { useTheme } from '@/lib/theme'
-import { cn } from '@/lib/cn'
+import { cn } from '@/lib/classNames'
 
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, toggleTheme } = useTheme()

@@ -46,19 +46,30 @@
       content="https://mohammad-mesgarzadeh.github.io/mohammad.Mesgarzadeh/og-cover.png"
     />
 
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3eee3" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10120f" />
+    <meta name="theme-color" content="#f3eee3" />
 
     <script>
       ;(function () {
+        var isDark = false
+        var themeColor = '#f3eee3'
         try {
           var stored = localStorage.getItem('mm-theme')
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-          var isDark = stored === 'dark' || (stored !== 'light' && prefersDark)
-          document.documentElement.classList.toggle('dark', isDark)
-          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+          isDark = stored === 'dark'
+          themeColor = isDark ? '#10120f' : '#f3eee3'
         } catch (error) {
-          /* localStorage or matchMedia unavailable: fall back to light theme */
+          /* localStorage unavailable: first-time visitors always get the light theme */
+        }
+        try {
+          var root = document.documentElement
+          root.classList.toggle('dark', isDark)
+          root.dataset.theme = isDark ? 'dark' : 'light'
+          root.style.colorScheme = isDark ? 'dark' : 'light'
+          var themeColorMeta = document.querySelector('meta[name="theme-color"]')
+          if (themeColorMeta) {
+            themeColorMeta.setAttribute('content', themeColor)
+          }
+        } catch (error) {
+          /* DOM unavailable: CSS defaults to the light theme */
         }
 
         try {

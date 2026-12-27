@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
-import { cn } from '@/lib/cn'
+import { cn } from '@/lib/classNames'
 
 interface BaseProps {
   children: ReactNode

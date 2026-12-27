@@ -6,7 +6,7 @@ import { Container } from '@/components/ui/Container'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Reveal } from '@/components/ui/Reveal'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
-import { cn } from '@/lib/cn'
+import { cn } from '@/lib/classNames'
 import { usePageMeta } from '@/lib/seo'
 
 export function ProjectsPage() {

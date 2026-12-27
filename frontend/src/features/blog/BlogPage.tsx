@@ -5,9 +5,9 @@ import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { usePageMeta } from '@/lib/seo'
-import { cn } from '@/lib/cn'
+import { cn } from '@/lib/classNames'
 import { BlogCard } from './components/BlogCard'
-import { getBlogCategories, getBlogPosts, getBlogTags } from './contentSource'
+import * as blogContentSource from './contentSource'
 import type { BlogCategory, BlogPostsPage, BlogTag } from './types'
 
 const PER_PAGE = 9
@@ -52,17 +52,54 @@ export function BlogPage() {
     setSearchDraft(q)
   }, [q])
 
-  const [data, setData] = useState<BlogPostsPage | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [initial] = useState<{
+    posts: BlogPostsPage | null
+    categories: BlogCategory[] | null
+    tags: BlogTag[] | null
+  }>(() => {
+    const getInitialPosts = blogContentSource.getInitialBlogPosts
+    const getInitialCategories = blogContentSource.getInitialBlogCategories
+    const getInitialTags = blogContentSource.getInitialBlogTags
+    return {
+      posts:
+        typeof getInitialPosts === 'function'
+          ? getInitialPosts(
+              {
+                page,
+                perPage: PER_PAGE,
+                search: q !== '' ? q : undefined,
+                category: category !== '' ? category : undefined,
+                tag: tag !== '' ? tag : undefined,
+                sort: sort as 'latest' | 'oldest' | 'updated',
+              },
+              blogContentSource.getBlogPosts,
+            )
+          : null,
+      categories:
+        typeof getInitialCategories === 'function'
+          ? getInitialCategories(blogContentSource.getBlogCategories)
+          : null,
+      tags:
+        typeof getInitialTags === 'function'
+          ? getInitialTags(blogContentSource.getBlogTags)
+          : null,
+    }
+  })
+  const queryKey = `${page}|${q}|${category}|${tag}|${sort}`
+
+  const [data, setData] = useState<BlogPostsPage | null>(initial.posts)
+  const [loading, setLoading] = useState(initial.posts === null)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [categories, setCategories] = useState<BlogCategory[]>([])
-  const [tags, setTags] = useState<BlogTag[]>([])
+  const [categories, setCategories] = useState<BlogCategory[]>(() => initial.categories ?? [])
+  const [tags, setTags] = useState<BlogTag[]>(() => initial.tags ?? [])
   const requestSeq = useRef(0)
+  const lastLoadedQuery = useRef<string | null>(initial.posts === null ? null : queryKey)
 
   const load = useCallback(
     async (mode: 'initial' | 'refresh') => {
       const seq = ++requestSeq.current
+      lastLoadedQuery.current = queryKey
       if (mode === 'initial') {
         setLoading(true)
       } else {
@@ -70,7 +107,7 @@ export function BlogPage() {
       }
       setError(null)
       try {
-        const result = await getBlogPosts({
+        const result = await blogContentSource.getBlogPosts({
           page,
           perPage: PER_PAGE,
           search: q !== '' ? q : undefined,
@@ -94,16 +131,25 @@ export function BlogPage() {
         }
       }
     },
-    [page, q, category, tag, sort],
+    [page, q, category, tag, sort, queryKey],
   )
 
   useEffect(() => {
+    if (lastLoadedQuery.current === queryKey) {
+      return
+    }
     void load('initial')
-  }, [load])
+  }, [load, queryKey])
 
   useEffect(() => {
+    if (initial.categories !== null && initial.tags !== null) {
+      return
+    }
     let cancelled = false
-    Promise.all([getBlogCategories(), getBlogTags()])
+    Promise.all([
+      blogContentSource.getBlogCategories(),
+      blogContentSource.getBlogTags(),
+    ])
       .then(([categoryList, tagList]) => {
         if (!cancelled) {
           setCategories(categoryList)
@@ -119,7 +165,7 @@ export function BlogPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [initial.categories, initial.tags])
 
   const updateParams = (updates: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams)

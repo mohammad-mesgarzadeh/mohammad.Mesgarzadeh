@@ -20,7 +20,10 @@ export function ProjectCard({ project }: { project: Project }) {
           aria-label={`View ${project.title} project details`}
           className="block"
         >
-          <ProjectVisual project={project} />
+          <ProjectVisual
+            project={project}
+            sizes="(min-width: 1240px) 528px, (min-width: 768px) calc(50vw - 70px), calc(100vw - 72px)"
+          />
         </Link>
       </div>
 

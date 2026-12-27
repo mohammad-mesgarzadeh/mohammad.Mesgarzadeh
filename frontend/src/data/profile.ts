@@ -1,4 +1,3 @@
-import workspaceImage from '@/assets/Developer workspace.jfif'
 import type { Principle } from '@/types/content'
 
 export const profile = {
@@ -10,7 +9,7 @@ export const profile = {
   bio: 'As a Frontend Developer, I specialize in precise, optimized UI implementation. I use HTML, CSS, and JavaScript to deliver fast, interactive, and standards-compliant experiences.',
   priorities:
     'Pixel-perfect architecture, responsive design, and accessibility are my top priorities.',
-  workspaceImage,
+  workspaceImage: '/profile/workspace.jfif',
   workspaceAlt:
     'A laptop with a code editor open on a bright developer workspace desk next to a coffee cup.',
 } as const

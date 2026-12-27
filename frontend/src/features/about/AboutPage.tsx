@@ -10,6 +10,7 @@ import { principles } from '@/data/profile'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import { absoluteUrl, usePageMeta } from '@/lib/seo'
 import { useStructuredData } from '@/lib/structuredData'
+import { getWorkspaceImageSrcSet } from '@/lib/responsiveImages'
 
 const focusAreas = ['HTML5', 'CSS3', 'JavaScript', 'TypeScript', 'React', 'Tailwind CSS']
 
@@ -18,6 +19,7 @@ export function AboutPage() {
   const primaryEmail = profile.publicEmail
   const github = socialLinks.find((link) => link.platform === 'github')?.url
   const linkedin = socialLinks.find((link) => link.platform === 'linkedin')?.url
+  const workspaceSrcSet = getWorkspaceImageSrcSet(profile.avatarUrl)
 
   useStructuredData('profile-page-json-ld', {
     '@context': 'https://schema.org',
@@ -108,15 +110,24 @@ export function AboutPage() {
                   <div aria-hidden className="absolute -bottom-3 -right-3 h-full w-full bg-gold" />
                   <div className="relative overflow-hidden border border-ink/70 bg-surface">
                     {profile.avatarUrl ? (
-                      <img
-                        src={profile.avatarUrl}
-                        alt={`${profile.fullName} — workspace`}
-                        width={400}
-                        height={266}
-                        loading="eager"
-                        decoding="async"
-                        className="h-auto w-full object-cover"
-                      />
+                      <picture className="block">
+                        {workspaceSrcSet ? (
+                          <source
+                            type="image/webp"
+                            srcSet={workspaceSrcSet}
+                            sizes="(min-width: 640px) 400px, calc(100vw - 52px)"
+                          />
+                        ) : null}
+                        <img
+                          src={profile.avatarUrl}
+                          alt={`${profile.fullName} — workspace`}
+                          width={400}
+                          height={266}
+                          loading="eager"
+                          decoding="async"
+                          className="h-auto w-full object-cover"
+                        />
+                      </picture>
                     ) : null}
                   </div>
                 </div>

@@ -2,6 +2,25 @@ import { Container } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionLabel } from '@/components/ui/SectionLabel'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
+import { getSkillLogoSrcSet } from '@/lib/responsiveImages'
+
+function SkillLogo({ logo }: { logo: string }) {
+  const srcSet = getSkillLogoSrcSet(logo)
+  return (
+    <picture className="flex h-full w-full items-center justify-center">
+      {srcSet ? <source type="image/webp" srcSet={srcSet} sizes="24px" /> : null}
+      <img
+        src={logo}
+        alt=""
+        width={24}
+        height={24}
+        loading="lazy"
+        decoding="async"
+        className="h-full w-full object-contain"
+      />
+    </picture>
+  )
+}
 
 export function SkillsSection() {
   const { skillGroups, loading, error, reload } = usePortfolioContent()
@@ -70,15 +89,7 @@ export function SkillsSection() {
                       >
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-[#fbf8f1] p-1.5">
                           {skill.logo ? (
-                            <img
-                              src={skill.logo}
-                              alt=""
-                              width={24}
-                              height={24}
-                              loading="lazy"
-                              decoding="async"
-                              className="h-full w-full object-contain"
-                            />
+                            <SkillLogo logo={skill.logo} />
                           ) : (
                             <span
                               aria-hidden

@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { BrandMark } from '@/components/ui/BrandMark'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
-import { cn } from '@/lib/cn'
+import { cn } from '@/lib/classNames'
 
 export function BrandLogo({
   inverted = false,

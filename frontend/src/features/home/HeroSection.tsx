@@ -1,9 +1,12 @@
 import { Link } from 'react-router'
-import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, ArrowUpRight, Github, Linkedin, Mail } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
+import {
+  getProjectImageSrcSet,
+  getWorkspaceImageSrcSet,
+} from '@/lib/responsiveImages'
 
 const disciplineItems = [
   'React & TypeScript',
@@ -14,21 +17,15 @@ const disciplineItems = [
 ]
 
 export function HeroSection() {
-  const reduceMotion = useReducedMotion()
   const { projects, loading: projectsLoading, profile, socialLinks } = usePortfolioContent()
   const heroProject = projects.find((project) => project.slug === 'taskflow') ?? projects[0]
   const github = socialLinks.find((link) => link.platform === 'github')?.url
   const linkedin = socialLinks.find((link) => link.platform === 'linkedin')?.url
   const emailLink = socialLinks.find((link) => link.platform === 'email')?.url
-
-  const fadeUp = (delay: number) =>
-    reduceMotion
-      ? {}
-      : {
-          initial: { opacity: 0, y: 24 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] as const },
-        }
+  const heroSrcSet = heroProject
+    ? getProjectImageSrcSet(heroProject.image, heroProject.imageWidth)
+    : undefined
+  const workspaceSrcSet = getWorkspaceImageSrcSet(profile.avatarUrl)
 
   return (
     <>
@@ -46,10 +43,7 @@ export function HeroSection() {
         <Container className="relative pb-16 pt-12 sm:pb-20 sm:pt-16 lg:pb-24 lg:pt-20">
           <div className="grid items-end gap-12 lg:grid-cols-12 lg:gap-8">
             <div className="lg:col-span-7">
-              <motion.p
-                {...fadeUp(0)}
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted"
-              >
+              <p className="hero-enter flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted">
                 <span className="inline-flex items-center gap-2 text-ink">
                   <span aria-hidden className="h-2 w-2 rounded-full bg-accent-bright" />
                   {profile.professionalTitle}
@@ -58,34 +52,31 @@ export function HeroSection() {
                 <span>{profile.location || '—'}</span>
                 <span aria-hidden>/</span>
                 <span>Portfolio</span>
-              </motion.p>
+              </p>
 
-              <motion.h1
-                {...fadeUp(0.08)}
-                className="mt-6 font-display text-[clamp(2.8rem,6.6vw,5.4rem)] font-semibold leading-[0.92] tracking-[-0.04em] text-ink"
-              >
+              <h1 className="mt-6 font-display text-[clamp(2.8rem,6.6vw,5.4rem)] font-semibold leading-[0.92] tracking-[-0.04em] text-ink">
                 Interfaces built with <em className="font-light italic text-accent">precision.</em>
-              </motion.h1>
+              </h1>
 
-              <motion.p
-                {...fadeUp(0.16)}
-                className="mt-7 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg"
-              >
+              <p className="mt-7 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
                 {profile.shortBio}
-              </motion.p>
+              </p>
 
-              <motion.div {...fadeUp(0.24)} className="mt-8 flex flex-wrap items-center gap-3">
+              <div
+                className="hero-enter mt-8 flex flex-wrap items-center gap-3"
+                style={{ animationDelay: '0.16s' }}
+              >
                 <ButtonLink to="/projects" size="lg" icon={ArrowRight}>
                   View selected work
                 </ButtonLink>
                 <ButtonLink to="/contact" variant="outline" size="lg" icon={ArrowRight}>
                   Start a project
                 </ButtonLink>
-              </motion.div>
+              </div>
 
-              <motion.div
-                {...fadeUp(0.32)}
-                className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-5"
+              <div
+                className="hero-enter mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-5"
+                style={{ animationDelay: '0.24s' }}
               >
                 {github ? (
                   <a
@@ -122,10 +113,10 @@ export function HeroSection() {
                     Email
                   </a>
                 ) : null}
-              </motion.div>
+              </div>
             </div>
 
-            <motion.div {...fadeUp(0.2)} className="lg:col-span-5">
+            <div className="lg:col-span-5">
               {projectsLoading ? (
                 <div
                   aria-busy="true"
@@ -147,10 +138,13 @@ export function HeroSection() {
                     <div className="overflow-hidden">
                       <img
                         src={heroProject.image}
+                        srcSet={heroSrcSet}
+                        sizes="(min-width: 1024px) 470px, (min-width: 640px) 520px, calc(100vw - 40px)"
                         alt={heroProject.imageAlt}
                         width={heroProject.imageWidth}
                         height={heroProject.imageHeight}
                         loading="eager"
+                        fetchPriority="high"
                         decoding="async"
                         className="aspect-[16/11] w-full object-cover object-left-top"
                       />
@@ -178,15 +172,24 @@ export function HeroSection() {
                         aria-hidden
                         className="absolute -bottom-1.5 -right-1.5 h-full w-full bg-gold"
                       />
-                      <img
-                        src={profile.avatarUrl ?? undefined}
-                        alt={`${profile.fullName} — workspace`}
-                        width={400}
-                        height={266}
-                        loading="lazy"
-                        decoding="async"
-                        className="relative h-auto w-[92px] border border-ink/70 object-cover"
-                      />
+                      <picture className="relative block">
+                        {workspaceSrcSet ? (
+                          <source
+                            type="image/webp"
+                            srcSet={workspaceSrcSet}
+                            sizes="92px"
+                          />
+                        ) : null}
+                        <img
+                          src={profile.avatarUrl ?? undefined}
+                          alt={`${profile.fullName} — workspace`}
+                          width={400}
+                          height={266}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-auto w-[92px] border border-ink/70 object-cover"
+                        />
+                      </picture>
                     </div>
                     <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.13em] text-muted">
                       Based in {profile.location || '—'}
@@ -196,7 +199,7 @@ export function HeroSection() {
                   </div>
                 </div>
               ) : null}
-            </motion.div>
+            </div>
           </div>
         </Container>
       </section>

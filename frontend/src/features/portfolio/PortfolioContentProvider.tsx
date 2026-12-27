@@ -7,15 +7,15 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { loadPortfolioSnapshot, type PortfolioSnapshot } from './contentSource'
-import {
-  defaultSiteSnapshot,
-  loadSiteSnapshot,
-  type PublicIdentity,
-  type PublicProfile,
-  type PublicSeo,
-  type PublicSiteSnapshot,
-  type PublicSocialLink,
+import * as portfolioContentSource from './contentSource'
+import type { PortfolioSnapshot } from './contentSource'
+import * as siteContentSourceModule from './siteContentSource'
+import type {
+  PublicIdentity,
+  PublicProfile,
+  PublicSeo,
+  PublicSiteSnapshot,
+  PublicSocialLink,
 } from './siteContentSource'
 
 const EMPTY_SNAPSHOT: PortfolioSnapshot = {
@@ -25,6 +25,34 @@ const EMPTY_SNAPSHOT: PortfolioSnapshot = {
   skillGroups: [],
   skillCategories: [],
   experiences: [],
+}
+
+interface StaticInitialState {
+  snapshot: PortfolioSnapshot
+  site: PublicSiteSnapshot
+}
+
+function getStaticInitialState(): StaticInitialState | null {
+  if (
+    !Object.prototype.hasOwnProperty.call(portfolioContentSource, 'getInitialPortfolioSnapshot') ||
+    !Object.prototype.hasOwnProperty.call(siteContentSourceModule, 'getInitialSiteSnapshot')
+  ) {
+    return null
+  }
+  const getInitialPortfolioSnapshot = portfolioContentSource.getInitialPortfolioSnapshot
+  const getInitialSiteSnapshot = siteContentSourceModule.getInitialSiteSnapshot
+  if (
+    typeof getInitialPortfolioSnapshot !== 'function' ||
+    typeof getInitialSiteSnapshot !== 'function'
+  ) {
+    return null
+  }
+  const snapshot = getInitialPortfolioSnapshot()
+  const site = getInitialSiteSnapshot()
+  if (!snapshot || !site) {
+    return null
+  }
+  return { snapshot, site }
 }
 
 interface PortfolioContextValue extends PortfolioSnapshot, PublicSiteSnapshot {
@@ -38,7 +66,7 @@ export type { PublicIdentity, PublicProfile, PublicSeo, PublicSocialLink }
 
 const PortfolioContext = createContext<PortfolioContextValue>({
   ...EMPTY_SNAPSHOT,
-  ...defaultSiteSnapshot(),
+  ...siteContentSourceModule.defaultSiteSnapshot(),
   loading: false,
   error: null,
   reload: () => undefined,
@@ -46,17 +74,29 @@ const PortfolioContext = createContext<PortfolioContextValue>({
 })
 
 export function PortfolioContentProvider({ children }: { children: ReactNode }) {
-  const [snapshot, setSnapshot] = useState<PortfolioSnapshot>(EMPTY_SNAPSHOT)
-  const [site, setSite] = useState<PublicSiteSnapshot>(defaultSiteSnapshot)
-  const [loading, setLoading] = useState(true)
+  const [initialStatic] = useState(getStaticInitialState)
+  const [snapshot, setSnapshot] = useState<PortfolioSnapshot>(
+    () => initialStatic?.snapshot ?? EMPTY_SNAPSHOT,
+  )
+  const [site, setSite] = useState<PublicSiteSnapshot>(
+    () => initialStatic?.site ?? siteContentSourceModule.defaultSiteSnapshot(),
+  )
+  const [loading, setLoading] = useState(initialStatic === null)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
+    if (initialStatic && reloadKey === 0) {
+      return
+    }
+
     let cancelled = false
     setLoading(true)
     setError(null)
-    Promise.all([loadPortfolioSnapshot(), loadSiteSnapshot()])
+    Promise.all([
+      portfolioContentSource.loadPortfolioSnapshot(),
+      siteContentSourceModule.loadSiteSnapshot(),
+    ])
       .then(([result, siteResult]) => {
         if (!cancelled) {
           setSnapshot(result)
@@ -78,7 +118,7 @@ export function PortfolioContentProvider({ children }: { children: ReactNode }) 
     return () => {
       cancelled = true
     }
-  }, [reloadKey])
+  }, [initialStatic, reloadKey])
 
   useEffect(() => {
     const href = site.identity.faviconUrl

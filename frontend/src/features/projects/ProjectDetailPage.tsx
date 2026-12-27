@@ -9,6 +9,7 @@ import { projectAccents } from '@/data/projects'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import { absoluteUrl, usePageMeta } from '@/lib/seo'
 import { useStructuredData } from '@/lib/structuredData'
+import { getProjectImageSrcSet } from '@/lib/responsiveImages'
 import type { Project, ProjectCategory } from '@/types/content'
 
 function categoryLabel(project: Project, categories: ProjectCategory[]): string {
@@ -28,6 +29,7 @@ function ProjectDetailContent({
   const { seo, profile, identity } = usePortfolioContent()
   const origin = seo.canonicalOrigin
   const projectUrl = absoluteUrl(`/projects/${project.slug}`, origin)
+  const projectSrcSet = getProjectImageSrcSet(project.image, project.imageWidth)
 
   useStructuredData('project-json-ld', {
     '@context': 'https://schema.org',
@@ -109,6 +111,12 @@ function ProjectDetailContent({
             <div className="relative overflow-hidden border border-ink/70 bg-surface">
               <img
                 src={project.image}
+                srcSet={projectSrcSet}
+                sizes={
+                  projectSrcSet
+                    ? '(min-width: 1240px) 1144px, (min-width: 640px) calc(100vw - 80px), calc(100vw - 52px)'
+                    : undefined
+                }
                 alt={project.imageAlt}
                 width={project.imageWidth}
                 height={project.imageHeight}

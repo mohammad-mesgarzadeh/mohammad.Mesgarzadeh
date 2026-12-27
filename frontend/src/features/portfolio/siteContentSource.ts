@@ -169,6 +169,58 @@ function normalizeProfile(
   } as PublicProfile
 }
 
+function buildStaticSiteSnapshot(defaults: PublicSiteSnapshot): PublicSiteSnapshot {
+  const staticContent = siteContentRaw as unknown as {
+    profile?: Partial<PublicProfile>
+    identity?: Partial<PublicIdentity>
+    seo?: Partial<PublicSeo>
+    socialLinks?: unknown
+  }
+  if (!staticContent.profile || !staticContent.identity || !staticContent.seo) {
+    return defaults
+  }
+  const socialLinks = normalizeLinks(staticContent.socialLinks)
+  const profile = normalizeProfile(staticContent.profile, socialLinks)
+  const identityRaw = staticContent.identity
+  const seoRaw = staticContent.seo
+  return {
+    profile,
+    identity: {
+      websiteName: identityRaw.websiteName || defaults.identity.websiteName,
+      websiteDescription: identityRaw.websiteDescription || defaults.identity.websiteDescription,
+      logoUrl: resolveSiteAsset(identityRaw.logoUrl ?? defaults.identity.logoUrl),
+      faviconUrl: resolveSiteAsset(identityRaw.faviconUrl ?? defaults.identity.faviconUrl),
+      footerDescription: identityRaw.footerDescription ?? defaults.identity.footerDescription,
+      footerLinks: Array.isArray(identityRaw.footerLinks)
+        ? identityRaw.footerLinks
+        : defaults.identity.footerLinks,
+      copyrightText: identityRaw.copyrightText ?? defaults.identity.copyrightText,
+      publicContactEmail: identityRaw.publicContactEmail ?? defaults.identity.publicContactEmail,
+    },
+    seo: {
+      defaultTitle: seoRaw.defaultTitle || defaults.seo.defaultTitle,
+      defaultDescription: seoRaw.defaultDescription || defaults.seo.defaultDescription,
+      ogImageUrl: resolveSiteAsset(seoRaw.ogImageUrl ?? defaults.seo.ogImageUrl),
+      ogSiteName: seoRaw.ogSiteName ?? defaults.seo.ogSiteName,
+      twitterCard: seoRaw.twitterCard === 'summary' ? 'summary' : 'summary_large_image',
+      canonicalOrigin: seoRaw.canonicalOrigin || defaults.seo.canonicalOrigin,
+      indexable: seoRaw.indexable !== false,
+    },
+    socialLinks,
+  }
+}
+
+/**
+ * Synchronous initial state for static builds so prerendered content hydrates
+ * without a loading skeleton flash. API mode resolves asynchronously.
+ */
+export function getInitialSiteSnapshot(): PublicSiteSnapshot | null {
+  if (getBlogMode() === 'api') {
+    return null
+  }
+  return buildStaticSiteSnapshot(defaultSiteSnapshot())
+}
+
 export async function loadSiteSnapshot(): Promise<PublicSiteSnapshot> {
   const defaults = defaultSiteSnapshot()
   if (getBlogMode() === 'api') {
@@ -214,42 +266,5 @@ export async function loadSiteSnapshot(): Promise<PublicSiteSnapshot> {
     }
   }
 
-  const staticContent = siteContentRaw as unknown as {
-    profile?: Partial<PublicProfile>
-    identity?: Partial<PublicIdentity>
-    seo?: Partial<PublicSeo>
-    socialLinks?: unknown
-  }
-  if (!staticContent.profile || !staticContent.identity || !staticContent.seo) {
-    return defaults
-  }
-  const socialLinks = normalizeLinks(staticContent.socialLinks)
-  const profile = normalizeProfile(staticContent.profile, socialLinks)
-  const identityRaw = staticContent.identity
-  const seoRaw = staticContent.seo
-  return {
-    profile,
-    identity: {
-      websiteName: identityRaw.websiteName || defaults.identity.websiteName,
-      websiteDescription: identityRaw.websiteDescription || defaults.identity.websiteDescription,
-      logoUrl: resolveSiteAsset(identityRaw.logoUrl ?? defaults.identity.logoUrl),
-      faviconUrl: resolveSiteAsset(identityRaw.faviconUrl ?? defaults.identity.faviconUrl),
-      footerDescription: identityRaw.footerDescription ?? defaults.identity.footerDescription,
-      footerLinks: Array.isArray(identityRaw.footerLinks)
-        ? identityRaw.footerLinks
-        : defaults.identity.footerLinks,
-      copyrightText: identityRaw.copyrightText ?? defaults.identity.copyrightText,
-      publicContactEmail: identityRaw.publicContactEmail ?? defaults.identity.publicContactEmail,
-    },
-    seo: {
-      defaultTitle: seoRaw.defaultTitle || defaults.seo.defaultTitle,
-      defaultDescription: seoRaw.defaultDescription || defaults.seo.defaultDescription,
-      ogImageUrl: resolveSiteAsset(seoRaw.ogImageUrl ?? defaults.seo.ogImageUrl),
-      ogSiteName: seoRaw.ogSiteName ?? defaults.seo.ogSiteName,
-      twitterCard: seoRaw.twitterCard === 'summary' ? 'summary' : 'summary_large_image',
-      canonicalOrigin: seoRaw.canonicalOrigin || defaults.seo.canonicalOrigin,
-      indexable: seoRaw.indexable !== false,
-    },
-    socialLinks,
-  }
+  return buildStaticSiteSnapshot(defaults)
 }

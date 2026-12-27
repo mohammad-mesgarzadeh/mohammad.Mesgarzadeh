@@ -7,7 +7,7 @@ import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { mainNavigation } from '@/data/site'
-import { cn } from '@/lib/cn'
+import { cn } from '@/lib/classNames'
 
 export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -65,14 +65,11 @@ export function SiteHeader() {
 
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
-            <ButtonLink
-              to="/contact"
-              size="sm"
-              className="hidden sm:inline-flex"
-              icon={ArrowUpRight}
-            >
-              Let&apos;s talk
-            </ButtonLink>
+            <span className="hidden sm:inline-flex">
+              <ButtonLink to="/contact" size="sm" icon={ArrowUpRight}>
+                Let&apos;s talk
+              </ButtonLink>
+            </span>
             <button
               type="button"
               onClick={() => setMobileOpen(true)}

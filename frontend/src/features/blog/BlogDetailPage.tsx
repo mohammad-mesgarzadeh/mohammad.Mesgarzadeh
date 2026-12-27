@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeft, ArrowRight, CalendarDays, Clock, RefreshCw } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/ButtonLink'
@@ -6,13 +6,13 @@ import { Container } from '@/components/ui/Container'
 import { absoluteUrl, usePageMeta } from '@/lib/seo'
 import { useStructuredData } from '@/lib/structuredData'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
-import { cn } from '@/lib/cn'
+import { cn } from '@/lib/classNames'
 import { BlogCard } from './components/BlogCard'
 import { ShareLinks } from './components/ShareLinks'
 import { TableOfContents } from './components/TableOfContents'
 import { StructuredContent } from './content'
 import { collectHeadings } from './headings'
-import { getBlogPost, resolveAssetUrl } from './contentSource'
+import * as blogContentSource from './contentSource'
 import { formatBlogDate } from './format'
 import type { BlogPostResponse } from './types'
 
@@ -30,21 +30,29 @@ function BlogDetailSkeleton() {
 
 export function BlogDetailPage() {
   const { slug = '' } = useParams()
-  const [data, setData] = useState<BlogPostResponse | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [initial] = useState<BlogPostResponse | null>(() => {
+    const getInitialPost = blogContentSource.getInitialBlogPost
+    return typeof getInitialPost === 'function'
+      ? getInitialPost(slug, blogContentSource.getBlogPost)
+      : null
+  })
+  const [data, setData] = useState<BlogPostResponse | null>(initial)
+  const [loading, setLoading] = useState(initial === null)
   const [error, setError] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
   const requestSeq = useMemo(() => ({ current: 0 }), [])
+  const loadedSlug = useRef<string | null>(initial ? slug : null)
   const { seo, profile, identity } = usePortfolioContent()
   const origin = seo.canonicalOrigin
 
   const load = useCallback(async () => {
     const seq = ++requestSeq.current
+    loadedSlug.current = slug
     setLoading(true)
     setError(null)
     setNotFound(false)
     try {
-      const result = await getBlogPost(slug)
+      const result = await blogContentSource.getBlogPost(slug)
       if (seq === requestSeq.current) {
         setData(result)
       }
@@ -65,12 +73,15 @@ export function BlogDetailPage() {
   }, [slug, requestSeq])
 
   useEffect(() => {
+    if (loadedSlug.current === slug) {
+      return
+    }
     void load()
-  }, [load])
+  }, [load, slug])
 
   const post = data?.post ?? null
   const headings = useMemo(() => collectHeadings(post?.content), [post])
-  const cover = resolveAssetUrl(post?.coverImageUrl)
+  const cover = blogContentSource.resolveAssetUrl(post?.coverImageUrl)
 
   const metaTitle = post ? post.metaTitle || post.title : notFound ? 'Article not found' : 'Blog'
   const metaDescription = post

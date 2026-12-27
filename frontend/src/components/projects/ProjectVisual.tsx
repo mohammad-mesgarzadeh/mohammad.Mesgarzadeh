@@ -1,17 +1,21 @@
 import type { Project } from '@/types/content'
 import { projectAccents } from '@/data/projects'
-import { cn } from '@/lib/cn'
+import { cn } from '@/lib/classNames'
+import { getProjectImageSrcSet } from '@/lib/responsiveImages'
 
 export function ProjectVisual({
   project,
   priority = false,
   className,
+  sizes = '(min-width: 1024px) 700px, calc(100vw - 40px)',
 }: {
   project: Project
   priority?: boolean
   className?: string
+  sizes?: string
 }) {
   const accent = projectAccents[project.accent]
+  const srcSet = getProjectImageSrcSet(project.image, project.imageWidth)
 
   return (
     <div className={cn('relative', className)}>
@@ -23,6 +27,8 @@ export function ProjectVisual({
       <div className="relative overflow-hidden border border-ink/70 bg-surface">
         <img
           src={project.image}
+          srcSet={srcSet}
+          sizes={srcSet ? sizes : undefined}
           alt={project.imageAlt}
           width={project.imageWidth}
           height={project.imageHeight}

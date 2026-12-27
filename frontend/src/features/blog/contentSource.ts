@@ -230,6 +230,21 @@ function staticTags(content: StaticBlogContent): BlogTag[] {
   }))
 }
 
+function staticBlogPostsPage(query: BlogPostsQuery): BlogPostsPage {
+  const content = currentStaticContent()
+  const posts = filterStaticPosts(content, query).map(toSummary)
+  return paginate(posts, query.page ?? 1, query.perPage ?? 9)
+}
+
+function staticBlogPostResponse(slug: string): BlogPostResponse | null {
+  const content = currentStaticContent()
+  const post = content.posts.find((entry) => entry.slug === slug)
+  if (!post) {
+    return null
+  }
+  return { post, related: relatedStaticPosts(content, post) }
+}
+
 export async function getBlogPosts(query: BlogPostsQuery = {}): Promise<BlogPostsPage> {
   if (getBlogMode() === 'api') {
     const params = new URLSearchParams()
@@ -255,9 +270,7 @@ export async function getBlogPosts(query: BlogPostsQuery = {}): Promise<BlogPost
     return apiGet<BlogPostsPage>(`/api/posts${suffix ? `?${suffix}` : ''}`)
   }
 
-  const content = currentStaticContent()
-  const posts = filterStaticPosts(content, query).map(toSummary)
-  return paginate(posts, query.page ?? 1, query.perPage ?? 9)
+  return staticBlogPostsPage(query)
 }
 
 export async function getBlogPost(slug: string): Promise<BlogPostResponse> {
@@ -265,12 +278,11 @@ export async function getBlogPost(slug: string): Promise<BlogPostResponse> {
     return apiGet<BlogPostResponse>(`/api/posts/${encodeURIComponent(slug)}`)
   }
 
-  const content = currentStaticContent()
-  const post = content.posts.find((entry) => entry.slug === slug)
-  if (!post) {
+  const response = staticBlogPostResponse(slug)
+  if (!response) {
     throw new Error('The requested article was not found.')
   }
-  return { post, related: relatedStaticPosts(content, post) }
+  return response
 }
 
 export async function getBlogCategories(): Promise<BlogCategory[]> {
@@ -285,6 +297,47 @@ export async function getBlogTags(): Promise<BlogTag[]> {
   if (getBlogMode() === 'api') {
     const data = await apiGet<{ tags: BlogTag[] }>('/api/tags')
     return data.tags
+  }
+  return staticTags(currentStaticContent())
+}
+
+// Synchronous helpers for static mode. The loader argument is compared against
+// the module's internal loader so mocked loaders (tests, overrides) keep using
+// the asynchronous loading/skeleton path. API mode always loads asynchronously.
+export function getInitialBlogPosts(
+  query: BlogPostsQuery = {},
+  loader: typeof getBlogPosts = getBlogPosts,
+): BlogPostsPage | null {
+  if (getBlogMode() === 'api' || loader !== getBlogPosts) {
+    return null
+  }
+  return staticBlogPostsPage(query)
+}
+
+export function getInitialBlogPost(
+  slug: string,
+  loader: typeof getBlogPost = getBlogPost,
+): BlogPostResponse | null {
+  if (getBlogMode() === 'api' || loader !== getBlogPost) {
+    return null
+  }
+  return staticBlogPostResponse(slug)
+}
+
+export function getInitialBlogCategories(
+  loader: typeof getBlogCategories = getBlogCategories,
+): BlogCategory[] | null {
+  if (getBlogMode() === 'api' || loader !== getBlogCategories) {
+    return null
+  }
+  return staticCategories(currentStaticContent())
+}
+
+export function getInitialBlogTags(
+  loader: typeof getBlogTags = getBlogTags,
+): BlogTag[] | null {
+  if (getBlogMode() === 'api' || loader !== getBlogTags) {
+    return null
   }
   return staticTags(currentStaticContent())
 }

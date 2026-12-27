@@ -1,4 +1,4 @@
-import { cn } from '@/lib/cn'
+import { cn } from '@/lib/classNames'
 
 export function BrandMark({
   inverted = false,
@@ -11,9 +11,9 @@ export function BrandMark({
     <span
       aria-hidden
       className={cn(
-        'inline-flex h-10 w-10 shrink-0 items-center justify-center',
+        'inline-flex shrink-0 items-center justify-center',
         inverted ? 'bg-cream text-night' : 'bg-ink text-paper',
-        className,
+        className ?? 'h-10 w-10',
       )}
     >
       <svg viewBox="0 0 32 32" className="h-5 w-5" fill="none">

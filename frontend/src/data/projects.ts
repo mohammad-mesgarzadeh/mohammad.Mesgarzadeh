@@ -1,11 +1,3 @@
-import AdminPanelImage from '@/assets/Portfolio/adminpanel.webp'
-import aliAsgharEbrahimiPortfolioImage from '@/assets/Portfolio/ali-asghar-ebrahimi-portfolio.webp'
-import linkedinSearchEngineImage from '@/assets/Portfolio/linkedin-search-engine.webp'
-import morseCodeTranslatorImage from '@/assets/Portfolio/MorseCodeTranslator.webp'
-import onlineShopImage from '@/assets/Portfolio/online-shop.webp'
-import taskFlowImage from '@/assets/Portfolio/TaskFlow.webp'
-import telecomPbxImage from '@/assets/Portfolio/Telecom & PBX Solutions Platform.webp'
-import weatherImage from '@/assets/Portfolio/Weather.webp'
 import type {
   Project,
   ProjectAccent,
@@ -45,7 +37,7 @@ export const projects: Project[] = [
     technologies: ['React', 'Vite', 'Bootstrap', 'JavaScript', 'React Router DOM'],
     link: 'https://mohammad-mesgarzadeh.github.io/online-shop/',
     linkKind: 'live',
-    image: onlineShopImage,
+    image: '/portfolio/vesta-online-fashion-store.webp',
     imageAlt:
       'VESTA online fashion store interface showing a product banner, navigation bar, ratings, and product highlights.',
     imageWidth: 1736,
@@ -77,7 +69,7 @@ export const projects: Project[] = [
     ],
     link: 'https://github.com/mohammad-mesgarzadeh/linkedin-search-engine/tree/main',
     linkKind: 'source',
-    image: linkedinSearchEngineImage,
+    image: '/portfolio/linkedin-dataset-search-engine.webp',
     imageAlt:
       'LinkedIn Dataset Search Engine landing page with a headline, search input, and search button.',
     imageWidth: 2050,
@@ -112,7 +104,7 @@ export const projects: Project[] = [
     ],
     link: 'https://github.com/mohammad-mesgarzadeh/taskflow',
     linkKind: 'source',
-    image: taskFlowImage,
+    image: '/portfolio/taskflow.webp',
     imageAlt:
       'TaskFlow project management dashboard with issue counts, project cards, and team activity panels.',
     imageWidth: 1829,
@@ -134,7 +126,7 @@ export const projects: Project[] = [
     technologies: ['HTML', 'Tailwind CSS', 'JavaScript'],
     link: 'https://mohammad-mesgarzadeh.github.io/admin-panel/',
     linkKind: 'live',
-    image: AdminPanelImage,
+    image: '/portfolio/admin-panel.webp',
     imageAlt:
       'Admin dashboard interface with a dark sidebar, summary cards, a recent orders table, and a weekly sales chart.',
     imageWidth: 1756,
@@ -157,7 +149,7 @@ export const projects: Project[] = [
     technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Vite', 'Motion'],
     link: 'https://mohammad-mesgarzadeh.github.io/reza-mesgarzadeh/',
     linkKind: 'live',
-    image: telecomPbxImage,
+    image: '/portfolio/telecom-pbx-solutions-platform.webp',
     imageAlt:
       'Persian-language telecom and PBX services website with a hero headline and numeric service highlights.',
     imageWidth: 1746,
@@ -180,7 +172,7 @@ export const projects: Project[] = [
     technologies: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Motion', 'Lucide React'],
     link: 'https://mohammad-mesgarzadeh.github.io/ali-asghar-ebrahimi-portfolio/',
     linkKind: 'live',
-    image: aliAsgharEbrahimiPortfolioImage,
+    image: '/portfolio/ali-asghar-ebrahimi-portfolio.webp',
     imageAlt:
       'Dark-themed Persian portfolio landing page for a civil engineer with a bold headline and call-to-action buttons.',
     imageWidth: 1777,
@@ -202,7 +194,7 @@ export const projects: Project[] = [
     technologies: ['HTML', 'Tailwind CSS', 'JavaScript'],
     link: 'https://mohammad-mesgarzadeh.github.io/Weather/',
     linkKind: 'live',
-    image: weatherImage,
+    image: '/portfolio/weather-app.webp',
     imageAlt:
       'Dark weather app interface showing a search bar and a forecast card for Tehran at 25 degrees and sunny.',
     imageWidth: 1760,
@@ -224,7 +216,7 @@ export const projects: Project[] = [
     technologies: ['HTML', 'Tailwind CSS', 'JavaScript'],
     link: 'https://mohammad-mesgarzadeh.github.io/Morse-code-translator/',
     linkKind: 'live',
-    image: morseCodeTranslatorImage,
+    image: '/portfolio/morse-translator.webp',
     imageAlt:
       'Morse Code Translator interface with a dark green matrix-style background and translation controls.',
     imageWidth: 1773,

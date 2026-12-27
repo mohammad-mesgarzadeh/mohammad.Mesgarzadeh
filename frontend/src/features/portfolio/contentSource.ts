@@ -177,6 +177,40 @@ async function apiGet<T>(path: string): Promise<T> {
   return (payload as { data: T }).data
 }
 
+function buildStaticPortfolioSnapshot(): PortfolioSnapshot {
+  const staticContent = staticContentRaw as unknown as {
+    projects?: ApiProject[]
+    projectCategories?: { id: string; label: string; shortLabel: string }[]
+    services?: ApiService[]
+    skillGroups?: ApiSkillGroup[]
+    skillCategories?: PortfolioSkillCategory[]
+    experiences?: ApiExperience[]
+  }
+  return {
+    projects: (staticContent.projects ?? []).map(normalizeProject),
+    projectCategories: (staticContent.projectCategories ?? []).map((category) => ({
+      id: category.id as ProjectCategory['id'],
+      label: category.label,
+      shortLabel: category.shortLabel,
+    })),
+    services: (staticContent.services ?? []).map(normalizeService),
+    skillGroups: (staticContent.skillGroups ?? []).map(normalizeSkillGroup),
+    skillCategories: staticContent.skillCategories ?? [],
+    experiences: (staticContent.experiences ?? []).map(normalizeExperience),
+  }
+}
+
+/**
+ * Synchronous initial state for static builds so prerendered content hydrates
+ * without a loading skeleton flash. API mode resolves asynchronously.
+ */
+export function getInitialPortfolioSnapshot(): PortfolioSnapshot | null {
+  if (getBlogMode() === 'api') {
+    return null
+  }
+  return buildStaticPortfolioSnapshot()
+}
+
 export async function loadPortfolioSnapshot(): Promise<PortfolioSnapshot> {
   if (getBlogMode() === 'api') {
     const [projectsData, servicesData, skillsData, categoriesData, experiencesData] =
@@ -204,24 +238,5 @@ export async function loadPortfolioSnapshot(): Promise<PortfolioSnapshot> {
     }
   }
 
-  const staticContent = staticContentRaw as unknown as {
-    projects?: ApiProject[]
-    projectCategories?: { id: string; label: string; shortLabel: string }[]
-    services?: ApiService[]
-    skillGroups?: ApiSkillGroup[]
-    skillCategories?: PortfolioSkillCategory[]
-    experiences?: ApiExperience[]
-  }
-  return {
-    projects: (staticContent.projects ?? []).map(normalizeProject),
-    projectCategories: (staticContent.projectCategories ?? []).map((category) => ({
-      id: category.id as ProjectCategory['id'],
-      label: category.label,
-      shortLabel: category.shortLabel,
-    })),
-    services: (staticContent.services ?? []).map(normalizeService),
-    skillGroups: (staticContent.skillGroups ?? []).map(normalizeSkillGroup),
-    skillCategories: staticContent.skillCategories ?? [],
-    experiences: (staticContent.experiences ?? []).map(normalizeExperience),
-  }
+  return buildStaticPortfolioSnapshot()
 }

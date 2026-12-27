@@ -4,7 +4,7 @@ import { Container } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionLabel } from '@/components/ui/SectionLabel'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
-import { cn } from '@/lib/cn'
+import { cn } from '@/lib/classNames'
 
 export function ServicesPreview() {
   const { services, loading, error, reload } = usePortfolioContent()
@@ -68,15 +68,27 @@ export function ServicesPreview() {
         {!loading && !error ? (
           services.length > 0 ? (
             <div className="mt-12 grid border-t border-forest-ink/15 md:grid-cols-3">
-              {services.map((service, index) => (
+              {services.map((service, index) => {
+                const isFirst = index === 0
+                const isLast = index === services.length - 1
+                const spacing =
+                  isFirst && isLast
+                    ? 'md:px-0'
+                    : isFirst
+                      ? 'md:pr-7 md:pl-0'
+                      : isLast
+                        ? 'md:pr-0 md:pl-7'
+                        : 'md:px-7'
+                return (
                 <Reveal
                   key={service.id}
                   delay={index * 0.08}
                   className={cn(
-                    'border-b border-forest-ink/15 py-8 md:border-b-0 md:px-7 md:py-9',
-                    index === 0 && 'md:pl-0',
-                    index === services.length - 1 && 'border-b-0 md:pr-0',
-                    index < services.length - 1 && 'md:border-r',
+                    'border-forest-ink/15 py-8 md:py-9',
+                    spacing,
+                    isLast
+                      ? 'border-b-0 md:border-r-0'
+                      : 'border-b md:border-b-0 md:border-r',
                   )}
                 >
                   <p className="font-mono text-[11px] font-medium tracking-[0.14em] text-gold">
@@ -100,7 +112,8 @@ export function ServicesPreview() {
                     ))}
                   </ul>
                 </Reveal>
-              ))}
+                )
+              })}
             </div>
           ) : (
             <p className="mt-10 rounded border border-forest-ink/25 p-6 text-sm text-forest-ink/80">

@@ -4,7 +4,7 @@ import { ProjectVisual } from '@/components/projects/ProjectVisual'
 import { TechTag } from '@/components/ui/TechTag'
 import { TextLink } from '@/components/ui/TextLink'
 import { projectCategories } from '@/data/projects'
-import { cn } from '@/lib/cn'
+import { cn } from '@/lib/classNames'
 import type { Project } from '@/types/content'
 
 export function ProjectFeatureCard({ project, index }: { project: Project; index: number }) {
@@ -22,7 +22,7 @@ export function ProjectFeatureCard({ project, index }: { project: Project; index
           aria-label={`View ${project.title} project details`}
           className="block"
         >
-          <ProjectVisual project={project} priority={index === 0} />
+          <ProjectVisual project={project} />
         </Link>
       </div>
 

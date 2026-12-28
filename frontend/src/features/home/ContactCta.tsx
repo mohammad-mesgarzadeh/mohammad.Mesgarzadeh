@@ -11,7 +11,7 @@ export function ContactCta() {
   return (
     <section
       aria-labelledby="contact-heading"
-      className="relative overflow-hidden border-b border-line bg-accent text-accent-ink"
+      className="defer-render relative overflow-hidden border-b border-line bg-accent text-accent-ink"
     >
       <div aria-hidden className="paper-grid absolute inset-0 opacity-10 mix-blend-overlay" />
       <Container className="relative py-20 sm:py-24 lg:py-28">

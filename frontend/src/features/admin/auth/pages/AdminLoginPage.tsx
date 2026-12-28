@@ -152,13 +152,15 @@ export function AdminLoginPage() {
             to="/"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition-colors hover:text-ink"
           >
-            <ArrowLeft aria-hidden className="size-4" />
+            <ArrowLeft aria-hidden className="size-4 flip-rtl" />
             {t('login.backToWebsite')}
           </Link>
 
           <div className="mt-8 flex items-center gap-3 lg:hidden">
             <BrandMark className="size-9" />
-            <span className="font-display text-base font-semibold text-ink">Administration</span>
+            <span className="font-display text-base font-semibold text-ink">
+              {t('administration')}
+            </span>
           </div>
 
           <h2 className="mt-7 font-display text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl lg:mt-0">
@@ -226,7 +228,7 @@ export function AdminLoginPage() {
                   aria-invalid={fieldErrors.password ? true : undefined}
                   aria-describedby={fieldErrors.password ? 'admin-password-error' : undefined}
                   className={cn(
-                    'h-11 w-full rounded-[var(--radius)] border bg-surface px-3.5 pr-12 text-sm text-ink outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20',
+                    'h-11 w-full rounded-[var(--radius)] border bg-surface px-3.5 pe-12 text-sm text-ink outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20',
                     fieldErrors.password ? 'border-destructive' : 'border-line',
                   )}
                   placeholder={t('login.passwordPlaceholder')}
@@ -235,7 +237,7 @@ export function AdminLoginPage() {
                   type="button"
                   onClick={() => setShowPassword((current) => !current)}
                   aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
-                  className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted transition-colors hover:text-ink"
+                  className="absolute inset-y-0 end-0 grid w-11 place-items-center text-muted transition-colors hover:text-ink"
                 >
                   {showPassword ? (
                     <EyeOff aria-hidden className="size-4" />

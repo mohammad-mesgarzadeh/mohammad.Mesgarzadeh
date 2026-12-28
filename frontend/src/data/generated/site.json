@@ -1,6 +1,6 @@
 {
     "schemaVersion": 1,
-    "generatedAt": "2026-12-27T18:09:41+00:00",
+    "generatedAt": "2026-12-27T23:39:49+00:00",
     "profile": {
         "fullName": "Mohammad Mesgarzadeh",
         "professionalTitle": "Frontend Developer",
@@ -31,7 +31,7 @@
     "identity": {
         "websiteName": "Mohammad Mesgarzadeh",
         "websiteDescription": "Mohammad Mesgarzadeh is a Frontend Developer building fast, pixel-perfect, accessible web interfaces with React, TypeScript, and Tailwind CSS. Explore selected projects, services, and get in touch.",
-        "logoUrl": "media/db5958973a89fa218bb8f6f6725c15f3/large.webp",
+        "logoUrl": null,
         "faviconUrl": "/favicon.svg",
         "footerDescription": "Frontend Developer based in Iran, crafting fast, pixel-perfect, accessible interfaces with modern web technologies.",
         "footerLinks": [],
@@ -64,33 +64,5 @@
             "url": "mailto:m_mesgarzade@yahoo.com"
         }
     ],
-    "media": [
-        {
-            "token": "db5958973a89fa218bb8f6f6725c15f3",
-            "width": 800,
-            "height": 800,
-            "altText": null,
-            "caption": null,
-            "variants": {
-                "thumb": {
-                    "url": "media/db5958973a89fa218bb8f6f6725c15f3/thumb.webp",
-                    "width": 320,
-                    "height": 320,
-                    "bytes": 3632
-                },
-                "medium": {
-                    "url": "media/db5958973a89fa218bb8f6f6725c15f3/medium.webp",
-                    "width": 640,
-                    "height": 640,
-                    "bytes": 7308
-                },
-                "large": {
-                    "url": "media/db5958973a89fa218bb8f6f6725c15f3/large.webp",
-                    "width": 800,
-                    "height": 800,
-                    "bytes": 9898
-                }
-            }
-        }
-    ]
+    "media": []
 }

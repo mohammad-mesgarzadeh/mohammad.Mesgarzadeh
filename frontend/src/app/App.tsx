@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Outlet, Route, Routes } from 'react-router'
+import { lazy, Suspense, useEffect, useRef } from 'react'
+import { BrowserRouter, Outlet, Route, Routes, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ThemeProvider } from '@/app/providers'
 import { ScrollToTop } from '@/app/ScrollToTop'
@@ -66,12 +66,19 @@ function SkipLink() {
 
 function PublicLayout() {
   const { t } = useTranslation('common')
+  const location = useLocation()
+  const hasMountedRef = useRef(false)
+
+  useEffect(() => {
+    hasMountedRef.current = true
+  }, [])
+
   return (
     <PortfolioContentProvider>
       <div id="top" className="flex min-h-screen flex-col bg-paper text-ink">
         <SkipLink />
         <SiteHeader />
-        <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+        <main id="main" tabIndex={-1} className="min-h-screen flex-1 focus:outline-none">
           <Suspense
             fallback={
               <div role="status" className="px-6 py-20 text-center text-sm text-muted">
@@ -79,7 +86,9 @@ function PublicLayout() {
               </div>
             }
           >
-            <Outlet />
+            <div key={location.pathname} className={hasMountedRef.current ? 'page-enter' : ''}>
+              <Outlet />
+            </div>
           </Suspense>
         </main>
         <SiteFooter />

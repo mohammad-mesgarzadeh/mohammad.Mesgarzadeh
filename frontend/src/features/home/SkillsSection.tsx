@@ -17,7 +17,7 @@ function SkillLogo({ logo }: { logo: string }) {
         height={24}
         loading="lazy"
         decoding="async"
-        className="h-full w-full object-contain"
+        className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110"
       />
     </picture>
   )
@@ -31,7 +31,7 @@ export function SkillsSection() {
     <section
       id="skills"
       aria-labelledby="skills-heading"
-      className="border-b border-line bg-paper-deep py-20 sm:py-28"
+      className="defer-render border-b border-line bg-paper-deep py-20 sm:py-28"
     >
       <Container>
         <div className="max-w-2xl">
@@ -86,9 +86,9 @@ export function SkillsSection() {
                     {group.skills.map((skill) => (
                       <li
                         key={skill.name}
-                        className="flex items-center gap-3 border-b border-line/70 pb-2.5 last:border-b-0 last:pb-0"
+                        className="group flex items-center gap-3 border-b border-line/70 pb-2.5 last:border-b-0 last:pb-0"
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-[#fbf8f1] p-1.5">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-logo-tile p-1.5 transition-colors duration-200 group-hover:border-ink/40">
                           {skill.logo ? (
                             <SkillLogo logo={skill.logo} />
                           ) : (

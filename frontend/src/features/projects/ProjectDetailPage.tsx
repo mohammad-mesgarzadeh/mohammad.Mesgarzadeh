@@ -138,6 +138,7 @@ function ProjectDetailContent({
                 width={project.imageWidth}
                 height={project.imageHeight}
                 loading="eager"
+                {...({ fetchpriority: 'high' } as Record<string, string>)}
                 decoding="async"
                 className="h-auto w-full"
               />
@@ -270,7 +271,7 @@ export function ProjectDetailPage() {
     return (
       <Container className="py-20">
         <div role="alert" className="border border-line bg-surface p-6">
-          <p className="font-semibold text-ink">{t('common:tryAgain')}</p>
+          <p className="font-semibold text-ink">{t('unavailable')}</p>
           <p className="mt-1 text-sm text-ink-soft">{error}</p>
           <button
             type="button"

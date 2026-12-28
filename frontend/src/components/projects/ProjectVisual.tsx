@@ -21,7 +21,7 @@ export function ProjectVisual({
     <div className={cn('relative', className)}>
       <div
         aria-hidden
-        className="absolute -bottom-3 -right-3 h-full w-full"
+        className="absolute -bottom-3 -end-3 h-full w-full"
         style={{ backgroundColor: accent.background }}
       />
       <div className="relative overflow-hidden border border-ink/70 bg-surface">
@@ -34,7 +34,7 @@ export function ProjectVisual({
           height={project.imageHeight}
           loading={priority ? 'eager' : 'lazy'}
           decoding="async"
-          className="aspect-[2.2/1] w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.025]"
+          className="aspect-[2.2/1] w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.035]"
         />
       </div>
     </div>

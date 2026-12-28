@@ -41,7 +41,7 @@ export function ProjectFeatureCard({ project, index }: { project: Project; index
         <h3 className="mt-4 font-display text-3xl font-semibold leading-[1.04] tracking-[-0.025em] text-ink sm:text-[2.35rem]">
           <Link
             to={to(`/projects/${project.slug}`)}
-            className="transition-colors hover:text-accent"
+            className="decoration-accent decoration-2 underline-offset-4 transition-colors hover:text-accent hover:underline"
           >
             {project.title}
           </Link>

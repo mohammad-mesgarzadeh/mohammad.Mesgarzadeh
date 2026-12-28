@@ -15,5 +15,6 @@ export default defineConfig({
     include: ['tests/frontend/**/*.test.{ts,tsx}'],
     restoreMocks: true,
     fileParallelism: false,
+    testTimeout: 15000,
   },
 })

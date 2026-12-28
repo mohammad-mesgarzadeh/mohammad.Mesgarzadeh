@@ -24,6 +24,9 @@
   --line-strong: #b5a88f;
 
   /* Accents */
+  /* Logo tiles stay light in both themes so coloured brand marks remain legible */
+  --logo-tile: #fbf8f1;
+
   --accent: #ae3b16;
   --accent-bright: #d9542f;
   --accent-soft: #f1d2c4;
@@ -72,6 +75,8 @@
   --muted: #aaa292;
   --line: #2c3029;
   --line-strong: #464b40;
+
+  --logo-tile: #f3eee3;
 
   --accent: #ff8a63;
   --accent-bright: #ff7a50;
@@ -123,6 +128,7 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
 
+  --color-logo-tile: var(--logo-tile);
   --color-accent: var(--accent);
   --color-accent-bright: var(--accent-bright);
   --color-accent-soft: var(--accent-soft);

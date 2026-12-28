@@ -44,6 +44,20 @@ const sizeClasses: Record<ButtonSize, string> = {
   lg: 'h-12 px-6 text-[0.9375rem]',
 }
 
+const RTL_FLIP_ICONS = new Set([
+  'ArrowRight',
+  'ArrowLeft',
+  'ArrowUpRight',
+  'ArrowUpLeft',
+  'ChevronRight',
+  'ChevronLeft',
+])
+
+function iconClasses(Icon: LucideIcon | undefined, animated: boolean): string {
+  const flips = Icon?.displayName ? RTL_FLIP_ICONS.has(Icon.displayName) : false
+  return cn('size-4 shrink-0', flips && 'flip-rtl', animated && 'icon-nudge')
+}
+
 function isExternalHttp(href: string): boolean {
   return /^https?:\/\//.test(href)
 }
@@ -60,7 +74,7 @@ export function ButtonLink({
   ...rest
 }: ButtonLinkProps) {
   const classes = cn(
-    'group inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius)] border font-semibold leading-none transition-colors duration-200',
+    'group inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius)] border font-semibold leading-none transition-[color,background-color,border-color,transform,box-shadow] duration-200 active:translate-y-px',
     variantClasses[variant],
     variant === 'ghost' ? '' : sizeClasses[size],
     className,
@@ -69,15 +83,11 @@ export function ButtonLink({
   const content = (
     <>
       {Icon && iconPosition === 'left' ? (
-        <Icon aria-hidden className="size-4 shrink-0" strokeWidth={2} />
+        <Icon aria-hidden className={iconClasses(Icon, false)} strokeWidth={2} />
       ) : null}
       <span>{children}</span>
       {Icon && iconPosition === 'right' ? (
-        <Icon
-          aria-hidden
-          className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
-          strokeWidth={2}
-        />
+        <Icon aria-hidden className={iconClasses(Icon, true)} strokeWidth={2} />
       ) : null}
     </>
   )

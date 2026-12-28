@@ -104,5 +104,17 @@ samp,
 }
 
 [dir='rtl'] .flip-rtl {
-  transform: scaleX(-1);
+  scale: -1 1;
+}
+
+.icon-nudge {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .icon-nudge {
+  transform: translateX(2px);
+}
+
+[dir='rtl'] .group:hover .icon-nudge {
+  transform: translateX(-2px);
 }

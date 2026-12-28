@@ -16,7 +16,7 @@ export function ServicesPreview() {
   return (
     <section
       aria-labelledby="services-heading"
-      className="border-b border-forest bg-forest text-forest-ink"
+      className="defer-render border-b border-forest bg-forest text-forest-ink"
     >
       <Container className="py-20 sm:py-28">
         <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">

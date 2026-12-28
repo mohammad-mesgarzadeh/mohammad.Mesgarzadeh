@@ -9,10 +9,7 @@ const RESPONSIVE_PORTFOLIO_SLUGS = new Set([
   'morse-translator',
 ])
 
-export function getProjectImageSrcSet(
-  image: string,
-  imageWidth: number,
-): string | undefined {
+export function getProjectImageSrcSet(image: string, imageWidth: number): string | undefined {
   const path = image.split(/[?#]/)[0] ?? ''
   const match = path.match(/^(.*\/)portfolio\/([^/]+)\.webp$/)
   if (!match) {
@@ -56,8 +53,5 @@ export function getSkillLogoSrcSet(logo: string): string | undefined {
   }
   const prefix = match[1] ?? ''
   const name = (match[2] ?? '').toLowerCase()
-  return [
-    `${prefix}skills/${name}-48.webp 48w`,
-    `${prefix}skills/${name}-96.webp 96w`,
-  ].join(', ')
+  return [`${prefix}skills/${name}-48.webp 48w`, `${prefix}skills/${name}-96.webp 96w`].join(', ')
 }

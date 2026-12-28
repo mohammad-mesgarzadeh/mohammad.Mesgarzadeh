@@ -37,6 +37,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         {SUPPORTED_LOCALES.map((option) => {
           const active = option === locale
           const label = option === 'en' ? t('english') : t('persian')
+          const switchLabel = option === 'fa' ? t('switchToPersian') : t('switchToEnglish')
           return (
             <button
               key={option}
@@ -44,7 +45,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
               lang={option}
               onClick={() => handleSelect(option)}
               aria-pressed={active}
-              aria-label={option === 'fa' ? t('switchToPersian') : t('switchToEnglish')}
+              aria-label={`${label} — ${switchLabel}`}
+              title={switchLabel}
               className={cn(
                 'rounded-[calc(var(--radius)-2px)] px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors',
                 active ? 'bg-ink text-paper' : 'text-ink-soft hover:bg-ink/5 hover:text-ink',

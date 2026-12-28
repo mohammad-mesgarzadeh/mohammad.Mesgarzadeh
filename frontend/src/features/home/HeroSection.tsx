@@ -122,15 +122,38 @@ export function HeroSection() {
 
             <div className="lg:col-span-5">
               {projectsLoading ? (
-                <div
-                  aria-busy="true"
-                  className="mx-auto h-80 max-w-[520px] animate-pulse border border-line bg-surface lg:max-w-none"
-                >
+                <div aria-busy="true" className="mx-auto max-w-[520px] lg:max-w-none">
                   <span className="sr-only">{t('loadingFeaturedProject')}</span>
+                  <div className="border border-line bg-surface">
+                    <div className="flex items-center gap-1.5 border-b border-line bg-paper-deep px-3.5 py-2.5">
+                      <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+                      <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+                      <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+                      <span
+                        aria-hidden
+                        className="ms-2 h-2 w-28 animate-pulse rounded-sm bg-line"
+                      />
+                    </div>
+                    <div className="aspect-[16/11] w-full animate-pulse bg-paper-deep" />
+                    <div className="flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="h-4 w-32 animate-pulse rounded-sm bg-paper-deep" />
+                        <div className="h-3 w-48 animate-pulse rounded-sm bg-paper-deep" />
+                      </div>
+                      <div className="h-9 w-9 shrink-0 animate-pulse rounded-[var(--radius)] bg-paper-deep" />
+                    </div>
+                  </div>
+                  <div className="mt-6 flex items-center gap-3.5">
+                    <div className="h-[61px] w-[92px] animate-pulse bg-paper-deep" />
+                    <div className="space-y-2">
+                      <div className="h-2.5 w-32 animate-pulse rounded-sm bg-paper-deep" />
+                      <div className="h-2.5 w-24 animate-pulse rounded-sm bg-paper-deep" />
+                    </div>
+                  </div>
                 </div>
               ) : heroProject ? (
                 <div className="mx-auto max-w-[520px] lg:max-w-none">
-                  <figure className="relative border border-ink/80 bg-surface shadow-[10px_10px_0_0_var(--accent-bright)]">
+                  <figure className="relative border border-ink/80 bg-surface shadow-[10px_10px_0_0_var(--accent-bright)] rtl:shadow-[-10px_10px_0_0_var(--accent-bright)]">
                     <div className="flex items-center gap-1.5 border-b border-ink/60 bg-paper-deep px-3.5 py-2.5">
                       <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-accent-bright" />
                       <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-gold" />
@@ -148,7 +171,7 @@ export function HeroSection() {
                         width={heroProject.imageWidth}
                         height={heroProject.imageHeight}
                         loading="eager"
-                        fetchPriority="high"
+                        {...({ fetchpriority: 'high' } as Record<string, string>)}
                         decoding="async"
                         className="aspect-[16/11] w-full object-cover object-left-top"
                       />

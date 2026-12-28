@@ -106,8 +106,8 @@ export function AboutPage() {
 
             <div className="min-w-0 lg:col-span-5">
               <figure>
-                <div className="relative mr-3 mb-3 max-w-[400px]">
-                  <div aria-hidden className="absolute -bottom-3 -right-3 h-full w-full bg-gold" />
+                <div className="relative me-3 mb-3 max-w-[400px]">
+                  <div aria-hidden className="absolute -bottom-3 -end-3 h-full w-full bg-gold" />
                   <div className="relative overflow-hidden border border-ink/70 bg-surface">
                     {profile.avatarUrl ? (
                       <picture className="block">

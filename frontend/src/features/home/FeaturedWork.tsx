@@ -15,7 +15,10 @@ export function FeaturedWork() {
   const featured = projects.filter((project) => project.featured)
 
   return (
-    <section aria-labelledby="work-heading" className="border-b border-line py-20 sm:py-28">
+    <section
+      aria-labelledby="work-heading"
+      className="defer-render border-b border-line py-20 sm:py-28"
+    >
       <Container>
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">

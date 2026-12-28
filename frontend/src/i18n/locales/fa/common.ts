@@ -34,6 +34,8 @@ export default {
   switchToEnglish: 'تغییر زبان به انگلیسی',
   switchToPersian: 'تغییر زبان به فارسی',
   languageChanged: 'زبان به {{language}} تغییر کرد',
+  switchToLightTheme: 'تغییر به تم روشن',
+  switchToDarkTheme: 'تغییر به تم تیره',
   translatedFromEnglish:
     'این محتوا به انگلیسی نمایش داده می‌شود زیرا ترجمه فارسی آن هنوز منتشر نشده است.',
 }

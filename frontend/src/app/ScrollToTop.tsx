@@ -1,6 +1,17 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router'
 
+function scrollInstantly(target: () => void): void {
+  const root = document.documentElement
+  const previous = root.style.scrollBehavior
+  root.style.scrollBehavior = 'auto'
+  try {
+    target()
+  } finally {
+    root.style.scrollBehavior = previous
+  }
+}
+
 export function ScrollToTop() {
   const { pathname, hash } = useLocation()
 
@@ -8,16 +19,17 @@ export function ScrollToTop() {
     if (hash) {
       const id = decodeURIComponent(hash.slice(1))
       const frame = window.requestAnimationFrame(() => {
-        document.getElementById(id)?.scrollIntoView({ block: 'start' })
+        scrollInstantly(() => {
+          document.getElementById(id)?.scrollIntoView({ block: 'start' })
+        })
       })
       return () => window.cancelAnimationFrame(frame)
     }
 
-    const root = document.documentElement
-    const previous = root.style.scrollBehavior
-    root.style.scrollBehavior = 'auto'
-    window.scrollTo(0, 0)
-    root.style.scrollBehavior = previous
+    scrollInstantly(() => {
+      document.documentElement.scrollTop = 0
+      document.body.scrollTop = 0
+    })
   }, [pathname, hash])
 
   return null

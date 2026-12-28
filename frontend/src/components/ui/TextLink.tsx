@@ -22,8 +22,22 @@ const toneClasses = {
   light: 'text-cream decoration-cream/30 hover:text-gold hover:decoration-gold',
 } as const
 
+const RTL_FLIP_ICONS = new Set([
+  'ArrowRight',
+  'ArrowLeft',
+  'ArrowUpRight',
+  'ArrowUpLeft',
+  'ChevronRight',
+  'ChevronLeft',
+])
+
 function isExternalHttp(href: string): boolean {
   return /^https?:\/\//.test(href)
+}
+
+function iconClasses(Icon: LucideIcon | undefined, animated: boolean): string {
+  const flips = Icon?.displayName ? RTL_FLIP_ICONS.has(Icon.displayName) : false
+  return cn('size-4 shrink-0', flips && 'flip-rtl', animated && 'icon-nudge')
 }
 
 export function TextLink({
@@ -44,15 +58,11 @@ export function TextLink({
   const content = (
     <>
       {Icon && iconPosition === 'left' ? (
-        <Icon aria-hidden className="size-4 shrink-0" strokeWidth={2} />
+        <Icon aria-hidden className={iconClasses(Icon, false)} strokeWidth={2} />
       ) : null}
       <span>{children}</span>
       {Icon && iconPosition === 'right' ? (
-        <Icon
-          aria-hidden
-          className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
-          strokeWidth={2}
-        />
+        <Icon aria-hidden className={iconClasses(Icon, true)} strokeWidth={2} />
       ) : null}
     </>
   )

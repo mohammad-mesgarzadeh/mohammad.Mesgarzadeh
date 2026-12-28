@@ -18,7 +18,7 @@ export function ProjectCard({ project }: { project: Project }) {
   const extraTech = project.technologies.length - visibleTech.length
 
   return (
-    <article className="group flex h-full flex-col border border-line bg-surface transition-colors duration-300 hover:border-ink/45">
+    <article className="group flex h-full flex-col border border-line bg-surface transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-1 hover:border-ink/45 hover:shadow-[0_24px_48px_-32px_rgb(0_0_0/0.45)]">
       <div className="p-4 pb-5 sm:p-5 sm:pb-6">
         <Link
           to={to(`/projects/${project.slug}`)}
@@ -39,7 +39,7 @@ export function ProjectCard({ project }: { project: Project }) {
         <h2 className="mt-2.5 font-display text-2xl font-semibold leading-[1.08] tracking-[-0.02em] text-ink">
           <Link
             to={to(`/projects/${project.slug}`)}
-            className="transition-colors hover:text-accent"
+            className="decoration-accent decoration-2 underline-offset-4 transition-colors hover:text-accent hover:underline"
           >
             {project.title}
           </Link>

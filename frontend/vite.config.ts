@@ -4,6 +4,43 @@ import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 
+function preloadCriticalFontsPlugin(base: string) {
+  const criticalFonts = ['fraunces-latin-opsz-normal', 'manrope-latin-wght-normal']
+  return {
+    name: 'preload-critical-fonts',
+    apply: 'build' as const,
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(
+        html: string,
+        ctx: { bundle?: Record<string, { type: string; fileName: string } | undefined> },
+      ) {
+        const tags = []
+        for (const output of Object.values(ctx.bundle ?? {})) {
+          if (!output || output.type !== 'asset') {
+            continue
+          }
+          if (!criticalFonts.some((font) => output.fileName.includes(font))) {
+            continue
+          }
+          tags.push({
+            tag: 'link',
+            attrs: {
+              rel: 'preload',
+              as: 'font',
+              type: 'font/woff2',
+              href: `${base}${output.fileName}`,
+              crossorigin: '',
+            },
+            injectTo: 'head-prepend' as const,
+          })
+        }
+        return { html, tags }
+      },
+    },
+  }
+}
+
 function copyGeneratedMediaPlugin() {
   return {
     name: 'copy-generated-media',
@@ -47,11 +84,12 @@ export default defineConfig(({ mode }) => {
       ? parentRoot
       : __dirname
   const env = loadEnv(mode, envRoot, 'VITE_')
+  const base = resolveBasePath(mode, env)
 
   return {
     envDir: envRoot,
-    base: resolveBasePath(mode, env),
-    plugins: [react(), tailwindcss(), copyGeneratedMediaPlugin()],
+    base,
+    plugins: [react(), tailwindcss(), copyGeneratedMediaPlugin(), preloadCriticalFontsPlugin(base)],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

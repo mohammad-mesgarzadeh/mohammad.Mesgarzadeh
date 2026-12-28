@@ -56,47 +56,55 @@ export function ExperienceSection() {
 
         {!loading && !error ? (
           experiences.length > 0 ? (
-            <ol className="mt-8 space-y-4">
+            <ol className="mt-8">
               {experiences.map((experience, index) => (
                 <li
                   key={`${experience.organization}-${experience.startDate}-${index}`}
-                  className="border border-line bg-surface p-6 sm:p-7"
+                  className="grid grid-cols-[auto_1fr] gap-4 sm:gap-5"
                 >
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <h3 className="font-display text-2xl font-semibold tracking-[-0.015em] text-ink">
-                        {experience.positionTitle}
-                      </h3>
-                      <p className="mt-1 text-sm font-semibold text-ink-soft">
-                        {experience.organization}
-                        {experience.employmentType ? ` · ${experience.employmentType}` : ''}
-                        {experience.location ? ` · ${experience.location}` : ''}
+                  <div aria-hidden className="flex flex-col items-center">
+                    <span className="mt-8 h-3 w-3 shrink-0 border-2 border-accent bg-paper" />
+                    {index < experiences.length - 1 ? (
+                      <span className="w-px flex-1 bg-line" />
+                    ) : null}
+                  </div>
+                  <article className="mb-5 border border-line bg-surface p-6 transition-colors duration-200 hover:border-line-strong sm:p-7">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                      <div>
+                        <h3 className="font-display text-2xl font-semibold tracking-[-0.015em] text-ink">
+                          {experience.positionTitle}
+                        </h3>
+                        <p className="mt-1 text-sm font-semibold text-ink-soft">
+                          {experience.organization}
+                          {experience.employmentType ? ` · ${experience.employmentType}` : ''}
+                          {experience.location ? ` · ${experience.location}` : ''}
+                        </p>
+                      </div>
+                      <p className="shrink-0 font-mono text-[10.5px] uppercase tracking-[0.13em] text-muted">
+                        {formatMonth(experience.startDate, t('present'), formatDate)} —{' '}
+                        {experience.isCurrent
+                          ? t('present')
+                          : formatMonth(experience.endDate, t('present'), formatDate)}
                       </p>
                     </div>
-                    <p className="shrink-0 font-mono text-[10.5px] uppercase tracking-[0.13em] text-muted">
-                      {formatMonth(experience.startDate, t('present'), formatDate)} —{' '}
-                      {experience.isCurrent
-                        ? t('present')
-                        : formatMonth(experience.endDate, t('present'), formatDate)}
-                    </p>
-                  </div>
-                  {experience.description ? (
-                    <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink-soft">
-                      {experience.description}
-                    </p>
-                  ) : null}
-                  {experience.technologies.length > 0 ? (
-                    <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={t('technologies')}>
-                      {experience.technologies.map((technology) => (
-                        <li
-                          key={technology}
-                          className="rounded-full border border-line px-2.5 py-0.5 font-mono text-[10px] text-muted"
-                        >
-                          {technology}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
+                    {experience.description ? (
+                      <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink-soft">
+                        {experience.description}
+                      </p>
+                    ) : null}
+                    {experience.technologies.length > 0 ? (
+                      <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={t('technologies')}>
+                        {experience.technologies.map((technology) => (
+                          <li
+                            key={technology}
+                            className="rounded-full border border-line px-2.5 py-0.5 font-mono text-[10px] text-muted"
+                          >
+                            {technology}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </article>
                 </li>
               ))}
             </ol>

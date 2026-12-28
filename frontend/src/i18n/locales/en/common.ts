@@ -34,6 +34,8 @@ export default {
   switchToEnglish: 'Switch language to English',
   switchToPersian: 'Switch language to Persian (فارسی)',
   languageChanged: 'Language changed to {{language}}',
+  switchToLightTheme: 'Switch to light theme',
+  switchToDarkTheme: 'Switch to dark theme',
   translatedFromEnglish:
     'This content is shown in English because a Persian translation is not available yet.',
 }

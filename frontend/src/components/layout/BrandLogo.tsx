@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { BrandMark } from '@/components/ui/BrandMark'
 import { useLocale } from '@/i18n/LocaleProvider'
@@ -13,16 +14,19 @@ export function BrandLogo({
 }) {
   const { identity, profile } = usePortfolioContent()
   const { to } = useLocale()
+  const [failedLogo, setFailedLogo] = useState<string | null>(null)
+  const showLogo = Boolean(identity.logoUrl) && failedLogo !== identity.logoUrl
   return (
     <Link
       to={to('/')}
       onClick={onNavigate}
       className="group inline-flex min-w-0 items-center gap-2.5 sm:gap-3"
     >
-      {identity.logoUrl ? (
+      {showLogo ? (
         <img
-          src={identity.logoUrl}
+          src={identity.logoUrl ?? undefined}
           alt=""
+          onError={() => setFailedLogo(identity.logoUrl)}
           className="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10"
         />
       ) : (

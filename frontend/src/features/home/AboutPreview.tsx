@@ -22,7 +22,7 @@ export function AboutPreview() {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="border-b border-line py-20 sm:py-28"
+      className="defer-render border-b border-line py-20 sm:py-28"
     >
       <Container>
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-10">
@@ -63,11 +63,8 @@ export function AboutPreview() {
             <Reveal>
               <div className="grid gap-8 sm:grid-cols-5 sm:items-end">
                 <figure className="sm:col-span-2">
-                  <div className="relative mr-3 mb-3">
-                    <div
-                      aria-hidden
-                      className="absolute -bottom-3 -right-3 h-full w-full bg-gold"
-                    />
+                  <div className="relative me-3 mb-3">
+                    <div aria-hidden className="absolute -bottom-3 -end-3 h-full w-full bg-gold" />
                     <div className="relative overflow-hidden border border-ink/70 bg-surface">
                       {profile.avatarUrl ? (
                         <picture className="block">

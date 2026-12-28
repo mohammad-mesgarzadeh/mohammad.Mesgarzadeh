@@ -7,6 +7,7 @@ import { ButtonLink } from '@/components/ui/ButtonLink'
 import { mainNavigation, siteConfig } from '@/data/site'
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
 import { useLocale } from '@/i18n/LocaleProvider'
+import { prefetchPublicRoute } from '@/lib/routeModules'
 
 export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -68,6 +69,8 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
                 to={to(item.to)}
                 end={item.to === '/'}
                 onClick={onClose}
+                onMouseEnter={() => prefetchPublicRoute(to(item.to))}
+                onFocus={() => prefetchPublicRoute(to(item.to))}
                 className={({ isActive }) =>
                   `flex items-baseline justify-between gap-4 py-4 font-display text-[1.7rem] font-semibold tracking-[-0.02em] transition-colors ${
                     isActive ? 'text-accent' : 'text-ink hover:text-accent'

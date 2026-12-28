@@ -5,7 +5,7 @@ export function TechTag({ children, className }: { children: ReactNode; classNam
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-[3px] border border-line bg-paper px-2 py-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted',
+        'inline-flex items-center rounded-[2px] border border-line bg-paper px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-ink-soft transition-colors duration-200 group-hover:border-line-strong',
         className,
       )}
     >

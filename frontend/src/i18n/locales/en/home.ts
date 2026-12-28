@@ -62,5 +62,27 @@ export default {
   aboutLocation: 'Location',
   aboutFindMe: 'Find me online',
   aboutProjects: 'Projects',
+  atlasMeta: 'FIG. 01 — System atlas',
+  atlasTitle: 'System atlas — interactive overview',
+  atlasHint: 'Hover, focus or tap a node to trace its role.',
+  atlasReadout: 'Readout',
+  atlasCaption: 'Interface, system, data and delivery composed into shipped products.',
+  atlasPath: '~/portfolio/system-atlas',
+  atlasNode1: 'Interface',
+  atlasNode1Tech: 'React · TypeScript · Tailwind',
+  atlasNode1Desc:
+    'Component architecture, design tokens and accessible interaction patterns composed into resilient interfaces.',
+  atlasNode2: 'Design system',
+  atlasNode2Tech: 'Tokens · Accessibility · Responsive',
+  atlasNode2Desc:
+    'A small shared language of type, colour, spacing and states so every screen feels deliberate and consistent.',
+  atlasNode3: 'API & data',
+  atlasNode3Tech: 'PHP 8 · REST · MySQL',
+  atlasNode3Desc:
+    'Validated content contracts and clean JSON endpoints that keep the interface, administration and database in sync.',
+  atlasNode4: 'Delivery',
+  atlasNode4Tech: 'Vite · Docker · CI',
+  atlasNode4Desc:
+    'Composable builds, containerised local environments and static export pipelines for predictable releases.',
   loadingExperience: 'Loading experience…',
 }

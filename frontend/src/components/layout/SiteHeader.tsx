@@ -11,6 +11,7 @@ import { mainNavigation } from '@/data/site'
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { cn } from '@/lib/classNames'
+import { prefetchPublicRoute } from '@/lib/routeModules'
 
 export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -31,27 +32,36 @@ export function SiteHeader() {
     <>
       <header
         className={cn(
-          'sticky top-0 z-40 border-b bg-paper/92 backdrop-blur-md transition-[border-color,box-shadow] duration-300',
+          'glass-strip sticky top-0 z-40 border-b transition-[border-color,box-shadow,background-color] duration-300',
           scrolled
-            ? 'border-line shadow-[0_10px_30px_-24px_rgb(0_0_0/0.45)]'
+            ? 'border-line shadow-[0_12px_36px_-28px_rgb(0_0_0/0.55)]'
             : 'border-transparent',
         )}
       >
-        <Container className="flex h-[70px] items-center justify-between gap-3 sm:h-[76px]">
+        <div
+          aria-hidden
+          className={cn(
+            'absolute inset-x-0 top-0 h-px origin-left bg-gradient-to-r from-accent via-accent-bright/60 to-transparent transition-opacity duration-300',
+            scrolled ? 'opacity-100' : 'opacity-0',
+          )}
+        />
+        <Container className="flex h-[68px] items-center justify-between gap-3 sm:h-[74px]">
           <BrandLogo />
 
           <nav
             aria-label={t('common:primaryNavigation')}
-            className="hidden items-center gap-1 lg:flex"
+            className="hidden items-center gap-0.5 lg:flex"
           >
             {mainNavigation.map((item) => (
               <NavLink
                 key={item.to}
                 to={to(item.to)}
                 end={item.to === '/'}
+                onMouseEnter={() => prefetchPublicRoute(to(item.to))}
+                onFocus={() => prefetchPublicRoute(to(item.to))}
                 className={({ isActive }) =>
                   cn(
-                    'relative px-3 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.15em] transition-colors duration-200',
+                    'group relative px-3.5 py-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] transition-colors duration-200',
                     isActive ? 'text-accent' : 'text-ink-soft hover:text-ink',
                   )
                 }
@@ -59,12 +69,20 @@ export function SiteHeader() {
                 {({ isActive }) => (
                   <>
                     {t(item.key)}
-                    {isActive ? (
-                      <span
-                        aria-hidden
-                        className="absolute inset-x-3 -bottom-[3px] h-px bg-accent"
-                      />
-                    ) : null}
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'absolute inset-x-3.5 bottom-0.5 h-px origin-left bg-accent transition-transform duration-300 ease-out',
+                        isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100',
+                      )}
+                    />
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'absolute start-1 top-1 h-1 w-1 bg-accent transition-opacity duration-300',
+                        isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-60',
+                      )}
+                    />
                   </>
                 )}
               </NavLink>

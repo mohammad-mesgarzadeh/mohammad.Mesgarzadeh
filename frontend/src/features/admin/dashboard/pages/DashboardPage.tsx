@@ -1,3 +1,4 @@
+import '@/features/admin/adminI18n'
 import { Link } from 'react-router'
 import {
   Archive,

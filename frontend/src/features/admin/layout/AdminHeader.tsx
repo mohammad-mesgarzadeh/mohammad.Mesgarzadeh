@@ -1,3 +1,4 @@
+import '@/features/admin/adminI18n'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { ChevronRight, LogOut, Menu, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -49,7 +50,11 @@ export function AdminHeader({ onOpenMobileNav }: { onOpenMobileNav: () => void }
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-paper/92 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur-md">
+      <div
+        aria-hidden
+        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-accent/70 via-accent/20 to-transparent"
+      />
       <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2">
           <button
@@ -89,9 +94,9 @@ export function AdminHeader({ onOpenMobileNav }: { onOpenMobileNav: () => void }
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-line bg-surface px-2 py-1.5 text-start transition-colors hover:border-ink"
+                className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-line bg-surface px-2 py-1.5 text-start transition-colors hover:border-ink/60"
               >
-                <span className="grid size-7 place-items-center rounded-full bg-night font-mono text-[10px] font-semibold uppercase text-cream">
+                <span className="grid size-7 place-items-center border border-accent/40 bg-night font-mono text-[10px] font-semibold uppercase text-cream">
                   {admin ? initialsOf(admin.name) : 'A'}
                 </span>
                 <span className="hidden max-w-[140px] truncate text-sm font-semibold text-ink sm:block">

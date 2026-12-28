@@ -1,3 +1,4 @@
+import '@/features/admin/adminI18n'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router'
@@ -128,13 +129,13 @@ export function AdminLoginPage() {
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-bright">
             {t('login.privateWorkspace')}
           </p>
-          <h1 className="mt-5 font-display text-[clamp(2.6rem,4.4vw,4rem)] font-semibold leading-[0.98] tracking-[-0.04em]">
+          <h1 className="mt-5 font-display text-[clamp(2.8rem,5vw,4.6rem)] font-semibold leading-[0.9] tracking-[-0.045em]">
             {t('login.heroTitle')}
           </h1>
           <p className="mt-5 text-base leading-relaxed text-cream/65">{t('login.heroBody')}</p>
         </div>
 
-        <div className="tick-frame relative border border-cream/15 bg-cream/[0.03] px-4 py-4">
+        <div className="tick-frame relative border border-cream/15 bg-cream/[0.03] px-4 py-4 backdrop-blur-sm">
           <ul className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-cream/55">
             <li className="flex items-center gap-2">
               <span aria-hidden className="text-gold">
@@ -179,7 +180,7 @@ export function AdminLoginPage() {
             </span>
           </div>
 
-          <h2 className="mt-7 font-display text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl lg:mt-0">
+          <h2 className="mt-7 font-display text-3xl font-semibold tracking-[-0.035em] text-ink sm:text-4xl lg:mt-0">
             {t('login.signIn')}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">{t('login.subtitle')}</p>

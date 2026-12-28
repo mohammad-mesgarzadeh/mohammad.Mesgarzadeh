@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn'
 import { useLocale } from '@/i18n/LocaleProvider'
 
 const PRIMARY_BUTTON =
-  'inline-flex items-center justify-center gap-2 rounded-[var(--radius)] bg-ink px-4 py-2 text-sm font-semibold text-paper transition-colors hover:bg-accent hover:text-accent-ink disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex items-center justify-center gap-2 rounded-[var(--radius)] border border-ink bg-ink px-4 py-2 text-sm font-semibold text-paper shadow-[3px_3px_0_0_var(--accent)] transition-[color,background-color,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-accent hover:bg-accent hover:text-accent-ink active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60'
 const OUTLINE_BUTTON =
   'inline-flex items-center justify-center gap-2 rounded-[var(--radius)] border border-line bg-transparent px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:opacity-60'
 
@@ -36,7 +36,7 @@ export function AdminUnavailablePanel({ className }: { className?: string }) {
         className,
       )}
     >
-      <div className="w-full max-w-lg rounded-2xl border border-line bg-surface p-8 shadow-[0_24px_60px_-40px_rgb(0_0_0/0.45)]">
+      <div className="tick-frame w-full max-w-lg border border-line bg-surface p-8 shadow-[0_24px_60px_-40px_rgb(0_0_0/0.45)]">
         <span className="inline-flex size-11 items-center justify-center rounded-full bg-accent-soft text-accent">
           <ServerOff aria-hidden className="size-5" />
         </span>

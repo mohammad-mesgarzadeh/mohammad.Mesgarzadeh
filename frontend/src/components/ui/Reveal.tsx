@@ -10,16 +10,20 @@ import { cn } from '@/lib/classNames'
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
+type RevealVariant = 'up' | 'mask' | 'scale' | 'fade'
+
 export function Reveal({
   children,
   className,
   delay = 0,
   distance = 22,
+  variant = 'up',
 }: {
   children: ReactNode
   className?: string
   delay?: number
   distance?: number
+  variant?: RevealVariant
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const [enhanced, setEnhanced] = useState(false)
@@ -41,7 +45,7 @@ export function Reveal({
           observer.disconnect()
         }
       },
-      { threshold: 0.15 },
+      { threshold: 0.12, rootMargin: '0px 0px -4% 0px' },
     )
     observer.observe(element)
     return () => observer.disconnect()
@@ -58,6 +62,7 @@ export function Reveal({
       style={style}
       className={cn(
         'reveal',
+        variant !== 'up' && `reveal-${variant}`,
         enhanced && !visible && 'reveal-pending',
         visible && 'reveal-visible',
         className,

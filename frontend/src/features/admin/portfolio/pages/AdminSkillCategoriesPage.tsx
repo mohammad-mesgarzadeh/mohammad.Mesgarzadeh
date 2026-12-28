@@ -1,3 +1,4 @@
+import '@/features/admin/adminI18n'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeft, Save, Trash2 } from 'lucide-react'

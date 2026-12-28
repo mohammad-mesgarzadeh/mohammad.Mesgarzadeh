@@ -63,12 +63,12 @@ export function ExperienceSection() {
                   className="grid grid-cols-[auto_1fr] gap-4 sm:gap-5"
                 >
                   <div aria-hidden className="flex flex-col items-center">
-                    <span className="mt-8 h-3 w-3 shrink-0 border-2 border-accent bg-paper" />
+                    <span className="mt-8 h-3 w-3 shrink-0 border-2 border-accent bg-paper transition-colors duration-300 group-hover:bg-accent" />
                     {index < experiences.length - 1 ? (
                       <span className="w-px flex-1 bg-line" />
                     ) : null}
                   </div>
-                  <article className="mb-5 border border-line bg-surface p-6 transition-colors duration-200 hover:border-line-strong sm:p-7">
+                  <article className="group relative mb-5 border border-line bg-surface p-6 transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-ink/45 hover:shadow-[0_22px_44px_-34px_rgb(0_0_0/0.45)] sm:p-7">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                       <div>
                         <h3 className="font-display text-2xl font-semibold tracking-[-0.015em] text-ink">
@@ -80,7 +80,7 @@ export function ExperienceSection() {
                           {experience.location ? ` · ${experience.location}` : ''}
                         </p>
                       </div>
-                      <p className="shrink-0 font-mono text-[10.5px] uppercase tracking-[0.13em] text-muted">
+                      <p className="shrink-0 border border-line bg-paper px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
                         {formatMonth(experience.startDate, t('present'), formatDate)} —{' '}
                         {experience.isCurrent
                           ? t('present')
@@ -97,7 +97,7 @@ export function ExperienceSection() {
                         {experience.technologies.map((technology) => (
                           <li
                             key={technology}
-                            className="rounded-full border border-line px-2.5 py-0.5 font-mono text-[10px] text-muted"
+                            className="rounded-[2px] border border-line bg-paper px-2 py-0.5 font-mono text-[10px] text-muted"
                           >
                             {technology}
                           </li>

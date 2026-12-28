@@ -1,9 +1,11 @@
 /*
  * Pen-nib cursor identity.
- * Only applied to fine pointers; touch devices keep native behaviour.
- * Text inputs and rich-text editors keep the native text caret.
+ * Only applied to fine pointers; touch devices and hybrid touch inputs keep
+ * native behaviour. Text fields, editors, drag handles and resizing surfaces
+ * keep their native cursor so typing, selection and resizing are unaffected.
+ * Hotspot: 2 2 (pen tip).
  */
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) and (not (pointer: coarse)) {
   html,
   body {
     cursor:
@@ -12,15 +14,29 @@
   }
 
   a,
+  a[href],
   button,
   [role='button'],
   [role='tab'],
   [role='menuitem'],
   [role='option'],
+  [role='checkbox'],
+  [role='radio'],
+  [role='switch'],
   summary,
   select,
   label[for],
-  .cursor-pointer {
+  label:has(input[type='checkbox'], input[type='radio']),
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='range'],
+  input[type='file'],
+  input[type='color'],
+  input[type='submit'],
+  input[type='button'],
+  input[type='reset'],
+  .cursor-pointer,
+  [data-cursor='pointer'] {
     cursor:
       url('../assets/cursors/pen-hover.png') 2 2,
       pointer;
@@ -28,34 +44,52 @@
 
   a:active,
   button:active,
-  [role='button']:active {
+  [role='button']:active,
+  [role='tab']:active,
+  [role='menuitem']:active,
+  summary:active,
+  label[for]:active,
+  .cursor-pointer:active,
+  [data-cursor='pointer']:active {
     cursor:
       url('../assets/cursors/pen-active.png') 2 2,
       pointer;
   }
 
+  /* Text entry and editing keep the native caret */
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not(
       [type='submit']
-    ):not([type='button']),
+    ):not([type='button']):not([type='reset']):not([type='color']),
   textarea,
   [contenteditable='true'],
-  .ProseMirror {
+  [contenteditable='plaintext-only'],
+  .ProseMirror,
+  .tiptap {
     cursor: text;
   }
 
-  input[type='checkbox'],
-  input[type='radio'],
-  input[type='range'],
-  input[type='file'],
-  input[type='submit'],
-  input[type='button'] {
-    cursor:
-      url('../assets/cursors/pen-hover.png') 2 2,
-      pointer;
+  /* Dragging and resizing keep native affordances */
+  [draggable='true'],
+  [data-cursor='grab'] {
+    cursor: grab;
+  }
+
+  [draggable='true']:active,
+  [data-cursor='grab']:active {
+    cursor: grabbing;
+  }
+
+  [data-resize-handle],
+  [data-resize-handle]:hover,
+  .react-resizable-handle,
+  .react-resizable-handle:hover,
+  [data-cursor='resize'] {
+    cursor: default;
   }
 
   :disabled,
-  [aria-disabled='true'] {
+  [aria-disabled='true'],
+  [data-cursor='disabled'] {
     cursor: not-allowed;
   }
 }

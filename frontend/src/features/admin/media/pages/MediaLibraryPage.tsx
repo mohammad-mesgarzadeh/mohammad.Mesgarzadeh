@@ -1,3 +1,4 @@
+import '@/features/admin/adminI18n'
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Check, Copy, Image as ImageIcon, RefreshCw, Search, Upload, X } from 'lucide-react'

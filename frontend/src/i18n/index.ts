@@ -24,8 +24,6 @@ import enValidation from './locales/en/validation'
 import faValidation from './locales/fa/validation'
 import enErrors from './locales/en/errors'
 import faErrors from './locales/fa/errors'
-import enAdmin from './locales/en/admin'
-import faAdmin from './locales/fa/admin'
 import { DEFAULT_LOCALE, FALLBACK_LOCALE, LOCALE_META, type Locale } from './config'
 
 export const publicNamespaces = [
@@ -41,7 +39,6 @@ export const publicNamespaces = [
   'notFound',
   'validation',
   'errors',
-  'admin',
 ] as const
 
 export const defaultNamespace = 'common'
@@ -62,7 +59,6 @@ if (!i18n.isInitialized) {
         notFound: enNotFound,
         validation: enValidation,
         errors: enErrors,
-        admin: enAdmin,
       },
       fa: {
         common: faCommon,
@@ -77,7 +73,6 @@ if (!i18n.isInitialized) {
         notFound: faNotFound,
         validation: faValidation,
         errors: faErrors,
-        admin: faAdmin,
       },
     },
     lng: DEFAULT_LOCALE,

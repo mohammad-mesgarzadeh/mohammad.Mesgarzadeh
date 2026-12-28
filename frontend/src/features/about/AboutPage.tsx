@@ -73,7 +73,7 @@ export function AboutPage() {
                 <em className="font-light italic text-accent">{t('about:profileTitleEmphasis')}</em>
               </h2>
               <div className="mt-6 space-y-4 text-base leading-relaxed text-ink-soft">
-                <p>{profile.shortBio}</p>
+                <p className="drop-cap text-[1.05rem] leading-[1.8]">{profile.shortBio}</p>
                 {profile.biography ? <p>{profile.biography}</p> : null}
                 <p>{t('about:profileParagraph')}</p>
               </div>

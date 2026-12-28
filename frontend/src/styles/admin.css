@@ -1,0 +1,205 @@
+/*
+ * Administration workspace: a dense, calm "control ledger" that shares the
+ * public site's paper, ink, hairlines and signal accents without turning
+ * dashboards into landing pages.
+ */
+
+.admin-shell {
+  --admin-panel-shadow: 0 24px 60px -46px rgb(0 0 0 / 0.5);
+}
+
+.admin-shell .rounded-xl,
+.admin-shell .rounded-2xl,
+.admin-shell .rounded-lg,
+.admin-shell .rounded-md {
+  border-radius: var(--radius);
+}
+
+.admin-shell h1,
+.admin-shell h2,
+.admin-shell h3 {
+  letter-spacing: -0.02em;
+}
+
+/* Surfaces that use Tailwind border utilities read as crisp ledger sheets */
+.admin-shell .bg-surface {
+  box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.admin-shell table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-shell thead {
+  background: color-mix(in srgb, var(--paper-deep) 70%, transparent);
+}
+
+.admin-shell thead th {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.admin-shell tbody tr {
+  transition: background-color 160ms var(--ease-out-quint);
+}
+
+.admin-shell tbody tr:hover {
+  background: color-mix(in srgb, var(--paper-deep) 55%, transparent);
+}
+
+.admin-shell tbody td {
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+/* Form controls share one focus language across every CMS screen */
+.admin-shell
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+.admin-shell textarea,
+.admin-shell select {
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition:
+    border-color 160ms var(--ease-out-quint),
+    box-shadow 160ms var(--ease-out-quint),
+    background-color 160ms var(--ease-out-quint);
+}
+
+.admin-shell
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus,
+.admin-shell textarea:focus,
+.admin-shell select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+  outline: none;
+}
+
+.admin-shell input::placeholder,
+.admin-shell textarea::placeholder {
+  color: color-mix(in srgb, var(--muted) 75%, transparent);
+}
+
+.admin-shell button,
+.admin-shell a {
+  transition-timing-function: var(--ease-out-quint);
+}
+
+.admin-shell button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Dialogs and drawers */
+.admin-shell [role='dialog'] {
+  border-radius: var(--radius);
+  border-color: var(--line);
+  box-shadow: 0 40px 90px -50px rgb(0 0 0 / 0.65);
+}
+
+/* Scrollbars stay quiet and technical */
+.admin-shell * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.admin-shell *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.admin-shell *::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border: 3px solid var(--paper);
+  border-radius: 99px;
+}
+
+/* Sidebar navigation ledger */
+.admin-nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--cream) 66%, transparent);
+  border: 1px solid transparent;
+  transition:
+    color 180ms var(--ease-out-quint),
+    background-color 180ms var(--ease-out-quint),
+    border-color 180ms var(--ease-out-quint);
+}
+
+.admin-nav-link:hover {
+  color: var(--cream);
+  background: color-mix(in srgb, var(--cream) 6%, transparent);
+}
+
+.admin-nav-link[aria-current='page'] {
+  color: var(--cream);
+  background: color-mix(in srgb, var(--cream) 10%, transparent);
+  border-color: color-mix(in srgb, var(--cream) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent-bright);
+}
+
+[dir='rtl'] .admin-nav-link[aria-current='page'] {
+  box-shadow: inset -3px 0 0 var(--accent-bright);
+}
+
+.admin-nav-link[aria-current='page'] .admin-nav-index {
+  color: var(--accent-bright);
+}
+
+.admin-nav-index {
+  margin-inline-start: auto;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: color-mix(in srgb, var(--cream) 32%, transparent);
+}
+
+/* Stat cards */
+.admin-shell .stat-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.admin-shell .stat-card::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 360ms var(--ease-out-expo);
+}
+
+.admin-shell .stat-card:hover::after {
+  transform: scaleY(1);
+}
+
+.admin-shell .admin-card-header {
+  background: color-mix(in srgb, var(--paper-deep) 55%, transparent);
+}
+
+/* Login split panel */
+.admin-login-grid {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--deep-ink) 7%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--deep-ink) 7%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 48px 48px;
+}

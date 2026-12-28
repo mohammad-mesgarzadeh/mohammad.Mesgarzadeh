@@ -1,24 +1,14 @@
-import { Fragment, type ReactNode } from 'react'
-import { common, createLowlight } from 'lowlight'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { highlightCode, type HastNode } from './highlight'
 import { resolveAssetUrl } from './contentSource'
 import { headingId } from './headings'
 import type { BlogContent, TiptapMark, TiptapNode } from './types'
-
-const lowlight = createLowlight(common)
 
 function textOfNode(node: TiptapNode): string {
   if (node.type === 'text' && typeof node.text === 'string') {
     return node.text
   }
   return (node.content ?? []).map((child) => textOfNode(child)).join('')
-}
-
-interface HastNode {
-  type: string
-  value?: string
-  tagName?: string
-  properties?: Record<string, unknown>
-  children?: HastNode[]
 }
 
 function renderHast(nodes: HastNode[] | undefined): ReactNode {
@@ -54,15 +44,25 @@ function renderHast(nodes: HastNode[] | undefined): ReactNode {
 }
 
 function CodeBlock({ code, language }: { code: string; language: string | null }) {
-  let content: ReactNode = code
-  if (language && lowlight.registered(language)) {
-    try {
-      const tree = lowlight.highlight(language, code) as unknown as HastNode
-      content = renderHast(tree.children)
-    } catch {
-      content = code
+  const [tree, setTree] = useState<HastNode | null>(null)
+
+  useEffect(() => {
+    let active = true
+    setTree(null)
+    if (!language) {
+      return
     }
-  }
+    void highlightCode(code, language).then((result) => {
+      if (active && result) {
+        setTree(result)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [code, language])
+
+  const content: ReactNode = tree ? renderHast(tree.children) : code
   return (
     <div className="article-code">
       {language ? (

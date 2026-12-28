@@ -1,5 +1,9 @@
 export default {
   skipToContent: 'Skip to content',
+  pageLoadErrorTitle: "This page didn't load",
+  pageLoadErrorDescription:
+    'A script or network request was interrupted while loading this section. Check your connection and try again.',
+  pageLoadRetry: 'Reload page',
   loadingPage: 'Loading page…',
   loadingAdmin: 'Loading administration…',
   siteNavigation: 'Site navigation',

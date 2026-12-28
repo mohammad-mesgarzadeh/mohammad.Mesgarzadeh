@@ -344,11 +344,11 @@ function ContactForm({
   const submitDisabled = isApiMode && isSubmitting
 
   return (
-    <div className="tick-frame relative border border-line bg-surface p-6 shadow-[0_20px_50px_-42px_rgb(0_0_0/0.45)] sm:p-8">
+    <div className="tick-frame relative border border-ink/40 bg-surface p-6 shadow-[0_20px_50px_-42px_rgb(0_0_0/0.45)] sm:p-8">
       <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
         {t('formEyebrow')}
       </p>
-      <h2 className="mt-4 font-display text-2xl font-semibold leading-[1.05] tracking-[-0.02em] text-ink sm:text-3xl">
+      <h2 className="mt-4 font-display text-2xl font-semibold leading-[1.02] tracking-[-0.03em] text-ink sm:text-4xl">
         {t('formTitle')}
       </h2>
       <p className="mt-3 text-sm leading-relaxed text-ink-soft">

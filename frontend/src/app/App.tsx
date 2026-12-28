@@ -1,42 +1,28 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { BrowserRouter, Outlet, Route, Routes, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ThemeProvider } from '@/app/providers'
 import { ScrollToTop } from '@/app/ScrollToTop'
+import { ScrollProgress } from '@/components/motion/ScrollProgress'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
+import { AdminShellSkeleton, PageSkeleton } from '@/components/layout/LoadingSkeletons'
+import { RouteErrorBoundary } from '@/components/layout/RouteErrorBoundary'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
-const AdminRoutes = lazy(() =>
-  import('@/features/admin/AdminRoutes').then((module) => ({ default: module.AdminRoutes })),
-)
-const AboutPage = lazy(() =>
-  import('@/features/about/AboutPage').then((module) => ({ default: module.AboutPage })),
-)
-const BlogDetailPage = lazy(() =>
-  import('@/features/blog/BlogDetailPage').then((module) => ({ default: module.BlogDetailPage })),
-)
-const BlogPage = lazy(() =>
-  import('@/features/blog/BlogPage').then((module) => ({ default: module.BlogPage })),
-)
-const ContactPage = lazy(() =>
-  import('@/features/contact/ContactPage').then((module) => ({ default: module.ContactPage })),
-)
-const NotFoundPage = lazy(() =>
-  import('@/features/not-found/NotFoundPage').then((module) => ({ default: module.NotFoundPage })),
-)
-const ProjectDetailPage = lazy(() =>
-  import('@/features/projects/ProjectDetailPage').then((module) => ({
-    default: module.ProjectDetailPage,
-  })),
-)
-const ProjectsPage = lazy(() =>
-  import('@/features/projects/ProjectsPage').then((module) => ({ default: module.ProjectsPage })),
-)
-const ServicesPage = lazy(() =>
-  import('@/features/services/ServicesPage').then((module) => ({ default: module.ServicesPage })),
-)
+import { lazyWithRetry } from '@/lib/lazyWithRetry'
+import { publicRouteLoaders } from '@/lib/routeModules'
 import { HomePage } from '@/features/home/HomePage'
 import { PortfolioContentProvider } from '@/features/portfolio/PortfolioContentProvider'
+
+const AdminRoutes = lazyWithRetry(publicRouteLoaders.admin, 'admin-routes')
+const AboutPage = lazyWithRetry(publicRouteLoaders.about, 'about')
+const BlogDetailPage = lazyWithRetry(publicRouteLoaders.blogDetail, 'blog-detail')
+const BlogPage = lazyWithRetry(publicRouteLoaders.blog, 'blog')
+const ContactPage = lazyWithRetry(publicRouteLoaders.contact, 'contact')
+const NotFoundPage = lazyWithRetry(publicRouteLoaders.notFound, 'not-found')
+const ProjectDetailPage = lazyWithRetry(publicRouteLoaders.projectDetail, 'project-detail')
+const ProjectsPage = lazyWithRetry(publicRouteLoaders.projects, 'projects')
+const ServicesPage = lazyWithRetry(publicRouteLoaders.services, 'services')
 
 function getRouterBasename(): string | undefined {
   const base = import.meta.env.BASE_URL
@@ -65,7 +51,6 @@ function SkipLink() {
 }
 
 function PublicLayout() {
-  const { t } = useTranslation('common')
   const location = useLocation()
   const hasMountedRef = useRef(false)
 
@@ -76,20 +61,17 @@ function PublicLayout() {
   return (
     <PortfolioContentProvider>
       <div id="top" className="flex min-h-screen flex-col bg-paper text-ink">
+        <ScrollProgress />
         <SkipLink />
         <SiteHeader />
         <main id="main" tabIndex={-1} className="min-h-screen flex-1 focus:outline-none">
-          <Suspense
-            fallback={
-              <div role="status" className="px-6 py-20 text-center text-sm text-muted">
-                {t('loadingPage')}
-              </div>
-            }
-          >
-            <div key={location.pathname} className={hasMountedRef.current ? 'page-enter' : ''}>
-              <Outlet />
-            </div>
-          </Suspense>
+          <div key={location.pathname} className={hasMountedRef.current ? 'page-enter' : ''}>
+            <RouteErrorBoundary scope="public">
+              <Suspense fallback={<PageSkeleton />}>
+                <Outlet />
+              </Suspense>
+            </RouteErrorBoundary>
+          </div>
         </main>
         <SiteFooter />
       </div>
@@ -98,7 +80,6 @@ function PublicLayout() {
 }
 
 export default function App() {
-  const { t } = useTranslation('common')
   return (
     <ThemeProvider>
       <BrowserRouter basename={getRouterBasename()}>
@@ -108,18 +89,11 @@ export default function App() {
             <Route
               path="/admin/*"
               element={
-                <Suspense
-                  fallback={
-                    <div
-                      role="status"
-                      className="grid min-h-screen place-items-center bg-paper text-sm text-muted"
-                    >
-                      {t('loadingAdmin')}
-                    </div>
-                  }
-                >
-                  <AdminRoutes />
-                </Suspense>
+                <RouteErrorBoundary scope="admin">
+                  <Suspense fallback={<AdminShellSkeleton />}>
+                    <AdminRoutes />
+                  </Suspense>
+                </RouteErrorBoundary>
               }
             />
             <Route path="/fa" element={<PublicLayout />}>

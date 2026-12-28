@@ -1,3 +1,4 @@
+import '@/features/admin/adminI18n'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'

@@ -8,35 +8,43 @@
 :root {
   color-scheme: light;
 
+  /* Motion system: one easing language across the site */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 180ms;
+  --dur-mid: 420ms;
+  --dur-slow: 760ms;
+
   /* Fixed brand colours */
-  --night: #10151b;
-  --night-soft: #18212b;
-  --cream: #f3eee3;
-  --cream-deep: #e8e0d0;
+  --night: #0d1218;
+  --night-soft: #161f29;
+  --cream: #f4efe5;
+  --cream-deep: #e7dfcf;
 
   /* Theme-aware surfaces */
-  --paper: #f2eee4;
-  --paper-deep: #e8e2d4;
-  --surface: #fbf9f4;
-  --ink: #12140f;
-  --ink-soft: #3f4339;
-  --muted: #575c50;
-  --line: #d3cbb8;
-  --line-strong: #ada389;
+  --paper: #f4efe5;
+  --paper-deep: #ebe4d6;
+  --surface: #fcf9f3;
+  --ink: #11130f;
+  --ink-soft: #3c4037;
+  --muted: #5a5e53;
+  --line: #d6cdb9;
+  --line-strong: #a99f86;
 
   /* Logo tiles stay light in both themes so coloured brand marks remain legible */
   --logo-tile: #fbf8f1;
 
   /* Accents */
-  --accent: #a5350f;
-  --accent-bright: #df582b;
-  --accent-soft: #f2d7cb;
+  --accent: #b23810;
+  --accent-bright: #e2592c;
+  --accent-soft: #f3d9cc;
   --accent-ink: #fff8f2;
-  --forest: #17352b;
+  --forest: #14392d;
   --forest-ink: #eef3e8;
-  --gold: #cf9b34;
+  --gold: #c8962f;
   --coral: #e57a57;
-  --navy: #1e3a5f;
+  --navy: #1c3859;
 
   /* Blueprint / dark-console surfaces */
   --blueprint: #27476b;
@@ -65,7 +73,7 @@
   --border: var(--line);
   --input: var(--line);
   --ring: var(--accent);
-  --radius: 0.25rem;
+  --radius: 0.125rem;
 
   --font-size: 16px;
   --font-weight-normal: 400;
@@ -75,14 +83,14 @@
 .dark {
   color-scheme: dark;
 
-  --paper: #0c1117;
-  --paper-deep: #111922;
-  --surface: #141d27;
-  --ink: #eef2f1;
-  --ink-soft: #ccd4d3;
-  --muted: #96a2a0;
-  --line: #23303c;
-  --line-strong: #3b4a59;
+  --paper: #0a0f15;
+  --paper-deep: #0f171f;
+  --surface: #131c26;
+  --ink: #f1f4f2;
+  --ink-soft: #cbd3d2;
+  --muted: #939f9f;
+  --line: #22303d;
+  --line-strong: #3d4d5c;
 
   --logo-tile: #f3eee3;
 

@@ -50,7 +50,7 @@ export function TextLink({
   ...rest
 }: TextLinkProps) {
   const classes = cn(
-    'group inline-flex items-center gap-1.5 text-sm font-semibold underline decoration-1 underline-offset-4 transition-colors duration-200',
+    'link-sweep group inline-flex items-center gap-1.5 text-sm font-semibold transition-colors duration-200',
     toneClasses[tone],
     className,
   )

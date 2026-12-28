@@ -1,5 +1,9 @@
 export default {
   skipToContent: 'رفتن به محتوا',
+  pageLoadErrorTitle: 'بارگذاری این صفحه ممکن نشد',
+  pageLoadErrorDescription:
+    'یک درخواست شبکه یا اسکریپت هنگام بارگذاری این بخش قطع شد. اتصال خود را بررسی کنید و دوباره تلاش کنید.',
+  pageLoadRetry: 'بارگذاری مجدد صفحه',
   loadingPage: 'در حال بارگذاری صفحه…',
   loadingAdmin: 'در حال بارگذاری مدیریت…',
   siteNavigation: 'ناوبری سایت',

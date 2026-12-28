@@ -1,3 +1,4 @@
+import '@/features/admin/adminI18n'
 import { useEffect, useRef, useState } from 'react'
 import { Outlet } from 'react-router'
 import { Toaster } from 'sonner'

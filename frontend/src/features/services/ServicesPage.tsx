@@ -75,7 +75,7 @@ export function ServicesPage() {
                   >
                     <div className="lg:col-span-5">
                       <SectionLabel index={service.number}>{t('serviceLabel')}</SectionLabel>
-                      <h2 className="mt-5 font-display text-3xl font-semibold leading-[1.02] tracking-[-0.025em] text-ink transition-colors duration-200 group-hover:text-accent sm:text-4xl">
+                      <h2 className="mt-5 font-display text-3xl font-semibold leading-[1.0] tracking-[-0.03em] text-ink transition-colors duration-200 group-hover:text-accent sm:text-[2.6rem]">
                         {service.title}
                       </h2>
                       <p className="mt-4 text-base leading-relaxed text-ink-soft">
@@ -120,7 +120,7 @@ export function ServicesPage() {
                             <li key={slug}>
                               <Link
                                 to={to(`/projects/${project.slug}`)}
-                                className="tick-frame group/link block border border-line bg-surface p-3.5 transition-colors hover:border-ink/50"
+                                className="tick-frame group/link block border border-line bg-surface p-3.5 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-ink/55"
                               >
                                 <span className="block font-display text-base font-semibold leading-snug text-ink transition-colors group-hover/link:text-accent">
                                   {project.title}

@@ -25,7 +25,7 @@ export function FeaturedWork() {
             <SectionLabel index="03">{t('home:workEyebrow')}</SectionLabel>
             <h2
               id="work-heading"
-              className="mt-5 font-display text-4xl font-semibold leading-[0.96] tracking-[-0.03em] text-ink sm:text-5xl lg:text-6xl"
+              className="mt-5 font-display text-4xl font-semibold leading-[0.94] tracking-[-0.035em] text-ink sm:text-5xl lg:text-6xl"
             >
               {t('home:workTitle')}{' '}
               <em className="font-light italic text-accent">{t('home:workTitleEmphasis')}</em>{' '}
@@ -62,9 +62,9 @@ export function FeaturedWork() {
 
         {!loading && !error ? (
           featured.length > 0 ? (
-            <div className="mt-14 space-y-20 sm:mt-16 sm:space-y-24">
+            <div className="mt-16 space-y-20 sm:mt-20 sm:space-y-28">
               {featured.map((project, index) => (
-                <Reveal key={project.slug}>
+                <Reveal key={project.slug} delay={0.04}>
                   <ProjectFeatureCard project={project} index={index} />
                 </Reveal>
               ))}

@@ -5,6 +5,10 @@ export default {
   workspace: 'فضای کار',
   session: 'نشست',
   logout: 'خروج',
+  groupContent: 'محتوا',
+  groupPortfolio: 'نمونه‌کار',
+  groupSystem: 'سیستم',
+  viewWebsite: 'مشاهده وب‌سایت',
   nav: {
     dashboard: 'نمای کلی',
     messages: 'پیام‌های تماس',

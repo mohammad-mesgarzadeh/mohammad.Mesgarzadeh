@@ -62,5 +62,27 @@ export default {
   aboutLocation: 'موقعیت',
   aboutFindMe: 'من را آنلاین پیدا کنید',
   aboutProjects: 'پروژه‌ها',
+  atlasMeta: 'شکل ۰۱ — اطلس سیستم',
+  atlasTitle: 'اطلس سیستم — نمای تعاملی',
+  atlasHint: 'برای دنبال‌کردن نقش هر بخش، روی گره‌ها بایستید، فوکوس کنید یا بزنید.',
+  atlasReadout: 'جزئیات',
+  atlasCaption: 'رابط، سیستم، داده و تحویل در قالب محصولی یکپارچه.',
+  atlasPath: '~/portfolio/system-atlas',
+  atlasNode1: 'رابط کاربری',
+  atlasNode1Tech: 'React · TypeScript · Tailwind',
+  atlasNode1Desc:
+    'معماری کامپوننت، توکن‌های طراحی و الگوهای تعامل دسترس‌پذیر که رابط‌هایی پایدار می‌سازند.',
+  atlasNode2: 'سیستم طراحی',
+  atlasNode2Tech: 'توکن‌ها · دسترس‌پذیری · واکنش‌گرا',
+  atlasNode2Desc:
+    'زبانی مشترک از تایپوگرافی، رنگ، فاصله‌گذاری و حالت‌ها تا همه صفحه‌ها منسجم و آگاهانه دیده شوند.',
+  atlasNode3: 'API و داده',
+  atlasNode3Tech: 'PHP 8 · REST · MySQL',
+  atlasNode3Desc:
+    'قراردادهای محتوایی اعتبارسنجی‌شده و نقطه‌های پایانی JSON که رابط، پنل مدیریت و پایگاه داده را هم‌گام نگه می‌دارند.',
+  atlasNode4: 'تحویل',
+  atlasNode4Tech: 'Vite · Docker · CI',
+  atlasNode4Desc:
+    'بیلدهای ترکیب‌پذیر، محیط‌های محلی کانتینری و خط لوله خروجی ایستا برای انتشار قابل پیش‌بینی.',
   loadingExperience: 'در حال بارگذاری سوابق…',
 }

@@ -27,8 +27,17 @@ export function SiteFooter() {
 
   return (
     <footer className="relative overflow-hidden bg-night text-cream">
-      <div aria-hidden className="blueprint-grid pointer-events-none absolute inset-0 opacity-70" />
-      <div aria-hidden className="absolute inset-x-0 top-0 h-px bg-accent-bright/50" />
+      <div aria-hidden className="blueprint-grid pointer-events-none absolute inset-0 opacity-60" />
+      <div aria-hidden className="absolute inset-x-0 top-0 h-px bg-accent-bright/60" />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute start-5 top-8 h-5 w-5 border-s-2 border-t-2 border-gold/40"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute end-5 top-8 h-5 w-5 border-e-2 border-t-2 border-gold/40"
+      />
+
       <Container className="relative pt-16 sm:pt-20">
         <div className="grid gap-12 border-b border-cream/12 pb-14 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-5">
@@ -46,18 +55,23 @@ export function SiteFooter() {
                     href={url}
                     aria-label={isExternal ? t('navigation:openInNewTab', { label }) : label}
                     {...(isExternal ? { target: '_blank', rel: 'noreferrer noopener' } : {})}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-cream/20 text-cream transition-colors hover:border-gold hover:bg-gold hover:text-night"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-cream/20 text-cream transition-[color,background-color,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-gold hover:bg-gold hover:text-night"
                   >
                     <Icon aria-hidden className="size-[18px]" strokeWidth={1.8} />
                   </a>
                 )
               })}
             </div>
+            <p className="mt-7 inline-flex items-center gap-2 border border-cream/15 px-3 py-1.5 font-mono text-[9.5px] uppercase tracking-[0.16em] text-cream/60">
+              <span aria-hidden className="h-1.5 w-1.5 bg-gold" />
+              {profile.location || '—'}
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
             <div>
-              <h2 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.18em] text-cream/60">
+              <h2 className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-cream/55">
+                <span aria-hidden className="h-px w-4 bg-gold/70" />
                 {t('navigation:explore')}
               </h2>
               <ul className="mt-4 space-y-2.5">
@@ -65,7 +79,7 @@ export function SiteFooter() {
                   <li key={item.to}>
                     <Link
                       to={to(item.to)}
-                      className="text-sm text-cream/80 transition-colors hover:text-gold"
+                      className="link-sweep text-sm text-cream/80 transition-colors hover:text-gold"
                     >
                       {t(item.key)}
                     </Link>
@@ -76,7 +90,7 @@ export function SiteFooter() {
                     {item.url.startsWith('/') ? (
                       <Link
                         to={to(item.url)}
-                        className="text-sm text-cream/80 transition-colors hover:text-gold"
+                        className="link-sweep text-sm text-cream/80 transition-colors hover:text-gold"
                       >
                         {item.label}
                       </Link>
@@ -86,7 +100,7 @@ export function SiteFooter() {
                         {...(item.url.startsWith('http')
                           ? { target: '_blank', rel: 'noreferrer noopener' }
                           : {})}
-                        className="text-sm text-cream/80 transition-colors hover:text-gold"
+                        className="link-sweep text-sm text-cream/80 transition-colors hover:text-gold"
                       >
                         {item.label}
                       </a>
@@ -97,7 +111,8 @@ export function SiteFooter() {
             </div>
 
             <div>
-              <h2 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.18em] text-cream/60">
+              <h2 className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-cream/55">
+                <span aria-hidden className="h-px w-4 bg-gold/70" />
                 {t('navigation:servicesColumn')}
               </h2>
               <ul className="mt-4 space-y-2.5">
@@ -105,7 +120,7 @@ export function SiteFooter() {
                   <li key={service.id}>
                     <Link
                       to={`${to('/services')}#${service.id}`}
-                      className="text-sm text-cream/80 transition-colors hover:text-gold"
+                      className="link-sweep text-sm text-cream/80 transition-colors hover:text-gold"
                     >
                       {service.title}
                     </Link>
@@ -115,7 +130,8 @@ export function SiteFooter() {
             </div>
 
             <div className="col-span-2 sm:col-span-1">
-              <h2 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.18em] text-cream/60">
+              <h2 className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-cream/55">
+                <span aria-hidden className="h-px w-4 bg-gold/70" />
                 {t('navigation:connect')}
               </h2>
               <ul className="mt-4 space-y-2.5">
@@ -126,7 +142,7 @@ export function SiteFooter() {
                       {...(link.url.startsWith('http')
                         ? { target: '_blank', rel: 'noreferrer noopener' }
                         : {})}
-                      className="inline-flex items-center gap-1.5 break-all text-sm text-cream/80 transition-colors hover:text-gold"
+                      className="link-sweep inline-flex items-center gap-1.5 break-all text-sm text-cream/80 transition-colors hover:text-gold"
                     >
                       {link.platform === 'email' && contactEmail ? contactEmail : link.label}
                       {link.url.startsWith('http') ? (
@@ -144,7 +160,7 @@ export function SiteFooter() {
                       href={profile.resumeUrl}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="inline-flex items-center gap-1.5 text-sm text-cream/80 transition-colors hover:text-gold"
+                      className="link-sweep inline-flex items-center gap-1.5 text-sm text-cream/80 transition-colors hover:text-gold"
                     >
                       {t('common:resume')}
                       <Download aria-hidden className="size-3.5" />
@@ -163,10 +179,10 @@ export function SiteFooter() {
               t('common:allRightsReserved', { year, name: identity.websiteName })}
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <p className="font-mono uppercase tracking-[0.1em]">{t('common:builtWith')}</p>
+            <p className="font-mono uppercase tracking-[0.12em]">{t('common:builtWith')}</p>
             <a
               href="#top"
-              className="inline-flex items-center gap-1.5 font-mono uppercase tracking-[0.1em] text-cream/70 transition-colors hover:text-gold"
+              className="inline-flex items-center gap-1.5 font-mono uppercase tracking-[0.12em] text-cream/70 transition-colors hover:text-gold"
             >
               {t('common:backToTop')}
               <ArrowUp aria-hidden className="size-3.5" />

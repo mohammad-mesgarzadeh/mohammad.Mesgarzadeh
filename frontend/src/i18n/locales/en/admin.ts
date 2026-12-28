@@ -5,6 +5,10 @@ export default {
   workspace: 'Workspace',
   session: 'Session',
   logout: 'Logout',
+  groupContent: 'Content',
+  groupPortfolio: 'Portfolio',
+  groupSystem: 'System',
+  viewWebsite: 'View website',
   nav: {
     dashboard: 'Overview',
     messages: 'Contact Messages',

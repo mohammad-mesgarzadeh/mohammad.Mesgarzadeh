@@ -13,7 +13,11 @@ export function BlogCard({ post }: { post: BlogPostSummary }) {
   const published = formatBlogDate(post.publishedAt, locale)
 
   return (
-    <article className="group relative flex h-full flex-col border border-line bg-surface transition-colors hover:border-ink">
+    <article className="group relative flex h-full flex-col border border-line bg-surface transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-1 hover:border-ink/55 hover:shadow-[0_26px_50px_-36px_rgb(0_0_0/0.5)]">
+      <span
+        aria-hidden
+        className="absolute inset-x-0 top-0 z-10 h-0.5 origin-left scale-x-0 bg-accent transition-transform duration-500 group-hover:scale-x-100"
+      />
       <Link
         to={to(`/blog/${post.slug}`)}
         className="flex h-full flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -25,7 +29,7 @@ export function BlogCard({ post }: { post: BlogPostSummary }) {
               alt={post.title}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
             />
           </div>
         ) : null}
@@ -35,7 +39,7 @@ export function BlogCard({ post }: { post: BlogPostSummary }) {
             {post.isFeatured ? <span className="text-gold">{t('featured')}</span> : null}
             {published ? <span className="text-muted">{published}</span> : null}
           </div>
-          <h2 className="mt-3 font-display text-2xl font-semibold leading-[1.08] tracking-[-0.02em] text-ink">
+          <h2 className="mt-3 font-display text-2xl font-semibold leading-[1.06] tracking-[-0.025em] text-ink transition-colors duration-300 group-hover:text-accent">
             {post.title}
           </h2>
           {post.excerpt ? (
@@ -58,7 +62,7 @@ export function BlogCard({ post }: { post: BlogPostSummary }) {
               {post.tags.slice(0, 4).map((tag) => (
                 <li
                   key={tag.slug}
-                  className="rounded-full border border-line px-2 py-0.5 font-mono text-[10px] text-muted"
+                  className="rounded-[2px] border border-line bg-paper px-2 py-0.5 font-mono text-[10px] text-muted"
                 >
                   #{tag.name}
                 </li>

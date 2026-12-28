@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Languages, Save, Send } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { AdminApiError } from '@/features/admin/api/client'
 import { PRIMARY_BUTTON } from '@/features/admin/ui/AdminStates'
 import { cn } from '@/lib/cn'
-import { ArticleEditor } from '@/features/admin/blog/components/ArticleEditor'
 import { EMPTY_DOCUMENT } from '@/features/admin/blog/components/editorUtils'
+
+const ArticleEditor = lazy(() =>
+  import('@/features/admin/blog/components/ArticleEditor').then((module) => ({
+    default: module.ArticleEditor,
+  })),
+)
 import type { BlogContent } from '@/features/blog/types'
 import {
   getAdminTranslation,
@@ -360,10 +365,20 @@ export function TranslationPanel({
                 <div key={def.key}>
                   <p className="mb-2 text-sm font-semibold text-ink">{label}</p>
                   <div className="overflow-hidden rounded-[var(--radius)] border border-line">
-                    <ArticleEditor
-                      content={(value as BlogContent) ?? EMPTY_DOCUMENT}
-                      onChange={(content) => update(def.key, content)}
-                    />
+                    <Suspense
+                      fallback={
+                        <div className="space-y-3 p-4" role="status" aria-live="polite">
+                          <span className="sr-only">{t('common:loading')}</span>
+                          <div className="h-8 w-full animate-pulse border border-line bg-paper-deep" />
+                          <div className="h-24 w-full animate-pulse border border-line bg-paper-deep" />
+                        </div>
+                      }
+                    >
+                      <ArticleEditor
+                        content={(value as BlogContent) ?? EMPTY_DOCUMENT}
+                        onChange={(content) => update(def.key, content)}
+                      />
+                    </Suspense>
                   </div>
                   {error ? (
                     <p className="mt-1 text-xs font-medium text-destructive">{error}</p>

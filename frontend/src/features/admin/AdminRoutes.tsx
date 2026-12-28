@@ -1,69 +1,308 @@
+import type { ReactNode } from 'react'
+import { Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import './adminI18n'
 import { AdminAuthProvider } from './auth/AdminAuthProvider'
 import { RequireAdminAuth } from './auth/components/RequireAdminAuth'
-import { AdminLoginPage } from './auth/pages/AdminLoginPage'
-import { AdminCategoriesPage } from './blog/pages/AdminCategoriesPage'
-import { AdminPostFormPage } from './blog/pages/AdminPostFormPage'
-import { AdminPostPreviewPage } from './blog/pages/AdminPostPreviewPage'
-import { MediaDetailPage } from './media/pages/MediaDetailPage'
-import { MediaLibraryPage } from './media/pages/MediaLibraryPage'
-import { AdminExperienceFormPage } from './portfolio/pages/AdminExperienceFormPage'
-import { AdminExperiencePage } from './portfolio/pages/AdminExperiencePage'
-import { AdminProjectFormPage } from './portfolio/pages/AdminProjectFormPage'
-import { AdminProjectsPage } from './portfolio/pages/AdminProjectsPage'
-import { AdminServiceFormPage } from './portfolio/pages/AdminServiceFormPage'
-import { AdminServicesPage } from './portfolio/pages/AdminServicesPage'
-import { AdminSkillCategoriesPage } from './portfolio/pages/AdminSkillCategoriesPage'
-import { AdminSkillFormPage } from './portfolio/pages/AdminSkillFormPage'
-import { AdminSkillsPage } from './portfolio/pages/AdminSkillsPage'
-import { AdminAccountPage } from './site/pages/AdminAccountPage'
-import { AdminProfilePage } from './site/pages/AdminProfilePage'
-import { AdminSeoPage } from './site/pages/AdminSeoPage'
-import { AdminSettingsPage } from './site/pages/AdminSettingsPage'
-import { AdminPostsPage } from './blog/pages/AdminPostsPage'
-import { AdminTagsPage } from './blog/pages/AdminTagsPage'
-import { DashboardPage } from './dashboard/pages/DashboardPage'
-import { AdminNotFoundPage } from './layout/AdminNotFoundPage'
-import { MessageDetailPage } from './messages/pages/MessageDetailPage'
-import { MessagesPage } from './messages/pages/MessagesPage'
+import { AdminLoginSkeleton, AdminPageSkeleton } from '@/components/layout/LoadingSkeletons'
+import { RouteErrorBoundary } from '@/components/layout/RouteErrorBoundary'
+import { lazyWithRetry } from '@/lib/lazyWithRetry'
+import { adminPageLoaders } from '@/lib/routeModules'
+
+const AdminLoginPage = lazyWithRetry(adminPageLoaders.login, 'admin-login')
+const AdminCategoriesPage = lazyWithRetry(adminPageLoaders.categories, 'admin-categories')
+const AdminPostFormPage = lazyWithRetry(adminPageLoaders.postForm, 'admin-post-form')
+const AdminPostPreviewPage = lazyWithRetry(adminPageLoaders.postPreview, 'admin-post-preview')
+const MediaDetailPage = lazyWithRetry(adminPageLoaders.mediaDetail, 'admin-media-detail')
+const MediaLibraryPage = lazyWithRetry(adminPageLoaders.media, 'admin-media')
+const AdminExperienceFormPage = lazyWithRetry(
+  adminPageLoaders.experienceForm,
+  'admin-experience-form',
+)
+const AdminExperiencePage = lazyWithRetry(adminPageLoaders.experience, 'admin-experience')
+const AdminProjectFormPage = lazyWithRetry(adminPageLoaders.projectForm, 'admin-project-form')
+const AdminProjectsPage = lazyWithRetry(adminPageLoaders.projects, 'admin-projects')
+const AdminServiceFormPage = lazyWithRetry(adminPageLoaders.serviceForm, 'admin-service-form')
+const AdminServicesPage = lazyWithRetry(adminPageLoaders.services, 'admin-services')
+const AdminSkillCategoriesPage = lazyWithRetry(
+  adminPageLoaders.skillCategories,
+  'admin-skill-categories',
+)
+const AdminSkillFormPage = lazyWithRetry(adminPageLoaders.skillForm, 'admin-skill-form')
+const AdminSkillsPage = lazyWithRetry(adminPageLoaders.skills, 'admin-skills')
+const AdminAccountPage = lazyWithRetry(adminPageLoaders.account, 'admin-account')
+const AdminProfilePage = lazyWithRetry(adminPageLoaders.profile, 'admin-profile')
+const AdminSeoPage = lazyWithRetry(adminPageLoaders.seo, 'admin-seo')
+const AdminSettingsPage = lazyWithRetry(adminPageLoaders.settings, 'admin-settings')
+const AdminPostsPage = lazyWithRetry(adminPageLoaders.posts, 'admin-posts')
+const AdminTagsPage = lazyWithRetry(adminPageLoaders.tags, 'admin-tags')
+const DashboardPage = lazyWithRetry(adminPageLoaders.dashboard, 'admin-dashboard')
+const AdminNotFoundPage = lazyWithRetry(adminPageLoaders.notFound, 'admin-not-found')
+const MessageDetailPage = lazyWithRetry(adminPageLoaders.messageDetail, 'admin-message-detail')
+const MessagesPage = lazyWithRetry(adminPageLoaders.messages, 'admin-messages')
+
+function LazyRoute({
+  children,
+  variant = 'page',
+}: {
+  children: ReactNode
+  variant?: 'page' | 'login'
+}) {
+  return (
+    <RouteErrorBoundary scope="admin">
+      <Suspense fallback={variant === 'login' ? <AdminLoginSkeleton /> : <AdminPageSkeleton />}>
+        {children}
+      </Suspense>
+    </RouteErrorBoundary>
+  )
+}
 
 export function AdminRoutes() {
   return (
     <AdminAuthProvider>
       <Routes>
-        <Route path="login" element={<AdminLoginPage />} />
+        <Route
+          path="login"
+          element={
+            <LazyRoute variant="login">
+              <AdminLoginPage />
+            </LazyRoute>
+          }
+        />
         <Route element={<RequireAdminAuth />}>
           <Route index element={<Navigate to="dashboard" replace />} />
-          <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="messages" element={<MessagesPage />} />
-          <Route path="messages/:id" element={<MessageDetailPage />} />
-          <Route path="posts" element={<AdminPostsPage />} />
-          <Route path="posts/create" element={<AdminPostFormPage />} />
-          <Route path="posts/:id/edit" element={<AdminPostFormPage />} />
-          <Route path="posts/:id/preview" element={<AdminPostPreviewPage />} />
-          <Route path="categories" element={<AdminCategoriesPage />} />
-          <Route path="tags" element={<AdminTagsPage />} />
-          <Route path="media" element={<MediaLibraryPage />} />
-          <Route path="media/:id" element={<MediaDetailPage />} />
-          <Route path="projects" element={<AdminProjectsPage />} />
-          <Route path="projects/create" element={<AdminProjectFormPage />} />
-          <Route path="projects/:id/edit" element={<AdminProjectFormPage />} />
-          <Route path="services" element={<AdminServicesPage />} />
-          <Route path="services/create" element={<AdminServiceFormPage />} />
-          <Route path="services/:id/edit" element={<AdminServiceFormPage />} />
-          <Route path="skills" element={<AdminSkillsPage />} />
-          <Route path="skills/create" element={<AdminSkillFormPage />} />
-          <Route path="skills/:id/edit" element={<AdminSkillFormPage />} />
-          <Route path="skill-categories" element={<AdminSkillCategoriesPage />} />
-          <Route path="experience" element={<AdminExperiencePage />} />
-          <Route path="experience/create" element={<AdminExperienceFormPage />} />
-          <Route path="experience/:id/edit" element={<AdminExperienceFormPage />} />
-          <Route path="profile" element={<AdminProfilePage />} />
-          <Route path="settings" element={<AdminSettingsPage />} />
-          <Route path="settings/seo" element={<AdminSeoPage />} />
-          <Route path="account" element={<AdminAccountPage />} />
-          <Route path="*" element={<AdminNotFoundPage />} />
+          <Route
+            path="dashboard"
+            element={
+              <LazyRoute>
+                <DashboardPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="messages"
+            element={
+              <LazyRoute>
+                <MessagesPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="messages/:id"
+            element={
+              <LazyRoute>
+                <MessageDetailPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="posts"
+            element={
+              <LazyRoute>
+                <AdminPostsPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="posts/create"
+            element={
+              <LazyRoute>
+                <AdminPostFormPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="posts/:id/edit"
+            element={
+              <LazyRoute>
+                <AdminPostFormPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="posts/:id/preview"
+            element={
+              <LazyRoute>
+                <AdminPostPreviewPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="categories"
+            element={
+              <LazyRoute>
+                <AdminCategoriesPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="tags"
+            element={
+              <LazyRoute>
+                <AdminTagsPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="media"
+            element={
+              <LazyRoute>
+                <MediaLibraryPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="media/:id"
+            element={
+              <LazyRoute>
+                <MediaDetailPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="projects"
+            element={
+              <LazyRoute>
+                <AdminProjectsPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="projects/create"
+            element={
+              <LazyRoute>
+                <AdminProjectFormPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="projects/:id/edit"
+            element={
+              <LazyRoute>
+                <AdminProjectFormPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="services"
+            element={
+              <LazyRoute>
+                <AdminServicesPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="services/create"
+            element={
+              <LazyRoute>
+                <AdminServiceFormPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="services/:id/edit"
+            element={
+              <LazyRoute>
+                <AdminServiceFormPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="skills"
+            element={
+              <LazyRoute>
+                <AdminSkillsPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="skills/create"
+            element={
+              <LazyRoute>
+                <AdminSkillFormPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="skills/:id/edit"
+            element={
+              <LazyRoute>
+                <AdminSkillFormPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="skill-categories"
+            element={
+              <LazyRoute>
+                <AdminSkillCategoriesPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="experience"
+            element={
+              <LazyRoute>
+                <AdminExperiencePage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="experience/create"
+            element={
+              <LazyRoute>
+                <AdminExperienceFormPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="experience/:id/edit"
+            element={
+              <LazyRoute>
+                <AdminExperienceFormPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="profile"
+            element={
+              <LazyRoute>
+                <AdminProfilePage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="settings"
+            element={
+              <LazyRoute>
+                <AdminSettingsPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="settings/seo"
+            element={
+              <LazyRoute>
+                <AdminSeoPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="account"
+            element={
+              <LazyRoute>
+                <AdminAccountPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <LazyRoute>
+                <AdminNotFoundPage />
+              </LazyRoute>
+            }
+          />
         </Route>
       </Routes>
     </AdminAuthProvider>

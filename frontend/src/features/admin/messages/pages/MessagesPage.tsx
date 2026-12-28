@@ -1,3 +1,4 @@
+import '@/features/admin/adminI18n'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { Inbox, RefreshCw, Search, X } from 'lucide-react'

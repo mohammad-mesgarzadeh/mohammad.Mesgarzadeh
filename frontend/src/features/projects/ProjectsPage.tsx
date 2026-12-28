@@ -53,7 +53,7 @@ export function ProjectsPage() {
 
       <section className="border-b border-line py-14 sm:py-20">
         <Container>
-          <div className="flex flex-col gap-5 border-b border-line pb-8 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-5 border-b-2 border-ink/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p
                 id="project-filter-label"
@@ -132,11 +132,18 @@ export function ProjectsPage() {
           {!loading && !error ? (
             visibleProjects.length > 0 ? (
               <div className="mt-9 grid gap-6 md:grid-cols-2">
-                {visibleProjects.map((project, index) => (
-                  <Reveal key={project.slug} delay={Math.min(index * 0.05, 0.2)}>
-                    <ProjectCard project={project} index={index} />
-                  </Reveal>
-                ))}
+                {visibleProjects.map((project, index) => {
+                  const isFeature = index === 0 && activeFilter === 'all'
+                  return (
+                    <Reveal
+                      key={project.slug}
+                      delay={Math.min(index * 0.05, 0.2)}
+                      className={isFeature ? 'md:col-span-2' : undefined}
+                    >
+                      <ProjectCard project={project} index={index} featured={isFeature} />
+                    </Reveal>
+                  )
+                })}
               </div>
             ) : (
               <div className="mt-10 border border-dashed border-line-strong bg-surface p-8">
@@ -146,7 +153,7 @@ export function ProjectsPage() {
             )
           ) : null}
 
-          <div className="mt-16 flex flex-col gap-6 border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+          <div className="tick-frame mt-16 flex flex-col gap-6 border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
             <div>
               <h2 className="font-display text-2xl font-semibold tracking-[-0.015em] text-ink">
                 {t('ctaTitle')}

@@ -1,6 +1,7 @@
 import { ArrowRight, ArrowUpRight, Download, Github, Linkedin, Mail, MapPin } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ButtonLink } from '@/components/ui/ButtonLink'
+import { Magnetic } from '@/components/motion/Magnetic'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { usePageMeta } from '@/lib/seo'
 import { siteConfig } from '@/data/site'
@@ -25,7 +26,7 @@ export function NotFoundPage() {
               <span aria-hidden className="h-1 w-1 bg-accent" />
               {t('eyebrow')}
             </p>
-            <h1 className="mt-5 max-w-3xl font-display text-[clamp(2.8rem,7vw,5.8rem)] font-semibold leading-[0.93] tracking-[-0.04em] text-ink">
+            <h1 className="hero-enter mt-5 max-w-3xl font-display text-[clamp(2.8rem,7.4vw,6.2rem)] font-semibold leading-[0.9] tracking-[-0.045em] text-ink">
               {t('titleBefore')}{' '}
               <em className="font-light italic text-accent">{t('titleEmphasis')}</em>
             </h1>
@@ -33,12 +34,16 @@ export function NotFoundPage() {
               {t('description')}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink to={to('/')} size="lg" icon={ArrowRight}>
-                {t('backHome')}
-              </ButtonLink>
-              <ButtonLink to={to('/projects')} variant="outline" size="lg">
-                {t('browseProjects')}
-              </ButtonLink>
+              <Magnetic>
+                <ButtonLink to={to('/')} size="lg" icon={ArrowRight}>
+                  {t('backHome')}
+                </ButtonLink>
+              </Magnetic>
+              <Magnetic>
+                <ButtonLink to={to('/projects')} variant="outline" size="lg">
+                  {t('browseProjects')}
+                </ButtonLink>
+              </Magnetic>
             </div>
 
             <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-5 text-sm">

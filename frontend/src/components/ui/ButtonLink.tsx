@@ -74,7 +74,7 @@ export function ButtonLink({
   ...rest
 }: ButtonLinkProps) {
   const classes = cn(
-    'group inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius)] border font-semibold leading-none transition-[color,background-color,border-color,transform,box-shadow] duration-200 active:translate-y-px',
+    'group relative inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius)] border font-semibold leading-none transition-[color,background-color,border-color,transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0',
     variantClasses[variant],
     variant === 'ghost' ? '' : sizeClasses[size],
     className,

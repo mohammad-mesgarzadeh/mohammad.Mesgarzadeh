@@ -1,3 +1,4 @@
+import '@/features/admin/adminI18n'
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import {

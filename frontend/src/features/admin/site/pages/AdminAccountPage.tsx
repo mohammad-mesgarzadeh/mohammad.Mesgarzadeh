@@ -1,3 +1,4 @@
+import '@/features/admin/adminI18n'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Eye, EyeOff, KeyRound, LogOut, ShieldAlert } from 'lucide-react'
 import { usePageMeta } from '@/lib/seo'

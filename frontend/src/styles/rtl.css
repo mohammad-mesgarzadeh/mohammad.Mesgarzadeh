@@ -1,3 +1,11 @@
+[dir='rtl'] .link-sweep::after {
+  transform-origin: right;
+}
+
+[dir='rtl'] .rule-draw {
+  transform-origin: right;
+}
+
 [dir='rtl'] .footer-wordmark::before {
   content: 'محمد مسگرزاده';
   letter-spacing: 0;

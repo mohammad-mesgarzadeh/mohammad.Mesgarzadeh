@@ -1,3 +1,4 @@
+import '@/features/admin/adminI18n'
 import { usePageMeta } from '@/lib/seo'
 import { TaxonomyManager } from '../components/TaxonomyManager'
 

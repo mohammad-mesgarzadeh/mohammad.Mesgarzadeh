@@ -116,7 +116,7 @@ Frontend contact environment variables:
 | Variable              | Default  | Notes                                                                          |
 | --------------------- | -------- | ------------------------------------------------------------------------------ |
 | `VITE_CONTACT_MODE`   | `mailto` | Set to `api` to enable backend submission.                                     |
-| `VITE_API_BASE_URL`   | empty    | API origin, for example `http://localhost:8080`; trailing slashes are removed. |
+| `VITE_API_BASE_URL`   | empty    | API origin, for example `http://localhost:8082`; trailing slashes are removed. |
 | `VITE_API_TIMEOUT_MS` | `10000`  | Client timeout, clamped between `1000` and `60000` ms.                         |
 
 These are public build-time values. **Never put secrets, database credentials, or backend-only settings in `VITE_` variables.** `frontend/vite.config.ts` loads only `VITE_`-prefixed values, and Docker Compose passes database credentials only to the backend and MySQL services, never to the frontend.
@@ -134,11 +134,11 @@ API-mode behaviour:
 For local API development without Docker:
 
 ```bash
-# terminal 1: backend on Apache/PHP at http://localhost:8080 with CORS_ALLOWED_ORIGINS
+# terminal 1: backend on Apache/PHP at http://localhost:8082 with CORS_ALLOWED_ORIGINS
 # including http://localhost:4000 (see backend/.env.example)
 
 # terminal 2: frontend in API mode
-VITE_CONTACT_MODE=api VITE_API_BASE_URL=http://localhost:8080 npm --prefix frontend run dev
+VITE_CONTACT_MODE=api VITE_API_BASE_URL=http://localhost:8082 npm --prefix frontend run dev
 ```
 
 Restart the Vite dev server after changing contact environment variables. Restart is also required if you place `VITE_` variables in a local `.env` file.
@@ -159,8 +159,8 @@ Local URLs:
 | Service      | URL / port                         | Notes                                                               |
 | ------------ | ---------------------------------- | ------------------------------------------------------------------- |
 | Frontend     | <http://localhost:4000>            | Vite dev server with HMR, explicitly injected with API contact mode |
-| Backend API  | <http://localhost:8080>            | PHP 8.3 + Apache; document root is `backend/public`                 |
-| Health check | <http://localhost:8080/api/health> | Confirms the API and database connection are healthy                |
+| Backend API  | <http://localhost:8082>            | PHP 8.3 + Apache; document root is `backend/public`                 |
+| Health check | <http://localhost:8082/api/health> | Confirms the API and database connection are healthy                |
 | phpMyAdmin   | <http://localhost:8081>            | Connects to the internal `mysql` service                            |
 | MySQL        | internal `mysql:3306`              | Not published to the host; credentials come from `.env`             |
 
@@ -168,7 +168,7 @@ What happens on startup:
 
 - `mysql` initializes or reuses the persistent `mysql_data` volume and waits for its health check.
 - `backend` runs `php bin/migrate.php` and then starts Apache. Migrations are non-destructive and idempotent.
-- `frontend` runs `npm ci` during its frontend-context image build and starts Vite with `VITE_CONTACT_MODE=api` and `VITE_API_BASE_URL=${DOCKER_API_BASE_URL:-http://localhost:8080}`.
+- `frontend` runs `npm ci` during its frontend-context image build and starts Vite with `VITE_CONTACT_MODE=api` and `VITE_API_BASE_URL=http://localhost:${BACKEND_HOST_PORT:-8082}` (derived from `BACKEND_HOST_PORT`).
 - Source folders are bind-mounted for live editing. Host `node_modules` and `backend/vendor` are not mounted or overwritten.
 - Generated dependency folders and logs remain outside Git.
 
@@ -196,7 +196,7 @@ Root `.env` values used by Compose:
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`            | Placeholders for `bin/seed-admin.php` only; never frontend  |
 | `ADMIN_LOGIN_MAX_ATTEMPTS`, `ADMIN_LOGIN_WINDOW_SECONDS` | Admin login rate-limit settings                             |
 | `SESSION_IDLE_TIMEOUT`, `SESSION_ABSOLUTE_LIFETIME`      | Admin session timeout settings                              |
-| `DOCKER_API_BASE_URL`                                    | Browser-visible API URL passed to the frontend dev server   |
+| `BACKEND_HOST_PORT`                                      | Host port for the backend API (default 8082); change if reserved/occupied on the host. The frontend derives its browser-visible API URL from it |
 
 The credentials in `.env.example` are local-development placeholders only. Change them before any shared or public deployment. The root `.env` is for Compose and is gitignored; the backend reads `backend/.env` only when running outside Docker.
 
@@ -268,7 +268,7 @@ Backend environment variables (`backend/.env`, see `backend/.env.example`; Docke
 
 ## API reference
 
-Base URL in Docker: `http://localhost:8080`. All API responses are JSON with `Content-Type: application/json; charset=utf-8`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and an `X-Request-Id` header.
+Base URL in Docker: `http://localhost:8082`. All API responses are JSON with `Content-Type: application/json; charset=utf-8`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and an `X-Request-Id` header.
 
 Success envelope:
 
@@ -519,7 +519,7 @@ Phase 3 reviewed the Phase 0–2 repository and added targeted hardening plus ru
 | Composer                    | `composer validate --strict`, `composer audit --locked`, optimized autoload dump | Passed; no advisories                                                                                                                                                        |
 | Frontend static checks      | `npm --prefix frontend run lint`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run format:check`                      | Passed                                                                                                                                                                       |
 | Frontend unit tests         | `npm --prefix frontend test`                                                                       | 21 tests passed                                                                                                                                                              |
-| Frontend builds             | `npm --prefix frontend run build` (Pages base) and `npm --prefix frontend run build:root` (root base)                | Passed; expected base paths, no default `localhost:8080` URL, `frontend/public/404.html` copied intact                                                                                |
+| Frontend builds             | `npm --prefix frontend run build` (Pages base) and `npm --prefix frontend run build:root` (root base)                | Passed; expected base paths, no default `localhost:8082` URL, `frontend/public/404.html` copied intact                                                                                |
 | Frontend browser regression | Chromium against the Pages build preview                                         | Routes, project details/filters, blog empty state, contact mailto validation, mobile menu, light/dark themes, responsive overflow, keyboard skip link, and axe checks passed |
 | HTTP API smoke tests        | PHP built-in server with SQLite (not Apache/MySQL)                               | 565 checks passed: health, contact persistence, validation/400/403/404/405/413/422/429/500/503 responses, CORS, honeypot, rate-limit `Retry-After`, and log redaction        |
 | Compose configuration       | `docker compose --env-file .env.example config --quiet`                          | Valid; services, ports, healthchecks, mounts, and environment separation inspected statically                                                                                |
@@ -558,7 +558,7 @@ Reproduce these checks on a Docker-enabled machine:
 docker compose up -d --build
 docker compose ps
 docker compose logs --tail=100 mysql backend frontend
-curl -i http://localhost:8080/api/health
+curl -i http://localhost:8082/api/health
 ```
 
 Run the migration command a second time to confirm idempotence, then inspect the actual MySQL schema:
@@ -572,15 +572,15 @@ docker compose exec mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYS
 API smoke-test examples against the Docker backend:
 
 ```bash
-curl -i http://localhost:8080/api/health
+curl -i http://localhost:8082/api/health
 
-curl -i -X POST http://localhost:8080/api/contact \
+curl -i -X POST http://localhost:8082/api/contact \
   -H 'Content-Type: application/json' \
   -H 'Origin: http://localhost:4000' \
   --data '{"name":"Runtime Check","email":"runtime-check@example.test","subject":"Phase 3 runtime check","service":"website-development","budget":"","message":"This is a Phase 3 runtime verification inquiry."}'
 
 # Malformed request should return safe JSON, not a stack trace:
-curl -i -X POST http://localhost:8080/api/contact \
+curl -i -X POST http://localhost:8082/api/contact \
   -H 'Content-Type: application/json' \
   --data '{"name":'
 ```
@@ -593,7 +593,7 @@ docker compose exec mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYS
 
 - **Environment:** root `.env` is for Compose and is gitignored; keep placeholders in `.env.example`. Database credentials stay on the `backend` and `mysql` services and are never passed to the frontend. `VITE_*` values are public build-time settings only.
 - **Startup failures:** check `docker compose ps` and `docker compose logs mysql backend`; the backend waits for the MySQL healthcheck, then runs migrations before starting Apache.
-- **Port conflicts:** free `4000`, `8080`, or `8081` (or adjust Compose mappings and matching CORS/API URLs). See [Troubleshooting](#troubleshooting) for common errors.
+- **Port conflicts:** free `4000`, `8082`, or `8081` (or adjust Compose mappings and matching CORS/API URLs). See [Troubleshooting](#troubleshooting) for common errors.
 - **Safe cleanup:** use `docker compose down` to stop containers. Do **not** use `docker compose down -v` unless intentionally deleting the `mysql_data` and `backend_storage` volumes.
 - **Shared hosting:** the backend has no Docker, Redis, Node, or external mail-service requirement. See [Shared hosting deployment notes](#shared-hosting-deployment-notes) for document-root, PHP extension, Composer, and reverse-proxy considerations.
 
@@ -654,7 +654,7 @@ The reusable `ArticleEditor` component is built with Tiptap (StarterKit, Underli
 | Variable                 | Default                                              | Notes                                                              |
 | ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------ |
 | `VITE_BLOG_MODE`         | derived                                              | Explicitly `static` or `api`; otherwise derived from API settings. |
-| `VITE_API_BASE_URL`      | empty                                                | API origin for dynamic mode, for example `http://localhost:8080`.  |
+| `VITE_API_BASE_URL`      | empty                                                | API origin for dynamic mode, for example `http://localhost:8082`.  |
 | `BLOG_EXPORT_PATH`       | `<frontend root>/src/data/generated/blog.json` | Relative values resolve inside `FRONTEND_ROOT`; overridable with `--output` (must stay inside the frontend root). |
 | `MAX_POST_REQUEST_BYTES` | `262144`                                             | Larger request limit for `/api/admin/posts` JSON documents only.   |
 
@@ -893,7 +893,7 @@ cd backend && php bin/seed-admin.php
 | Dashboard   | `http://localhost:4000/admin/dashboard`     |
 | Messages    | `http://localhost:4000/admin/messages`      |
 | Message     | `http://localhost:4000/admin/messages/{id}` |
-| API         | `http://localhost:8080`                     |
+| API         | `http://localhost:8082`                     |
 | phpMyAdmin  | `http://localhost:8081`                     |
 
 `/admin` redirects to `/admin/dashboard`. Unauthenticated or expired sessions are redirected to `/admin/login`; authenticated users visiting login are sent to the dashboard; unknown admin routes show an admin not-found state.
@@ -1141,11 +1141,11 @@ Automated axe-core audits were run against the production static build in headle
 
 - **API returns `403 origin_not_allowed`:** add the exact frontend origin (scheme, host, port) to `CORS_ALLOWED_ORIGINS`, then restart/recreate the backend container. Do not include a trailing slash.
 - **API mode frontend still shows the mailto composer:** `VITE_CONTACT_MODE=api` was not present when Vite started or built. Restart the dev server or rebuild. In Docker, verify `docker compose config` and that the frontend service environment was applied.
-- **Request fails with network errors/timeouts:** confirm the backend is reachable at the browser-visible API URL (`DOCKER_API_BASE_URL`/`VITE_API_BASE_URL`). `localhost` inside another container is not the host backend; use the host-visible URL for browser requests.
+- **Request fails with network errors/timeouts:** confirm the backend is reachable at the browser-visible API URL (`http://localhost:${BACKEND_HOST_PORT:-8082}`, passed to the frontend as `VITE_API_BASE_URL`). `localhost` inside another container is not the host backend; use the host-visible URL for browser requests.
 - **`GET /api/health` returns `503`:** the database connection failed. Check `docker compose logs mysql backend`, verify DB variables in `.env` match the MySQL service, and confirm migrations ran. Locally, check `backend/.env` and that MySQL is running.
 - **`500 server_error`:** inspect `backend/storage/logs/app.log` (or `docker compose logs backend`); responses intentionally omit internals.
 - **`429 rate_limited`:** wait for the seconds in `Retry-After`, or adjust `RATE_LIMIT_WINDOW_SECONDS`/`RATE_LIMIT_MAX_ATTEMPTS`; clearing local rate-limit state requires removing the table rows or recreating the development volume.
-- **Port already in use:** stop conflicting services on `4000`, `8080`, or `8081`, or adjust Compose port mappings and matching CORS/API URLs.
+- **Port already in use:** stop conflicting services on `4000`, `8082`, or `8081`, or adjust Compose port mappings and matching CORS/API URLs.
 - **Docker password/login issues in phpMyAdmin:** use the `MYSQL_USER`/`MYSQL_PASSWORD` (or root) from `.env`; server is `mysql`.
 - **Lost database data after cleanup:** `docker compose down -v` removed the MySQL volume. Data is not recoverable without a database backup.
 - **Admin login or CSRF issues:** see [Administration troubleshooting](#administration-troubleshooting). Never expose `ADMIN_*` values through `VITE_*` variables or commit `.env`.
@@ -1250,7 +1250,7 @@ Backend (with the Docker stack running):
 docker compose exec -T backend php bin/migrate.php
 docker compose exec -T backend ./vendor/bin/phpunit
 docker compose exec -T backend php bin/export-static-content.php
-curl -H "X-Locale: fa" http://localhost:8080/api/services
+curl -H "X-Locale: fa" http://localhost:8082/api/services
 ```
 
 ### Translation coverage notes

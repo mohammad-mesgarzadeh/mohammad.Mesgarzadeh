@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Reveal } from '@/components/ui/Reveal'
 import { usePageMeta } from '@/lib/seo'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { cn } from '@/lib/classNames'
@@ -400,8 +401,15 @@ export function BlogPage() {
             {!loading && !error && posts.length > 0 ? (
               <>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {posts.map((post) => (
-                    <BlogCard key={post.slug} post={post} />
+                  {posts.map((post, index) => (
+                    <Reveal
+                      key={post.slug}
+                      variant="fade-up"
+                      delay={Math.min(index * 0.06, 0.3)}
+                      className="h-full"
+                    >
+                      <BlogCard post={post} />
+                    </Reveal>
                   ))}
                 </div>
 

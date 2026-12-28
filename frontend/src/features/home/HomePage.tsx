@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { usePageMeta } from '@/lib/seo'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { lazyWithRetry } from '@/lib/lazyWithRetry'
+import { Reveal, type RevealVariant } from '@/components/ui/Reveal'
 import { HeroSection } from '@/features/home/HeroSection'
 
 const AboutPreview = lazyWithRetry(
@@ -56,10 +57,12 @@ function DeferredSection({
   children,
   force = false,
   minHeight,
+  reveal = 'fade-up',
 }: {
   children: ReactNode
   force?: boolean
   minHeight: number
+  reveal?: RevealVariant
 }) {
   const { t } = useTranslation('common')
   const [visible, setVisible] = useState(
@@ -92,7 +95,11 @@ function DeferredSection({
   return (
     <div ref={ref} style={visible ? undefined : { minHeight }}>
       {visible ? (
-        <Suspense fallback={<SectionSkeleton label={t('loading')} />}>{children}</Suspense>
+        <Suspense fallback={<SectionSkeleton label={t('loading')} />}>
+          <Reveal variant={reveal} rootMargin="0px 0px -10% 0px" className="reveal-section">
+            {children}
+          </Reveal>
+        </Suspense>
       ) : null}
     </div>
   )
@@ -116,7 +123,7 @@ export function HomePage() {
       <DeferredSection force={hasDeepLink} minHeight={760}>
         <AboutPreview />
       </DeferredSection>
-      <DeferredSection minHeight={680}>
+      <DeferredSection minHeight={680} reveal="slide-right">
         <ServicesPreview />
       </DeferredSection>
       <DeferredSection minHeight={840}>
@@ -125,7 +132,7 @@ export function HomePage() {
       <DeferredSection force={hasDeepLink} minHeight={720}>
         <SkillsSection />
       </DeferredSection>
-      <DeferredSection minHeight={320}>
+      <DeferredSection minHeight={320} reveal="scale-in">
         <ContactCta />
       </DeferredSection>
     </>

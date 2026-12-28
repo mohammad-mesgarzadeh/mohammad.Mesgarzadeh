@@ -64,7 +64,12 @@ export function FeaturedWork() {
           featured.length > 0 ? (
             <div className="mt-16 space-y-20 sm:mt-20 sm:space-y-28">
               {featured.map((project, index) => (
-                <Reveal key={project.slug} delay={0.04}>
+                <Reveal
+                  key={project.slug}
+                  variant={index % 2 === 0 ? 'slide-left' : 'slide-right'}
+                  delay={0.04}
+                  duration={760}
+                >
                   <ProjectFeatureCard project={project} index={index} />
                 </Reveal>
               ))}

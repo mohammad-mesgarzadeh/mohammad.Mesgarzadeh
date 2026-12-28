@@ -137,6 +137,7 @@ export function ProjectsPage() {
                   return (
                     <Reveal
                       key={project.slug}
+                      variant={isFeature ? 'scale-in' : 'fade-up'}
                       delay={Math.min(index * 0.05, 0.2)}
                       className={isFeature ? 'md:col-span-2' : undefined}
                     >

@@ -67,73 +67,83 @@ export function ServicesPage() {
           {!loading && !error ? (
             services.length > 0 ? (
               <div className="space-y-16 sm:space-y-20">
-                {services.map((service) => (
+                {services.map((service, index) => (
                   <article
                     key={service.id}
                     id={service.id}
-                    className="group grid scroll-mt-28 gap-8 border-b border-line pb-16 last:border-b-0 last:pb-0 lg:grid-cols-12 lg:gap-10"
+                    className="group scroll-mt-28 border-b border-line pb-16 last:border-b-0 last:pb-0"
                   >
-                    <div className="lg:col-span-5">
-                      <SectionLabel index={service.number}>{t('serviceLabel')}</SectionLabel>
-                      <h2 className="mt-5 font-display text-3xl font-semibold leading-[1.0] tracking-[-0.03em] text-ink transition-colors duration-200 group-hover:text-accent sm:text-[2.6rem]">
-                        {service.title}
-                      </h2>
-                      <p className="mt-4 text-base leading-relaxed text-ink-soft">
-                        {service.summary}
-                      </p>
-                      <ButtonLink to={to('/contact')} size="sm" icon={ArrowRight} className="mt-6">
-                        {t('discuss')}
-                      </ButtonLink>
-                    </div>
+                    <Reveal
+                      variant={index % 2 === 0 ? 'slide-left' : 'slide-right'}
+                      className="grid gap-8 lg:grid-cols-12 lg:gap-10"
+                    >
+                      <div className="lg:col-span-5">
+                        <SectionLabel index={service.number}>{t('serviceLabel')}</SectionLabel>
+                        <h2 className="mt-5 font-display text-3xl font-semibold leading-[1.0] tracking-[-0.03em] text-ink transition-colors duration-200 group-hover:text-accent sm:text-[2.6rem]">
+                          {service.title}
+                        </h2>
+                        <p className="mt-4 text-base leading-relaxed text-ink-soft">
+                          {service.summary}
+                        </p>
+                        <ButtonLink
+                          to={to('/contact')}
+                          size="sm"
+                          icon={ArrowRight}
+                          className="mt-6"
+                        >
+                          {t('discuss')}
+                        </ButtonLink>
+                      </div>
 
-                    <div className="lg:col-span-4">
-                      <h3 className="flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
-                        <span aria-hidden className="h-1 w-1 bg-accent" />
-                        {t('includes')}
-                      </h3>
-                      <ul className="mt-4 space-y-3">
-                        {service.deliverables.map((item) => (
-                          <li
-                            key={item}
-                            className="flex gap-3 text-[0.95rem] leading-snug text-ink"
-                          >
-                            <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 bg-accent" />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="lg:col-span-3">
-                      <h3 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
-                        {t('relatedWork')}
-                      </h3>
-                      <ul className="mt-4 space-y-3">
-                        {service.relatedProjectSlugs.map((slug) => {
-                          const project = projects.find(
-                            (item) => item.slug === slug || item.sourceSlug === slug,
-                          )
-                          if (!project) {
-                            return null
-                          }
-                          return (
-                            <li key={slug}>
-                              <Link
-                                to={to(`/projects/${project.slug}`)}
-                                className="tick-frame group/link block border border-line bg-surface p-3.5 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-ink/55"
-                              >
-                                <span className="block font-display text-base font-semibold leading-snug text-ink transition-colors group-hover/link:text-accent">
-                                  {project.title}
-                                </span>
-                                <span className="mt-1.5 block font-mono text-[9.5px] uppercase tracking-[0.13em] text-muted">
-                                  {categoryLabel(project.category)}
-                                </span>
-                              </Link>
+                      <div className="lg:col-span-4">
+                        <h3 className="flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+                          <span aria-hidden className="h-1 w-1 bg-accent" />
+                          {t('includes')}
+                        </h3>
+                        <ul className="mt-4 space-y-3">
+                          {service.deliverables.map((item) => (
+                            <li
+                              key={item}
+                              className="flex gap-3 text-[0.95rem] leading-snug text-ink"
+                            >
+                              <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 bg-accent" />
+                              <span>{item}</span>
                             </li>
-                          )
-                        })}
-                      </ul>
-                    </div>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="lg:col-span-3">
+                        <h3 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+                          {t('relatedWork')}
+                        </h3>
+                        <ul className="mt-4 space-y-3">
+                          {service.relatedProjectSlugs.map((slug) => {
+                            const project = projects.find(
+                              (item) => item.slug === slug || item.sourceSlug === slug,
+                            )
+                            if (!project) {
+                              return null
+                            }
+                            return (
+                              <li key={slug}>
+                                <Link
+                                  to={to(`/projects/${project.slug}`)}
+                                  className="tick-frame group/link block border border-line bg-surface p-3.5 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-ink/55"
+                                >
+                                  <span className="block font-display text-base font-semibold leading-snug text-ink transition-colors group-hover/link:text-accent">
+                                    {project.title}
+                                  </span>
+                                  <span className="mt-1.5 block font-mono text-[9.5px] uppercase tracking-[0.13em] text-muted">
+                                    {categoryLabel(project.category)}
+                                  </span>
+                                </Link>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      </div>
+                    </Reveal>
                   </article>
                 ))}
               </div>

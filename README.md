@@ -135,7 +135,7 @@ For local API development without Docker:
 
 ```bash
 # terminal 1: backend on Apache/PHP at http://localhost:8080 with CORS_ALLOWED_ORIGINS
-# including http://localhost:5173 (see backend/.env.example)
+# including http://localhost:4000 (see backend/.env.example)
 
 # terminal 2: frontend in API mode
 VITE_CONTACT_MODE=api VITE_API_BASE_URL=http://localhost:8080 npm --prefix frontend run dev
@@ -158,7 +158,7 @@ Local URLs:
 
 | Service      | URL / port                         | Notes                                                               |
 | ------------ | ---------------------------------- | ------------------------------------------------------------------- |
-| Frontend     | <http://localhost:5173>            | Vite dev server with HMR, explicitly injected with API contact mode |
+| Frontend     | <http://localhost:4000>            | Vite dev server with HMR, explicitly injected with API contact mode |
 | Backend API  | <http://localhost:8080>            | PHP 8.3 + Apache; document root is `backend/public`                 |
 | Health check | <http://localhost:8080/api/health> | Confirms the API and database connection are healthy                |
 | phpMyAdmin   | <http://localhost:8081>            | Connects to the internal `mysql` service                            |
@@ -576,7 +576,7 @@ curl -i http://localhost:8080/api/health
 
 curl -i -X POST http://localhost:8080/api/contact \
   -H 'Content-Type: application/json' \
-  -H 'Origin: http://localhost:5173' \
+  -H 'Origin: http://localhost:4000' \
   --data '{"name":"Runtime Check","email":"runtime-check@example.test","subject":"Phase 3 runtime check","service":"website-development","budget":"","message":"This is a Phase 3 runtime verification inquiry."}'
 
 # Malformed request should return safe JSON, not a stack trace:
@@ -593,7 +593,7 @@ docker compose exec mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYS
 
 - **Environment:** root `.env` is for Compose and is gitignored; keep placeholders in `.env.example`. Database credentials stay on the `backend` and `mysql` services and are never passed to the frontend. `VITE_*` values are public build-time settings only.
 - **Startup failures:** check `docker compose ps` and `docker compose logs mysql backend`; the backend waits for the MySQL healthcheck, then runs migrations before starting Apache.
-- **Port conflicts:** free `5173`, `8080`, or `8081` (or adjust Compose mappings and matching CORS/API URLs). See [Troubleshooting](#troubleshooting) for common errors.
+- **Port conflicts:** free `4000`, `8080`, or `8081` (or adjust Compose mappings and matching CORS/API URLs). See [Troubleshooting](#troubleshooting) for common errors.
 - **Safe cleanup:** use `docker compose down` to stop containers. Do **not** use `docker compose down -v` unless intentionally deleting the `mysql_data` and `backend_storage` volumes.
 - **Shared hosting:** the backend has no Docker, Redis, Node, or external mail-service requirement. See [Shared hosting deployment notes](#shared-hosting-deployment-notes) for document-root, PHP extension, Composer, and reverse-proxy considerations.
 
@@ -889,10 +889,10 @@ cd backend && php bin/seed-admin.php
 
 | Area        | URL                                         |
 | ----------- | ------------------------------------------- |
-| Admin login | `http://localhost:5173/admin/login`         |
-| Dashboard   | `http://localhost:5173/admin/dashboard`     |
-| Messages    | `http://localhost:5173/admin/messages`      |
-| Message     | `http://localhost:5173/admin/messages/{id}` |
+| Admin login | `http://localhost:4000/admin/login`         |
+| Dashboard   | `http://localhost:4000/admin/dashboard`     |
+| Messages    | `http://localhost:4000/admin/messages`      |
+| Message     | `http://localhost:4000/admin/messages/{id}` |
 | API         | `http://localhost:8080`                     |
 | phpMyAdmin  | `http://localhost:8081`                     |
 
@@ -1145,7 +1145,7 @@ Automated axe-core audits were run against the production static build in headle
 - **`GET /api/health` returns `503`:** the database connection failed. Check `docker compose logs mysql backend`, verify DB variables in `.env` match the MySQL service, and confirm migrations ran. Locally, check `backend/.env` and that MySQL is running.
 - **`500 server_error`:** inspect `backend/storage/logs/app.log` (or `docker compose logs backend`); responses intentionally omit internals.
 - **`429 rate_limited`:** wait for the seconds in `Retry-After`, or adjust `RATE_LIMIT_WINDOW_SECONDS`/`RATE_LIMIT_MAX_ATTEMPTS`; clearing local rate-limit state requires removing the table rows or recreating the development volume.
-- **Port already in use:** stop conflicting services on `5173`, `8080`, or `8081`, or adjust Compose port mappings and matching CORS/API URLs.
+- **Port already in use:** stop conflicting services on `4000`, `8080`, or `8081`, or adjust Compose port mappings and matching CORS/API URLs.
 - **Docker password/login issues in phpMyAdmin:** use the `MYSQL_USER`/`MYSQL_PASSWORD` (or root) from `.env`; server is `mysql`.
 - **Lost database data after cleanup:** `docker compose down -v` removed the MySQL volume. Data is not recoverable without a database backup.
 - **Admin login or CSRF issues:** see [Administration troubleshooting](#administration-troubleshooting). Never expose `ADMIN_*` values through `VITE_*` variables or commit `.env`.

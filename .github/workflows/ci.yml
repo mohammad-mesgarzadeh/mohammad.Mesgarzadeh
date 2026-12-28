@@ -73,7 +73,7 @@ jobs:
       DB_DATABASE: ci_portfolio
       DB_USERNAME: ci_user
       DB_PASSWORD: ci_password
-      CORS_ALLOWED_ORIGINS: http://localhost:5173
+      CORS_ALLOWED_ORIGINS: http://localhost:4000
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2

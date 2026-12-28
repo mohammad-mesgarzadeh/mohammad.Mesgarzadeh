@@ -90,6 +90,11 @@ export default defineConfig(({ mode }) => {
     envDir: envRoot,
     base,
     plugins: [react(), tailwindcss(), copyGeneratedMediaPlugin(), preloadCriticalFontsPlugin(base)],
+    server: {
+      host: '0.0.0.0',
+      port: 4000,
+      strictPort: true,
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

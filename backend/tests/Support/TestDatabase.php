@@ -281,7 +281,7 @@ final class TestDatabase
     public static function config(array $overrides = []): Config
     {
         return new Config(array_merge([
-            'CORS_ALLOWED_ORIGINS' => 'http://localhost:5173',
+            'CORS_ALLOWED_ORIGINS' => 'http://localhost:4000',
             'MAX_REQUEST_BYTES' => '65536',
             'RATE_LIMIT_MAX_ATTEMPTS' => '5',
             'RATE_LIMIT_WINDOW_SECONDS' => '3600',

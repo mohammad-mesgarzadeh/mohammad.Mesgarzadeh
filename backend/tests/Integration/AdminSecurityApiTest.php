@@ -24,15 +24,15 @@ final class AdminSecurityApiTest extends TestCase
         $this->assertSame(403, $blocked->status());
         $this->assertSame('origin_not_allowed', $blocked->jsonData()['error']['code'] ?? null);
 
-        $allowed = $app->handle(Request::create('GET', '/api/health', ['Origin' => 'http://localhost:5173']));
+        $allowed = $app->handle(Request::create('GET', '/api/health', ['Origin' => 'http://localhost:4000']));
         $this->assertSame(200, $allowed->status());
-        $this->assertSame('http://localhost:5173', $allowed->header('Access-Control-Allow-Origin'));
+        $this->assertSame('http://localhost:4000', $allowed->header('Access-Control-Allow-Origin'));
         $this->assertSame('true', $allowed->header('Access-Control-Allow-Credentials'));
         $this->assertStringContainsString('PATCH', (string) $allowed->header('Access-Control-Allow-Methods'));
         $this->assertStringContainsString('X-CSRF-Token', (string) $allowed->header('Access-Control-Allow-Headers'));
 
         $preflight = $app->handle(Request::create('OPTIONS', '/api/admin/messages/1/status', [
-            'Origin' => 'http://localhost:5173',
+            'Origin' => 'http://localhost:4000',
             'Access-Control-Request-Method' => 'PATCH',
             'Access-Control-Request-Headers' => 'Content-Type, X-CSRF-Token',
         ]));

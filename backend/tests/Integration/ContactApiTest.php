@@ -144,7 +144,7 @@ final class ContactApiTest extends TestCase
             '/api/contact',
             [
                 'Content-Type' => 'application/json',
-                'Origin' => 'http://localhost:5173',
+                'Origin' => 'http://localhost:4000',
                 'Host' => 'localhost:8080',
             ],
             [],
@@ -154,7 +154,7 @@ final class ContactApiTest extends TestCase
 
         $this->assertSame(413, $response->status());
         $this->assertSame('payload_too_large', $response->jsonData()['error']['code'] ?? null);
-        $this->assertSame('http://localhost:5173', $response->header('Access-Control-Allow-Origin'));
+        $this->assertSame('http://localhost:4000', $response->header('Access-Control-Allow-Origin'));
     }
 
     public function testRateLimitReturns429WithRetryAfter(): void
@@ -186,13 +186,13 @@ final class ContactApiTest extends TestCase
             'OPTIONS',
             '/api/contact',
             [
-                'Origin' => 'http://localhost:5173',
+                'Origin' => 'http://localhost:4000',
                 'Access-Control-Request-Method' => 'POST',
                 'Host' => 'localhost:8080',
             ],
         ));
         $this->assertSame(204, $allowed->status());
-        $this->assertSame('http://localhost:5173', $allowed->header('Access-Control-Allow-Origin'));
+        $this->assertSame('http://localhost:4000', $allowed->header('Access-Control-Allow-Origin'));
         $this->assertStringContainsString('POST', (string) $allowed->header('Access-Control-Allow-Methods'));
 
         $rejected = $app->handle(TestDatabase::jsonRequest('POST', '/api/contact', TestDatabase::validPayload(), '127.0.0.1', [

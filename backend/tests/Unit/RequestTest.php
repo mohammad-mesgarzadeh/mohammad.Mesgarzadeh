@@ -19,7 +19,7 @@ final class RequestTest extends TestCase
             'REQUEST_URI' => '/api/contact?source=test',
             'CONTENT_LENGTH' => '9999',
             'CONTENT_TYPE' => 'application/json',
-            'HTTP_ORIGIN' => 'http://localhost:5173',
+            'HTTP_ORIGIN' => 'http://localhost:4000',
             'HTTP_HOST' => 'localhost:8080',
             'REMOTE_ADDR' => '192.0.2.5',
         ]);
@@ -33,7 +33,7 @@ final class RequestTest extends TestCase
             $this->assertSame('/api/contact', $request->path());
             $this->assertSame('POST', $request->method());
             $this->assertSame('192.0.2.5', $request->clientIp());
-            $this->assertSame('http://localhost:5173', $request->origin());
+            $this->assertSame('http://localhost:4000', $request->origin());
         } finally {
             $_SERVER = $originalServer;
             $_GET = $originalGet;

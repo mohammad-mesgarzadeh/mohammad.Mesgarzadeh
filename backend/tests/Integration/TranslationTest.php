@@ -184,12 +184,12 @@ final class TranslationTest extends TestCase
         $app = TestDatabase::app($pdo);
 
         $preflight = $app->handle(Request::create('OPTIONS', '/api/projects', [
-            'Origin' => 'http://localhost:5173',
+            'Origin' => 'http://localhost:4000',
             'Access-Control-Request-Method' => 'GET',
             'Access-Control-Request-Headers' => 'x-locale',
         ]));
         $this->assertSame(204, $preflight->status());
-        $this->assertSame('http://localhost:5173', $preflight->header('Access-Control-Allow-Origin'));
+        $this->assertSame('http://localhost:4000', $preflight->header('Access-Control-Allow-Origin'));
         $this->assertStringContainsString('X-Locale', (string) $preflight->header('Access-Control-Allow-Headers'));
         $this->assertStringContainsString('Origin', (string) $preflight->header('Vary'));
         $this->assertStringContainsString('X-Locale', (string) $preflight->header('Vary'));

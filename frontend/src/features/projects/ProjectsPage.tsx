@@ -134,7 +134,7 @@ export function ProjectsPage() {
               <div className="mt-9 grid gap-6 md:grid-cols-2">
                 {visibleProjects.map((project, index) => (
                   <Reveal key={project.slug} delay={Math.min(index * 0.05, 0.2)}>
-                    <ProjectCard project={project} />
+                    <ProjectCard project={project} index={index} />
                   </Reveal>
                 ))}
               </div>

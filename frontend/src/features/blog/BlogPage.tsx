@@ -223,7 +223,7 @@ export function BlogPage() {
 
       <section className="border-b border-line py-14 sm:py-20">
         <Container>
-          <div className="border border-line bg-surface p-4 sm:p-5">
+          <div className="tick-frame border border-line bg-surface p-4 sm:p-5">
             <form
               onSubmit={handleSearchSubmit}
               role="search"

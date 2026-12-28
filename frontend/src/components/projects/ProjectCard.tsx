@@ -8,7 +8,7 @@ import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvid
 import { useLocale } from '@/i18n/LocaleProvider'
 import type { Project } from '@/types/content'
 
-export function ProjectCard({ project }: { project: Project }) {
+export function ProjectCard({ project, index }: { project: Project; index?: number }) {
   const { t } = useTranslation(['projects', 'common'])
   const { to } = useLocale()
   const { projectCategories } = usePortfolioContent()
@@ -18,7 +18,17 @@ export function ProjectCard({ project }: { project: Project }) {
   const extraTech = project.technologies.length - visibleTech.length
 
   return (
-    <article className="group flex h-full flex-col border border-line bg-surface transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-1 hover:border-ink/45 hover:shadow-[0_24px_48px_-32px_rgb(0_0_0/0.45)]">
+    <article className="tick-frame group flex h-full flex-col border border-line bg-surface transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-1 hover:border-ink/45 hover:shadow-[0_24px_48px_-32px_rgb(0_0_0/0.45)]">
+      <div className="flex items-center justify-between gap-3 border-b border-line bg-paper-deep px-5 py-2.5">
+        <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.16em] text-accent">
+          {index !== undefined ? `${String(index + 1).padStart(2, '0')} / ` : ''}
+          {categoryLabel}
+        </p>
+        <span dir="ltr" className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
+          {project.linkKind === 'source' ? 'source' : 'live'}
+        </span>
+      </div>
+
       <div className="p-4 pb-5 sm:p-5 sm:pb-6">
         <Link
           to={to(`/projects/${project.slug}`)}
@@ -33,10 +43,7 @@ export function ProjectCard({ project }: { project: Project }) {
       </div>
 
       <div className="flex flex-1 flex-col px-5 pb-5 sm:px-6 sm:pb-6">
-        <p className="font-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-accent">
-          {categoryLabel}
-        </p>
-        <h2 className="mt-2.5 font-display text-2xl font-semibold leading-[1.08] tracking-[-0.02em] text-ink">
+        <h2 className="font-display text-2xl font-semibold leading-[1.08] tracking-[-0.02em] text-ink">
           <Link
             to={to(`/projects/${project.slug}`)}
             className="decoration-accent decoration-2 underline-offset-4 transition-colors hover:text-accent hover:underline"

@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight, Github, Linkedin, Mail } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Container } from '@/components/ui/Container'
+import { HeroBlueprint } from '@/features/home/HeroBlueprint'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { usePortfolioContent } from '@/features/portfolio/PortfolioContentProvider'
 import { getProjectImageSrcSet, getWorkspaceImageSrcSet } from '@/lib/responsiveImages'
@@ -30,22 +31,22 @@ export function HeroSection() {
   return (
     <>
       <section className="relative overflow-hidden border-b border-line">
-        <div aria-hidden className="paper-grid pointer-events-none absolute inset-0 opacity-60" />
+        <div aria-hidden className="paper-grid pointer-events-none absolute inset-0 opacity-80" />
         <div
           aria-hidden
-          className="pointer-events-none absolute -end-24 top-16 h-72 w-72 rounded-full bg-gold/20 blur-3xl"
+          className="pointer-events-none absolute -end-24 top-16 h-72 w-72 rounded-full bg-blueprint/10 blur-3xl"
         />
         <div
           aria-hidden
           className="pointer-events-none absolute -start-24 bottom-0 h-64 w-64 rounded-full bg-accent-bright/10 blur-3xl"
         />
 
-        <Container className="relative pb-16 pt-12 sm:pb-20 sm:pt-16 lg:pb-24 lg:pt-20">
-          <div className="grid items-end gap-12 lg:grid-cols-12 lg:gap-8">
-            <div className="lg:col-span-7">
+        <Container className="relative pb-16 pt-10 sm:pb-20 sm:pt-14 lg:pb-24 lg:pt-20">
+          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
+            <div className="min-w-0 lg:col-span-7">
               <p className="hero-enter flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted">
-                <span className="inline-flex items-center gap-2 text-ink">
-                  <span aria-hidden className="h-2 w-2 rounded-full bg-accent-bright" />
+                <span className="inline-flex items-center gap-2 border border-line bg-surface px-2.5 py-1 text-ink">
+                  <span aria-hidden className="beacon" />
                   {profile.professionalTitle}
                 </span>
                 <span aria-hidden>/</span>
@@ -120,39 +121,34 @@ export function HeroSection() {
               </div>
             </div>
 
-            <div className="lg:col-span-5">
-              {projectsLoading ? (
-                <div aria-busy="true" className="mx-auto max-w-[520px] lg:max-w-none">
-                  <span className="sr-only">{t('loadingFeaturedProject')}</span>
-                  <div className="border border-line bg-surface">
-                    <div className="flex items-center gap-1.5 border-b border-line bg-paper-deep px-3.5 py-2.5">
-                      <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line-strong" />
-                      <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line-strong" />
-                      <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line-strong" />
-                      <span
-                        aria-hidden
-                        className="ms-2 h-2 w-28 animate-pulse rounded-sm bg-line"
-                      />
-                    </div>
-                    <div className="aspect-[16/11] w-full animate-pulse bg-paper-deep" />
-                    <div className="flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3">
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <div className="h-4 w-32 animate-pulse rounded-sm bg-paper-deep" />
-                        <div className="h-3 w-48 animate-pulse rounded-sm bg-paper-deep" />
+            <div className="min-w-0 lg:col-span-5">
+              <div className="mx-auto max-w-[560px] space-y-4 lg:max-w-none">
+                <HeroBlueprint />
+
+                {projectsLoading ? (
+                  <div aria-busy="true">
+                    <span className="sr-only">{t('loadingFeaturedProject')}</span>
+                    <div className="border border-line bg-surface">
+                      <div className="flex items-center gap-1.5 border-b border-line bg-paper-deep px-3.5 py-2.5">
+                        <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+                        <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+                        <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+                        <span
+                          aria-hidden
+                          className="ms-2 h-2 w-28 animate-pulse rounded-sm bg-line"
+                        />
                       </div>
-                      <div className="h-9 w-9 shrink-0 animate-pulse rounded-[var(--radius)] bg-paper-deep" />
+                      <div className="aspect-[16/11] w-full animate-pulse bg-paper-deep" />
+                      <div className="flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3">
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="h-4 w-32 animate-pulse rounded-sm bg-paper-deep" />
+                          <div className="h-3 w-48 animate-pulse rounded-sm bg-paper-deep" />
+                        </div>
+                        <div className="h-9 w-9 shrink-0 animate-pulse rounded-[var(--radius)] bg-paper-deep" />
+                      </div>
                     </div>
                   </div>
-                  <div className="mt-6 flex items-center gap-3.5">
-                    <div className="h-[61px] w-[92px] animate-pulse bg-paper-deep" />
-                    <div className="space-y-2">
-                      <div className="h-2.5 w-32 animate-pulse rounded-sm bg-paper-deep" />
-                      <div className="h-2.5 w-24 animate-pulse rounded-sm bg-paper-deep" />
-                    </div>
-                  </div>
-                </div>
-              ) : heroProject ? (
-                <div className="mx-auto max-w-[520px] lg:max-w-none">
+                ) : heroProject ? (
                   <figure className="relative border border-ink/80 bg-surface shadow-[10px_10px_0_0_var(--accent-bright)] rtl:shadow-[-10px_10px_0_0_var(--accent-bright)]">
                     <div className="flex items-center gap-1.5 border-b border-ink/60 bg-paper-deep px-3.5 py-2.5">
                       <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-accent-bright" />
@@ -192,47 +188,47 @@ export function HeroSection() {
                       </Link>
                     </figcaption>
                   </figure>
+                ) : null}
 
-                  <div className="mt-6 flex items-center gap-3.5">
-                    <div className="relative shrink-0">
-                      <div
-                        aria-hidden
-                        className="absolute -bottom-1.5 -end-1.5 h-full w-full bg-gold"
+                <div className="flex items-center gap-3.5">
+                  <div className="relative shrink-0">
+                    <div
+                      aria-hidden
+                      className="absolute -bottom-1.5 -end-1.5 h-full w-full bg-gold"
+                    />
+                    <picture className="relative block">
+                      {workspaceSrcSet ? (
+                        <source type="image/webp" srcSet={workspaceSrcSet} sizes="76px" />
+                      ) : null}
+                      <img
+                        src={profile.avatarUrl ?? undefined}
+                        alt={t('workspaceAlt', { name: profile.fullName })}
+                        width={400}
+                        height={266}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-auto w-[76px] border border-ink/70 object-cover"
                       />
-                      <picture className="relative block">
-                        {workspaceSrcSet ? (
-                          <source type="image/webp" srcSet={workspaceSrcSet} sizes="92px" />
-                        ) : null}
-                        <img
-                          src={profile.avatarUrl ?? undefined}
-                          alt={t('workspaceAlt', { name: profile.fullName })}
-                          width={400}
-                          height={266}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-auto w-[92px] border border-ink/70 object-cover"
-                        />
-                      </picture>
-                    </div>
-                    <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.13em] text-muted">
-                      {t('common:basedIn', { location: profile.location || '—' })}
-                      <br />
-                      <span className="text-ink">{t('common:buildingLine')}</span>
-                    </p>
+                    </picture>
                   </div>
+                  <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.13em] text-muted">
+                    {t('common:basedIn', { location: profile.location || '—' })}
+                    <br />
+                    <span className="text-ink">{t('common:buildingLine')}</span>
+                  </p>
                 </div>
-              ) : null}
+              </div>
             </div>
           </div>
         </Container>
       </section>
 
-      <div className="border-b border-line bg-ink text-paper">
+      <div className="border-b border-deep-line bg-deep text-deep-ink">
         <Container className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-4">
-          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[10px] font-medium uppercase tracking-[0.15em] text-paper/75">
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[10px] font-medium uppercase tracking-[0.15em] text-deep-ink/75">
             {disciplineItems.map((item) => (
               <li key={item} className="flex items-center gap-2.5">
-                <span aria-hidden className="h-1 w-1 rounded-full bg-accent-bright" />
+                <span aria-hidden className="h-1 w-1 bg-accent-bright" />
                 {item}
               </li>
             ))}

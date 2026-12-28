@@ -33,7 +33,7 @@ export function AboutPreview() {
               className="mt-5 font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] text-ink sm:text-5xl"
             >
               {t('home:aboutTitle')}{' '}
-              <em className="font-light italic text-accent">{t('home:aboutTitleEmphasis')}</em>{' '}
+              <em className="font-light italic text-accent">{t('home:aboutTitleEmphasis')}</em>
               {t('home:aboutTitleAfter')}
             </h2>
             <p className="mt-6 leading-relaxed text-ink-soft">{profile.shortBio}</p>
@@ -65,7 +65,7 @@ export function AboutPreview() {
                 <figure className="sm:col-span-2">
                   <div className="relative me-3 mb-3">
                     <div aria-hidden className="absolute -bottom-3 -end-3 h-full w-full bg-gold" />
-                    <div className="relative overflow-hidden border border-ink/70 bg-surface">
+                    <div className="tick-frame relative overflow-hidden border border-ink/70 bg-surface">
                       {profile.avatarUrl ? (
                         <picture className="block">
                           {workspaceSrcSet ? (
@@ -140,7 +140,7 @@ export function AboutPreview() {
                           className="text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
                         >
                           LinkedIn
-                          <span className="sr-only"> (opens in a new tab)</span>
+                          <span className="sr-only"> ({t('common:opensInNewTab')})</span>
                         </a>
                       ) : null}
                     </dd>
@@ -152,10 +152,10 @@ export function AboutPreview() {
             <div className="mt-10 grid gap-px border border-line bg-line sm:grid-cols-3">
               {principles.map((principle, index) => (
                 <Reveal key={principle.number} delay={index * 0.07} className="bg-paper p-5">
-                  <p className="font-mono text-[10.5px] font-medium tracking-[0.12em] text-accent">
+                  <p className="inline-flex h-7 min-w-7 items-center justify-center border border-accent/40 bg-accent-soft px-1.5 font-mono text-[10.5px] font-semibold tracking-[0.1em] text-accent">
                     {principle.number}
                   </p>
-                  <h3 className="mt-3 font-display text-xl font-semibold tracking-[-0.01em] text-ink">
+                  <h3 className="mt-4 font-display text-xl font-semibold tracking-[-0.01em] text-ink">
                     {principle.title}
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-ink-soft">

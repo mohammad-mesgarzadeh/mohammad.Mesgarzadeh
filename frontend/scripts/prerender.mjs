@@ -219,11 +219,26 @@ for (const route of routes) {
     failed = true
     continue
   }
-  const html = result.stdout
+  let html = result.stdout
   if (!/<title>[^<]+<\/title>/i.test(html)) {
     console.error(`Prerender produced no title for ${urlPath}`)
     failed = true
     continue
+  }
+  const isPersianRoute = route === 'fa' || route.startsWith('fa/')
+  if (isPersianRoute) {
+    const vazirmatnFonts = fs
+      .readdirSync(path.join(dist, 'assets'))
+      .filter((file) => /^vazirmatn-.*\.woff2$/.test(file))
+    const preloads = vazirmatnFonts
+      .map(
+        (file) =>
+          `<link rel="preload" as="font" type="font/woff2" href="${normalizedBase}assets/${file}" crossorigin="">`,
+      )
+      .join('')
+    if (preloads) {
+      html = html.replace('<head>', `<head>${preloads}`)
+    }
   }
   const relative =
     route === ''

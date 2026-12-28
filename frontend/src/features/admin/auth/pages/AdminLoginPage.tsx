@@ -7,6 +7,7 @@ import { AdminApiError } from '@/features/admin/api/client'
 import { usePageMeta } from '@/lib/seo'
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
+import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { useAdminAuth } from '../hooks/useAdminAuth'
 import {
   AdminBootstrapError,
@@ -104,12 +105,9 @@ export function AdminLoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen bg-paper text-ink lg:grid-cols-[1.05fr_1fr]">
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-night px-12 py-12 text-cream lg:flex">
-        <div
-          aria-hidden
-          className="paper-grid pointer-events-none absolute inset-0 opacity-[0.11]"
-        />
+    <div className="admin-shell grid min-h-screen bg-paper text-ink lg:grid-cols-[1.05fr_1fr]">
+      <section className="relative hidden flex-col justify-between overflow-hidden bg-deep px-12 py-12 text-deep-ink lg:flex">
+        <div aria-hidden className="blueprint-grid pointer-events-none absolute inset-0" />
         <div
           aria-hidden
           className="pointer-events-none absolute -right-16 top-24 size-64 rounded-full bg-accent-bright/20 blur-3xl"
@@ -136,16 +134,34 @@ export function AdminLoginPage() {
           <p className="mt-5 text-base leading-relaxed text-cream/65">{t('login.heroBody')}</p>
         </div>
 
-        <ul className="relative flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-cream/45">
-          <li>{t('login.sessionProtected')}</li>
-          <li>{t('login.csrfHardened')}</li>
-          <li>{t('login.mysqlBacked')}</li>
-        </ul>
+        <div className="tick-frame relative border border-cream/15 bg-cream/[0.03] px-4 py-4">
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-cream/55">
+            <li className="flex items-center gap-2">
+              <span aria-hidden className="text-gold">
+                01
+              </span>
+              {t('login.sessionProtected')}
+            </li>
+            <li className="flex items-center gap-2">
+              <span aria-hidden className="text-gold">
+                02
+              </span>
+              {t('login.csrfHardened')}
+            </li>
+            <li className="flex items-center gap-2">
+              <span aria-hidden className="text-gold">
+                03
+              </span>
+              {t('login.mysqlBacked')}
+            </li>
+          </ul>
+        </div>
       </section>
 
-      <section className="flex items-center justify-center px-5 py-12 sm:px-8">
-        <div className="absolute end-4 top-4 lg:hidden">
+      <section className="relative flex items-center justify-center px-5 py-12 sm:px-8">
+        <div className="absolute end-4 top-4 flex items-center gap-2">
           <LanguageSwitcher />
+          <ThemeToggle />
         </div>
         <div className="w-full max-w-md">
           <Link

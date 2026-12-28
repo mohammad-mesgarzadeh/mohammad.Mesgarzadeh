@@ -33,12 +33,17 @@ export function ProjectFeatureCard({ project, index }: { project: Project; index
 
       <div className={cn('lg:col-span-5', reversed && 'lg:order-1')}>
         <div className="flex items-center gap-3 font-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-muted">
-          <span className="text-accent">{String(index + 1).padStart(2, '0')}</span>
-          <span aria-hidden className="h-px w-6 bg-line-strong" />
+          <span className="inline-flex h-6 min-w-6 items-center justify-center border border-accent/45 bg-accent-soft px-1.5 font-semibold text-accent">
+            {String(index + 1).padStart(2, '0')}
+          </span>
           <span>{categoryLabel}</span>
+          <span aria-hidden className="h-px flex-1 bg-line" />
+          <span dir="ltr" className="text-[9px] text-muted">
+            {project.linkKind === 'source' ? 'source' : 'live'}
+          </span>
         </div>
 
-        <h3 className="mt-4 font-display text-3xl font-semibold leading-[1.04] tracking-[-0.025em] text-ink sm:text-[2.35rem]">
+        <h3 className="mt-4 font-display text-3xl font-semibold leading-[1.04] tracking-[-0.025em] text-ink sm:text-[2.5rem]">
           <Link
             to={to(`/projects/${project.slug}`)}
             className="decoration-accent decoration-2 underline-offset-4 transition-colors hover:text-accent hover:underline"

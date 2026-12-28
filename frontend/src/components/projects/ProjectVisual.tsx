@@ -18,7 +18,7 @@ export function ProjectVisual({
   const srcSet = getProjectImageSrcSet(project.image, project.imageWidth)
 
   return (
-    <div className={cn('relative', className)}>
+    <div className={cn('tick-frame relative', className)}>
       <div
         aria-hidden
         className="absolute -bottom-3 -end-3 h-full w-full"

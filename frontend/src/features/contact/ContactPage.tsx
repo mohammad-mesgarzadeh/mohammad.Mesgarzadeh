@@ -344,7 +344,7 @@ function ContactForm({
   const submitDisabled = isApiMode && isSubmitting
 
   return (
-    <div className="relative border border-line bg-surface p-6 sm:p-8">
+    <div className="tick-frame relative border border-line bg-surface p-6 shadow-[0_20px_50px_-42px_rgb(0_0_0/0.45)] sm:p-8">
       <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
         {t('formEyebrow')}
       </p>

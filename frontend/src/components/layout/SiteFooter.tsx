@@ -27,7 +27,9 @@ export function SiteFooter() {
 
   return (
     <footer className="relative overflow-hidden bg-night text-cream">
-      <Container className="pt-16 sm:pt-20">
+      <div aria-hidden className="blueprint-grid pointer-events-none absolute inset-0 opacity-70" />
+      <div aria-hidden className="absolute inset-x-0 top-0 h-px bg-accent-bright/50" />
+      <Container className="relative pt-16 sm:pt-20">
         <div className="grid gap-12 border-b border-cream/12 pb-14 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-5">
             <BrandLogo inverted />

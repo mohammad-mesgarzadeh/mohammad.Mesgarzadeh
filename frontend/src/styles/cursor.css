@@ -1,0 +1,61 @@
+/*
+ * Pen-nib cursor identity.
+ * Only applied to fine pointers; touch devices keep native behaviour.
+ * Text inputs and rich-text editors keep the native text caret.
+ */
+@media (hover: hover) and (pointer: fine) {
+  html,
+  body {
+    cursor:
+      url('../assets/cursors/pen.png') 2 2,
+      default;
+  }
+
+  a,
+  button,
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'],
+  [role='option'],
+  summary,
+  select,
+  label[for],
+  .cursor-pointer {
+    cursor:
+      url('../assets/cursors/pen-hover.png') 2 2,
+      pointer;
+  }
+
+  a:active,
+  button:active,
+  [role='button']:active {
+    cursor:
+      url('../assets/cursors/pen-active.png') 2 2,
+      pointer;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not(
+      [type='submit']
+    ):not([type='button']),
+  textarea,
+  [contenteditable='true'],
+  .ProseMirror {
+    cursor: text;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='range'],
+  input[type='file'],
+  input[type='submit'],
+  input[type='button'] {
+    cursor:
+      url('../assets/cursors/pen-hover.png') 2 2,
+      pointer;
+  }
+
+  :disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}

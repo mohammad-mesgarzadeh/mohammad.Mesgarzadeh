@@ -18,9 +18,11 @@ export function ContactCta() {
         <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
             <p className="flex items-center gap-3 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-accent-ink/80">
-              <span>{String(5).padStart(2, '0')}</span>
-              <span aria-hidden className="h-px w-7 bg-current opacity-60" />
+              <span className="inline-flex h-5 min-w-5 items-center justify-center border border-accent-ink/40 px-1.5 text-[10px]">
+                05
+              </span>
               <span>{t('home:contactIndex')}</span>
+              <span aria-hidden className="h-px w-7 bg-current opacity-60" />
             </p>
             <h2
               id="contact-heading"

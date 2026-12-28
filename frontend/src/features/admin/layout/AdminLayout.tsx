@@ -26,13 +26,14 @@ export function AdminLayout() {
   }, [mobileNavOpen])
 
   return (
-    <div className="flex min-h-screen bg-paper-deep/50 text-ink">
+    <div className="admin-shell relative flex min-h-screen bg-paper text-ink">
+      <div aria-hidden className="paper-grid pointer-events-none fixed inset-0 opacity-40" />
       <AdminSidebar />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
         <AdminHeader onOpenMobileNav={() => setMobileNavOpen(true)} />
         <main id="admin-main" className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="mx-auto w-full max-w-6xl">
+          <div className="mx-auto w-full max-w-7xl">
             <Outlet />
           </div>
         </main>

@@ -71,11 +71,11 @@ export function ServicesPage() {
                   <article
                     key={service.id}
                     id={service.id}
-                    className="grid scroll-mt-28 gap-8 border-b border-line pb-16 last:border-b-0 last:pb-0 lg:grid-cols-12 lg:gap-10"
+                    className="group grid scroll-mt-28 gap-8 border-b border-line pb-16 last:border-b-0 last:pb-0 lg:grid-cols-12 lg:gap-10"
                   >
                     <div className="lg:col-span-5">
                       <SectionLabel index={service.number}>{t('serviceLabel')}</SectionLabel>
-                      <h2 className="mt-5 font-display text-3xl font-semibold leading-[1.02] tracking-[-0.025em] text-ink sm:text-4xl">
+                      <h2 className="mt-5 font-display text-3xl font-semibold leading-[1.02] tracking-[-0.025em] text-ink transition-colors duration-200 group-hover:text-accent sm:text-4xl">
                         {service.title}
                       </h2>
                       <p className="mt-4 text-base leading-relaxed text-ink-soft">
@@ -87,7 +87,8 @@ export function ServicesPage() {
                     </div>
 
                     <div className="lg:col-span-4">
-                      <h3 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+                      <h3 className="flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+                        <span aria-hidden className="h-1 w-1 bg-accent" />
                         {t('includes')}
                       </h3>
                       <ul className="mt-4 space-y-3">
@@ -119,9 +120,9 @@ export function ServicesPage() {
                             <li key={slug}>
                               <Link
                                 to={to(`/projects/${project.slug}`)}
-                                className="group block border border-line bg-surface p-3.5 transition-colors hover:border-ink/50"
+                                className="tick-frame group/link block border border-line bg-surface p-3.5 transition-colors hover:border-ink/50"
                               >
-                                <span className="block font-display text-base font-semibold leading-snug text-ink transition-colors group-hover:text-accent">
+                                <span className="block font-display text-base font-semibold leading-snug text-ink transition-colors group-hover/link:text-accent">
                                   {project.title}
                                 </span>
                                 <span className="mt-1.5 block font-mono text-[9.5px] uppercase tracking-[0.13em] text-muted">
@@ -146,32 +147,38 @@ export function ServicesPage() {
         </Container>
       </section>
 
-      <section className="border-b border-line bg-paper-deep py-16 sm:py-24">
-        <Container>
+      <section className="relative overflow-hidden border-b border-deep-line bg-deep py-16 text-deep-ink sm:py-24">
+        <div aria-hidden className="blueprint-grid pointer-events-none absolute inset-0" />
+        <Container className="relative">
           <div className="max-w-2xl">
-            <SectionLabel index="02.1">{t('processLabel')}</SectionLabel>
-            <h2 className="mt-5 font-display text-3xl font-semibold leading-[0.98] tracking-[-0.03em] text-ink sm:text-4xl lg:text-5xl">
+            <SectionLabel index="02.1" tone="light">
+              {t('processLabel')}
+            </SectionLabel>
+            <h2 className="mt-5 font-display text-3xl font-semibold leading-[0.98] tracking-[-0.03em] text-deep-ink sm:text-4xl lg:text-5xl">
               {t('processTitleBefore')}{' '}
-              <em className="font-light italic text-accent">{t('processTitleEmphasis')}</em>{' '}
+              <em className="font-light italic text-gold">{t('processTitleEmphasis')}</em>{' '}
               {t('processTitleAfter')}
             </h2>
-            <p className="mt-5 text-base leading-relaxed text-ink-soft">{t('processDesc')}</p>
+            <p className="mt-5 text-base leading-relaxed text-deep-ink/70">{t('processDesc')}</p>
           </div>
 
-          <ol className="mt-11 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="mt-11 grid gap-px border border-deep-line bg-deep-line sm:grid-cols-2 lg:grid-cols-3">
             {processSteps.map((step, index) => (
-              <li key={step.number} className="bg-paper">
+              <li
+                key={step.number}
+                className="bg-deep transition-colors duration-200 hover:bg-deep-soft"
+              >
                 <Reveal delay={(index % 3) * 0.06} className="h-full p-6 sm:p-7">
                   <div className="flex items-center justify-between gap-4">
-                    <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-accent">
+                    <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-gold">
                       {step.number}
                     </span>
-                    <span aria-hidden className="h-px flex-1 bg-line" />
+                    <span aria-hidden className="h-px flex-1 bg-deep-line" />
                   </div>
-                  <h3 className="mt-4 font-display text-2xl font-semibold tracking-[-0.015em] text-ink">
+                  <h3 className="mt-4 font-display text-2xl font-semibold tracking-[-0.015em] text-deep-ink">
                     {t(`process${index + 1}Title`)}
                   </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+                  <p className="mt-3 text-sm leading-relaxed text-deep-ink/70">
                     {t(`process${index + 1}Desc`)}
                   </p>
                 </Reveal>

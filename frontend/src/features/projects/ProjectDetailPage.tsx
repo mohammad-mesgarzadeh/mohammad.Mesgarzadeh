@@ -75,25 +75,31 @@ function ProjectDetailContent({
   return (
     <>
       <header className="relative overflow-hidden border-b border-line bg-paper">
-        <div aria-hidden className="paper-grid pointer-events-none absolute inset-0 opacity-50" />
+        <div aria-hidden className="paper-grid pointer-events-none absolute inset-0 opacity-70" />
         <Container className="relative pb-14 pt-10 sm:pb-18 sm:pt-14">
-          <Link
-            to={to('/projects')}
-            className="inline-flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.15em] text-muted transition-colors hover:text-accent"
-          >
-            <ArrowLeft aria-hidden className="size-3.5 flip-rtl" strokeWidth={2} />
-            {t('allProjects')}
-          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Link
+              to={to('/projects')}
+              className="inline-flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.15em] text-muted transition-colors hover:text-accent"
+            >
+              <ArrowLeft aria-hidden className="size-3.5 flip-rtl" strokeWidth={2} />
+              {t('allProjects')}
+            </Link>
+            <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+              <span aria-hidden className="h-1 w-1 bg-accent" />
+              {t('caseStudy')}
+            </span>
+          </div>
 
           {isEnglishFallback ? (
-            <p className="mt-6 rounded-[var(--radius)] border border-line bg-surface px-4 py-3 text-sm text-ink-soft">
+            <p className="mt-6 border border-line bg-surface px-4 py-3 text-sm text-ink-soft">
               {t('common:translatedFromEnglish')}
             </p>
           ) : null}
 
-          <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-end">
+          <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
+              <p className="inline-flex items-center gap-2 border border-accent/40 bg-accent-soft px-2.5 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-accent">
                 {categoryName}
               </p>
               <h1 className="mt-4 font-display text-[clamp(2.4rem,5.8vw,4.8rem)] font-semibold leading-[0.95] tracking-[-0.035em] text-ink">
@@ -103,15 +109,42 @@ function ProjectDetailContent({
                 {project.description}
               </p>
             </div>
-            <div className="lg:col-span-4 lg:flex lg:justify-end">
-              <ButtonLink
-                href={project.link}
-                size="lg"
-                icon={ArrowUpRight}
-                externalHint={t('common:opensInNewTab')}
-              >
-                {project.linkKind === 'source' ? t('viewSourceOnGithub') : t('visitLiveSite')}
-              </ButtonLink>
+
+            <div className="lg:col-span-4">
+              <div className="tick-frame border border-line bg-surface">
+                <div className="flex items-center justify-between gap-3 border-b border-line bg-paper-deep px-4 py-2.5">
+                  <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+                    {t('caseStudy')}
+                  </span>
+                  <span aria-hidden className="h-1 w-1 bg-accent" />
+                </div>
+                <dl className="divide-y divide-line text-sm">
+                  <div className="flex items-center justify-between gap-4 px-4 py-3">
+                    <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                      {t('categoryLabel')}
+                    </dt>
+                    <dd className="font-semibold text-ink">{categoryName}</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 px-4 py-3">
+                    <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                      {t('linkLabel')}
+                    </dt>
+                    <dd className="font-semibold text-ink">
+                      {project.linkKind === 'source' ? t('source') : t('live')}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="border-t border-line p-4">
+                  <ButtonLink
+                    href={project.link}
+                    icon={ArrowUpRight}
+                    externalHint={t('common:opensInNewTab')}
+                    className="w-full"
+                  >
+                    {project.linkKind === 'source' ? t('viewSourceOnGithub') : t('visitLiveSite')}
+                  </ButtonLink>
+                </div>
+              </div>
             </div>
           </div>
         </Container>
@@ -125,7 +158,7 @@ function ProjectDetailContent({
               className="absolute -bottom-3 -end-3 h-full w-full sm:-bottom-4 sm:-end-4"
               style={{ backgroundColor: accent.background }}
             />
-            <div className="relative overflow-hidden border border-ink/70 bg-surface">
+            <div className="tick-frame relative overflow-hidden border border-ink/70 bg-surface">
               <img
                 src={project.image}
                 srcSet={projectSrcSet}
@@ -147,19 +180,24 @@ function ProjectDetailContent({
 
           <div className="mt-16 grid gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-7">
-              <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+              <p className="flex items-center gap-3 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+                <span className="inline-flex h-5 min-w-5 items-center justify-center border border-accent/45 bg-accent-soft px-1.5 text-[10px] text-accent">
+                  01
+                </span>
                 {t('overview')}
               </p>
               <h2 className="mt-4 font-display text-3xl font-semibold leading-[1.02] tracking-[-0.025em] text-ink sm:text-4xl">
                 {t('includes')}
               </h2>
               <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-                {project.features.map((feature) => (
+                {project.features.map((feature, featureIndex) => (
                   <li
                     key={feature}
-                    className="flex gap-3 border border-line bg-surface px-4 py-3.5 text-sm leading-snug text-ink"
+                    className="flex gap-3 border border-line bg-surface px-4 py-3.5 text-sm leading-snug text-ink transition-colors duration-200 hover:border-line-strong"
                   >
-                    <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 bg-accent" />
+                    <span className="mt-0.5 font-mono text-[10px] font-semibold text-accent">
+                      {String(featureIndex + 1).padStart(2, '0')}
+                    </span>
                     <span>{feature}</span>
                   </li>
                 ))}
@@ -172,29 +210,31 @@ function ProjectDetailContent({
             </div>
 
             <div className="min-w-0 lg:col-span-5">
-              <div className="border border-line bg-surface p-6 sm:p-7">
-                <h2 className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">
+              <div className="tick-frame border border-line bg-surface">
+                <h2 className="border-b border-line bg-paper-deep px-5 py-2.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted">
                   {t('techStack')}
                 </h2>
-                <ul className="mt-4 flex flex-wrap gap-1.5">
-                  {project.technologies.map((technology) => (
-                    <li key={technology} dir="ltr">
-                      <TechTag>{technology}</TechTag>
-                    </li>
-                  ))}
-                </ul>
+                <div className="p-5 sm:p-6">
+                  <ul className="flex flex-wrap gap-1.5">
+                    {project.technologies.map((technology) => (
+                      <li key={technology} dir="ltr">
+                        <TechTag>{technology}</TechTag>
+                      </li>
+                    ))}
+                  </ul>
 
-                <div className="mt-6 border-t border-line pt-5">
-                  <a
-                    href={project.link}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
-                  >
-                    {project.linkKind === 'source' ? t('viewSourceOnGithub') : t('visitLiveSite')}
-                    <ArrowUpRight aria-hidden className="size-4 flip-rtl" strokeWidth={2} />
-                    <span className="sr-only">({t('common:opensInNewTab')})</span>
-                  </a>
+                  <div className="mt-6 border-t border-line pt-5">
+                    <a
+                      href={project.link}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-accent"
+                    >
+                      {project.linkKind === 'source' ? t('viewSourceOnGithub') : t('visitLiveSite')}
+                      <ArrowUpRight aria-hidden className="size-4 flip-rtl" strokeWidth={2} />
+                      <span className="sr-only">({t('common:opensInNewTab')})</span>
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>

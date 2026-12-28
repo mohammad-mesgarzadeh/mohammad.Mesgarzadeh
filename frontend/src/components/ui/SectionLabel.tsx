@@ -20,9 +20,18 @@ export function SectionLabel({
         className,
       )}
     >
-      <span className={tone === 'light' ? 'text-gold' : 'text-accent'}>{index}</span>
-      <span aria-hidden className="h-px w-7 bg-current opacity-50" />
+      <span
+        className={cn(
+          'inline-flex h-5 min-w-5 items-center justify-center border px-1.5 text-[10px] font-semibold tracking-[0.08em]',
+          tone === 'light'
+            ? 'border-gold/45 text-gold'
+            : 'border-accent/45 bg-accent-soft text-accent',
+        )}
+      >
+        {index}
+      </span>
       <span>{children}</span>
+      <span aria-hidden className="h-px min-w-6 flex-1 bg-current opacity-20" />
     </p>
   )
 }

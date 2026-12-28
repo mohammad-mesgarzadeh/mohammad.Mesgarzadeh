@@ -57,17 +57,18 @@ export function AdminSidebar({
   return (
     <div
       className={cn(
-        'flex h-full flex-col justify-between bg-night px-4 py-6 text-cream',
+        'relative flex h-full flex-col justify-between overflow-hidden bg-night px-4 py-6 text-cream',
         variant === 'desktop' && 'sticky top-0 hidden h-screen w-64 shrink-0 lg:flex',
       )}
     >
-      <div>
+      <div aria-hidden className="blueprint-grid pointer-events-none absolute inset-0 opacity-60" />
+      <div className="relative">
         <Link
           to="/admin/dashboard"
           onClick={onNavigate}
-          className="flex items-center gap-3 rounded-[var(--radius)] px-2 py-1.5"
+          className="flex items-center gap-3 border-b border-cream/10 px-2 pb-4"
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius)] bg-accent text-accent-ink">
+          <span className="grid size-9 shrink-0 place-items-center border border-accent-bright/60 bg-accent text-accent-ink">
             <ShieldCheck aria-hidden className="size-[18px]" />
           </span>
           <span className="flex min-w-0 flex-col leading-none">
@@ -124,9 +125,9 @@ export function AdminSidebar({
         </nav>
       </div>
 
-      <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-3">
+      <div className="relative border border-cream/10 bg-cream/[0.04] px-3 py-3">
         <div className="flex items-center gap-2.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-cream/12 font-mono text-[11px] font-semibold uppercase text-cream">
+          <span className="grid size-8 shrink-0 place-items-center border border-cream/15 bg-cream/10 font-mono text-[11px] font-semibold uppercase text-cream">
             {admin ? initialsOf(admin.name) : 'A'}
           </span>
           <div className="min-w-0">

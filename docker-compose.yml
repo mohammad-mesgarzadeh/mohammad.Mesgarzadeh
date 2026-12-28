@@ -10,7 +10,7 @@ services:
 
     environment:
       VITE_CONTACT_MODE: api
-      VITE_API_BASE_URL: "http://localhost:${BACKEND_HOST_PORT:-8082}"
+      VITE_API_BASE_URL: "http://localhost:${BACKEND_HOST_PORT:-18080}"
       VITE_BASE_PATH: /
 
     volumes:
@@ -29,7 +29,7 @@ services:
       - ./frontend/.prettierignore:/app/.prettierignore
 
     ports:
-      - "4000:4000"
+      - "${FRONTEND_HOST_PORT:-4000}:4000"
 
     depends_on:
       backend:
@@ -46,7 +46,7 @@ services:
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
 
       # CORS
-      CORS_ALLOWED_ORIGINS: "http://localhost:4000,http://127.0.0.1:4000,${CORS_ALLOWED_ORIGINS:-http://localhost:4000}"
+      CORS_ALLOWED_ORIGINS: "http://localhost:${FRONTEND_HOST_PORT:-4000},http://127.0.0.1:${FRONTEND_HOST_PORT:-4000},${CORS_ALLOWED_ORIGINS:-http://localhost:4000}"
 
       # Static exporter root (bound from ./frontend below)
       FRONTEND_ROOT: /var/www/frontend
@@ -109,7 +109,7 @@ services:
       - backend_storage:/var/www/backend/storage
 
     ports:
-      - "${BACKEND_HOST_PORT:-8082}:80"
+      - "${BACKEND_HOST_PORT:-18080}:80"
 
     depends_on:
       mysql:
@@ -155,7 +155,7 @@ services:
       PMA_PORT: 3306
 
     ports:
-      - "8081:80"
+      - "${PHPMYADMIN_HOST_PORT:-18081}:80"
 
     depends_on:
       mysql:
